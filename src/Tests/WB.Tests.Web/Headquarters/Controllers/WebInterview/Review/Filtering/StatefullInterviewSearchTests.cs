@@ -161,6 +161,31 @@ namespace WB.Tests.Unit.Applications.Headquarters.WebInterview.Review.Filtering
             Assert.That(results.Stats[FilterOption.Changed], Is.EqualTo(1));
         }
 
+        [Test]
+        public void ShouldFilterSupervisorAnswersChangedAfterRecompletion()
+        {
+            var changedQuestion = TextSupervisor;
+            var document = Create.Entity.QuestionnaireDocument(Guid.NewGuid(), null,
+                Create.Entity.Group(Id.IdentityA.Id, "Group A", children: new IComposite[]
+                {
+                    Create.Entity.TextQuestion(changedQuestion.Id, scope: Main.Core.Entities.SubEntities.QuestionScope.Supervisor)
+                }));
+            var changedInterview = Create.AggregateRoot.StatefulInterview(Guid.NewGuid(), questionnaire: document);
+            var interviewerId = Guid.NewGuid();
+            var supervisorId = Guid.NewGuid();
+            var now = DateTimeOffset.UtcNow;
+            changedInterview.Complete(interviewerId, "", now, null);
+            changedInterview.Reject(supervisorId, "", now);
+            changedInterview.Complete(interviewerId, "", now, null);
+            changedInterview.AnswerTextQuestion(supervisorId, changedQuestion.Id, RosterVector.Empty, now, "supervisor edit");
+
+            var results = Subject.Search(changedInterview, Create.Entity.PlainQuestionnaire(document),
+                new[] { FilterOption.Changed }, 0, 100);
+
+            AssertSearchReturnFollowingIds(results, changedQuestion);
+            Assert.That(results.Stats[FilterOption.Changed], Is.EqualTo(1));
+        }
+
         public static FilterTestCase[] TestCaseData =
         {
             new FilterTestCase(FilterOption.Flagged)

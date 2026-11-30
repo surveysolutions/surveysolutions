@@ -248,12 +248,14 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
                     {
                         var identity = Identity.Create(questionAnswered.QuestionId, questionAnswered.RosterVector);
                         var matchesCheckpoint = IsCurrentCheckpoint(questionAnswered.LastRejectionEventIdentifier);
-                        if (this.awaitingCompletionAfterRejection || !matchesCheckpoint)
+                        this.answersSinceRejection.Remove(identity);
+                        this.questionsChangedSinceLastRejection.Remove(identity);
+                        if (this.lastRejectionEventIdentifier.HasValue && matchesCheckpoint)
                         {
-                            this.answersSinceRejection.Remove(identity);
-                            this.questionsChangedSinceLastRejection.Remove(identity);
-                            if (this.awaitingCompletionAfterRejection && matchesCheckpoint)
+                            if (this.awaitingCompletionAfterRejection)
                                 this.answersSinceRejection.Add(identity);
+                            else
+                                this.questionsChangedSinceLastRejection.Add(identity);
                         }
                         break;
                     }
