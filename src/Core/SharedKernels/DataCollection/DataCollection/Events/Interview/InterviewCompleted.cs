@@ -5,6 +5,9 @@ namespace WB.Core.SharedKernels.DataCollection.Events.Interview
 {
     public class InterviewCompleted : InterviewActiveEvent
     {
+        // Null denotes a legacy event; Guid.Empty denotes no known rejection.
+        public Guid? LastRejectionEventIdentifier { get; set; }
+
         public InterviewCompleted(Guid userId, DateTimeOffset originDate, string comment)
             : base(userId, originDate)
         {

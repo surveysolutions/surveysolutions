@@ -154,6 +154,7 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
         private readonly HashSet<Identity> answersSinceRejection = new HashSet<Identity>();
         private readonly object reviewStateLock = new object();
         private bool awaitingCompletionAfterRejection;
+        private Guid? lastRejectionEventIdentifier;
 
         public DateTimeOffset? StartedDate => this.properties.StartedDate;
         public DateTimeOffset? CompletedDate => this.properties.CompletedDate;
@@ -184,14 +185,45 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
                 return this.questionsChangedSinceLastRejection.Contains(identity);
         }
 
-        protected override void HandleEvent(object evnt)
+        public override void InitializeFromHistory(Guid eventSourceId, IEnumerable<CommittedEvent> history)
         {
-            base.HandleEvent(evnt);
-            this.UpdateReviewState(evnt);
+            if (history == null) throw new ArgumentNullException(nameof(history));
+            base.InitializeFromHistory(eventSourceId, TrackReviewHistory(history));
+        }
+
+        private IEnumerable<CommittedEvent> TrackReviewHistory(IEnumerable<CommittedEvent> history)
+        {
+            foreach (var historicalEvent in history)
+            {
+                yield return historicalEvent;
+                this.UpdateReviewState(historicalEvent.Payload, historicalEvent.EventIdentifier);
+            }
+        }
+
+        protected override void ApplyReviewEvent(IEvent @event)
+        {
+            var checkpoint = this.lastRejectionEventIdentifier ?? Guid.Empty;
+            switch (@event)
+            {
+                case QuestionAnswered answer:
+                    answer.LastRejectionEventIdentifier = checkpoint;
+                    break;
+                case InterviewCompleted completed:
+                    completed.LastRejectionEventIdentifier = checkpoint;
+                    break;
+                case InterviewRejected rejected:
+                    rejected.PreviousRejectionEventIdentifier = checkpoint;
+                    break;
+                case InterviewRejectedByHQ rejected:
+                    rejected.PreviousRejectionEventIdentifier = checkpoint;
+                    break;
+            }
+            base.ApplyReviewEvent(@event);
         }
 
         protected override void OnEventApplied(UncommittedEvent appliedEvent)
         {
+            this.UpdateReviewState(appliedEvent.Payload, appliedEvent.EventIdentifier);
             base.OnEventApplied(appliedEvent);
             if (appliedEvent.Payload is QuestionAnswered questionAnswered)
             {
@@ -199,23 +231,34 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
             }
         }
 
-        private void UpdateReviewState(object payload)
+        private void UpdateReviewState(object payload, Guid eventIdentifier)
         {
             lock (this.reviewStateLock)
             {
                 switch (payload)
                 {
-                    case InterviewRejected:
-                    case InterviewRejectedByHQ:
+                    case InterviewRejected rejected when IsCurrentCheckpoint(rejected.PreviousRejectionEventIdentifier):
+                    case InterviewRejectedByHQ rejectedByHq when IsCurrentCheckpoint(rejectedByHq.PreviousRejectionEventIdentifier):
                         this.questionsChangedSinceLastRejection.Clear();
                         this.answersSinceRejection.Clear();
                         this.awaitingCompletionAfterRejection = true;
+                        this.lastRejectionEventIdentifier = eventIdentifier;
                         break;
-                    case QuestionAnswered questionAnswered when this.awaitingCompletionAfterRejection:
-                        this.answersSinceRejection.Add(
-                            Identity.Create(questionAnswered.QuestionId, questionAnswered.RosterVector));
+                    case QuestionAnswered questionAnswered:
+                    {
+                        var identity = Identity.Create(questionAnswered.QuestionId, questionAnswered.RosterVector);
+                        var matchesCheckpoint = IsCurrentCheckpoint(questionAnswered.LastRejectionEventIdentifier);
+                        if (this.awaitingCompletionAfterRejection || !matchesCheckpoint)
+                        {
+                            this.answersSinceRejection.Remove(identity);
+                            this.questionsChangedSinceLastRejection.Remove(identity);
+                            if (this.awaitingCompletionAfterRejection && matchesCheckpoint)
+                                this.answersSinceRejection.Add(identity);
+                        }
                         break;
-                    case InterviewCompleted when this.awaitingCompletionAfterRejection:
+                    }
+                    case InterviewCompleted completed when this.awaitingCompletionAfterRejection &&
+                                                           IsCurrentCheckpoint(completed.LastRejectionEventIdentifier):
                         this.questionsChangedSinceLastRejection.UnionWith(this.answersSinceRejection);
                         this.answersSinceRejection.Clear();
                         this.awaitingCompletionAfterRejection = false;
@@ -236,6 +279,9 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
                 }
             }
         }
+
+        private bool IsCurrentCheckpoint(Guid? checkpoint) =>
+            !checkpoint.HasValue || checkpoint.Value == (this.lastRejectionEventIdentifier ?? Guid.Empty);
 
         public bool HasErrors { get; private set; }
         
@@ -322,7 +368,7 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
                     criticalRules, unansweredCriticalQuestions));
             }
             
-            this.ApplyEvent(new InterviewCompleted(userId, originDate, comment));
+            this.ApplyReviewEvent(new InterviewCompleted(userId, originDate, comment));
             this.ApplyEvent(new InterviewStatusChanged(InterviewStatus.Completed, comment, previousStatus: this.properties.Status, originDate: originDate));
             this.ApplyEvent(new InterviewPaused(userId, originDate));
 
