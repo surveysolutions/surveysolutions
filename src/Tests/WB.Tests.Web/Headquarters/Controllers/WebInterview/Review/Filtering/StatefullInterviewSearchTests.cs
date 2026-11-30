@@ -162,6 +162,32 @@ namespace WB.Tests.Unit.Applications.Headquarters.WebInterview.Review.Filtering
         }
 
         [Test]
+        public void ShouldIncludeAnswersRemovedSinceRejectionInChangedFilter()
+        {
+            var changedQuestion = TextCommentFlaggedAnswered;
+            var document = Create.Entity.QuestionnaireDocument(Guid.NewGuid(), null,
+                Create.Entity.Group(Id.IdentityA.Id, "Group A", children: new IComposite[]
+                {
+                    Create.Entity.TextQuestion(changedQuestion.Id, text: "Changed question", variable: "changed")
+                }));
+            var changedInterview = Create.AggregateRoot.StatefulInterview(Guid.NewGuid(), questionnaire: document);
+            var interviewerId = Guid.NewGuid();
+            var timestamp = DateTimeOffset.UtcNow;
+            changedInterview.AnswerTextQuestion(interviewerId, changedQuestion.Id, RosterVector.Empty, timestamp, "before");
+            changedInterview.Complete(interviewerId, "", timestamp.AddMinutes(1), null);
+            changedInterview.Reject(Guid.NewGuid(), "reject", timestamp.AddMinutes(2));
+            changedInterview.AnswerTextQuestion(interviewerId, changedQuestion.Id, RosterVector.Empty, timestamp.AddMinutes(3), "after");
+            changedInterview.Complete(interviewerId, "", timestamp.AddMinutes(4), null);
+            changedInterview.RemoveAnswer(changedQuestion.Id, RosterVector.Empty, interviewerId, timestamp.AddMinutes(5));
+
+            var results = Subject.Search(changedInterview, Create.Entity.PlainQuestionnaire(document),
+                new[] { FilterOption.Changed }, 0, 100);
+
+            AssertSearchReturnFollowingIds(results, changedQuestion);
+            Assert.That(results.Stats[FilterOption.Changed], Is.EqualTo(1));
+        }
+
+        [Test]
         public void ShouldFilterSupervisorAnswersChangedAfterRecompletion()
         {
             var changedQuestion = TextSupervisor;

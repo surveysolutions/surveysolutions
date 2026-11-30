@@ -139,6 +139,24 @@ namespace WB.Tests.Unit.Applications.Headquarters.WebInterview.Review.Api
         }
 
         [Test]
+        public void should_mark_answer_removal_since_last_reject()
+        {
+            var t0 = DateTimeOffset.UtcNow;
+            interview.AnswerTextQuestion(interviewerId, commentedQuestionId, RosterVector.Empty, t0, "before");
+            interview.Complete(interviewerId, "", t0.AddMinutes(1), null);
+            interview.Reject(supervisorId, "reject", t0.AddMinutes(2));
+            interview.AnswerTextQuestion(interviewerId, commentedQuestionId, RosterVector.Empty, t0.AddMinutes(3), "after");
+            interview.Complete(interviewerId, "", t0.AddMinutes(4), null);
+            interview.RemoveAnswer(commentedQuestionId, RosterVector.Empty, interviewerId, t0.AddMinutes(5));
+
+            var entity = (InterviewTextQuestion)service.GetEntityDetails(
+                commentedQuestionId.FormatGuid(), interview, Create.Entity.PlainQuestionnaire(document), true);
+
+            Assert.That(entity.IsChangedSinceReject, Is.True);
+            Assert.That(interview.Tree.GetQuestion(Identity.Create(commentedQuestionId, RosterVector.Empty)).IsAnswered(), Is.False);
+        }
+
+        [Test]
         public void should_mark_answers_after_HQ_rejection_of_supervisor_approved_interview()
         {
             var t0 = DateTimeOffset.UtcNow.AddHours(-3);

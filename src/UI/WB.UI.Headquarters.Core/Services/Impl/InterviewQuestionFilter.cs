@@ -82,8 +82,7 @@ namespace WB.UI.Headquarters.Services.Impl
                         case FilterOption.Answered: return question.IsAnswered();
                         case FilterOption.NotAnswered: return !question.IsAnswered();
                         case FilterOption.Changed:
-                            return question.IsAnswered() &&
-                                   interview.IsQuestionChangedSinceLastRejection(question.Identity);
+                            return interview.IsQuestionChangedSinceLastRejection(question.Identity);
                         case FilterOption.ForSupervisor: return question.IsSupervisors;
                         case FilterOption.ForInterviewer: return question.IsInterviewer && !question.IsReadonly;
                         case FilterOption.CriticalQuestions: return questionnaire.IsQuestionCritical(question.Identity.Id);

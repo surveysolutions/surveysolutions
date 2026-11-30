@@ -237,7 +237,7 @@ namespace WB.Tests.Unit.SharedKernels.Enumerator.StatefulInterviewTests.Review
         }
 
         [Test]
-        public void should_keep_changed_marker_when_an_answer_is_replaced_after_recompletion()
+        public void should_mark_removed_answers_as_changed_after_recompletion()
         {
             var interviewId = Guid.NewGuid();
             var questionnaireId = Guid.NewGuid();
@@ -267,7 +267,7 @@ namespace WB.Tests.Unit.SharedKernels.Enumerator.StatefulInterviewTests.Review
             interview.InitializeFromHistory(interviewId, history.Skip(5).Take(1));
             Assert.That(interview.IsQuestionChangedSinceLastRejection(identity), Is.True);
             interview.InitializeFromHistory(interviewId, history.Skip(6));
-            Assert.That(interview.IsQuestionChangedSinceLastRejection(identity), Is.False);
+            Assert.That(interview.IsQuestionChangedSinceLastRejection(identity), Is.True);
         }
 
         [Test]

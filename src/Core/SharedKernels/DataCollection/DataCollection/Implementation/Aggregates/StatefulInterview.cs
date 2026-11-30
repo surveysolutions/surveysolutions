@@ -228,13 +228,7 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
                         var identity = Identity.Create(questionAnswered.QuestionId, questionAnswered.RosterVector);
                         this.answersSinceRejection.Remove(identity);
                         this.questionsChangedSinceLastRejection.Remove(identity);
-                        if (this.hasRejection)
-                        {
-                            if (this.awaitingCompletionAfterRejection)
-                                this.answersSinceRejection.Add(identity);
-                            else
-                                this.questionsChangedSinceLastRejection.Add(identity);
-                        }
+                        this.MarkQuestionChangedSinceLastRejection(identity);
                         break;
                     }
                     case InterviewCompleted when this.awaitingCompletionAfterRejection:
@@ -243,20 +237,33 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
                         this.awaitingCompletionAfterRejection = false;
                         break;
                     case AnswerRemoved answerRemoved:
-                        this.answersSinceRejection.Remove(
-                            Identity.Create(answerRemoved.QuestionId, answerRemoved.RosterVector));
-                        this.questionsChangedSinceLastRejection.Remove(
-                            Identity.Create(answerRemoved.QuestionId, answerRemoved.RosterVector));
+                    {
+                        var identity = Identity.Create(answerRemoved.QuestionId, answerRemoved.RosterVector);
+                        this.answersSinceRejection.Remove(identity);
+                        this.questionsChangedSinceLastRejection.Remove(identity);
+                        this.MarkQuestionChangedSinceLastRejection(identity);
                         break;
+                    }
                     case AnswersRemoved answersRemoved:
                         foreach (var identity in answersRemoved.Questions)
                         {
                             this.answersSinceRejection.Remove(identity);
                             this.questionsChangedSinceLastRejection.Remove(identity);
+                            this.MarkQuestionChangedSinceLastRejection(identity);
                         }
                         break;
                 }
             }
+        }
+
+        private void MarkQuestionChangedSinceLastRejection(Identity identity)
+        {
+            if (!this.hasRejection) return;
+
+            if (this.awaitingCompletionAfterRejection)
+                this.answersSinceRejection.Add(identity);
+            else
+                this.questionsChangedSinceLastRejection.Add(identity);
         }
 
         public bool HasErrors { get; private set; }
