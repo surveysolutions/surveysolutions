@@ -1540,7 +1540,7 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
 
             if (this.properties.Status == InterviewStatus.RejectedByHeadquarters)
             {
-                this.ApplyReviewEvent(new InterviewRejected(userId, comment: null, originDate: originDate));
+                this.ApplyEvent(new InterviewRejected(userId, comment: null, originDate: originDate));
                 this.ApplyEvent(new InterviewStatusChanged(InterviewStatus.RejectedBySupervisor, comment: null, previousStatus: InterviewStatus.RejectedByHeadquarters, originDate: originDate));
             }
 
@@ -1630,7 +1630,7 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
                 InterviewStatus.ApprovedBySupervisor,
                 InterviewStatus.RejectedByHeadquarters);
 
-            this.ApplyReviewEvent(new InterviewRejected(userId, comment, originDate));
+            this.ApplyEvent(new InterviewRejected(userId, comment, originDate));
             this.ApplyEvent(new InterviewStatusChanged(InterviewStatus.RejectedBySupervisor, comment, previousStatus: this.properties.Status, originDate: originDate));
         }
 
@@ -1643,7 +1643,7 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
                 InterviewStatus.ApprovedBySupervisor,
                 InterviewStatus.RejectedByHeadquarters);
 
-            this.ApplyReviewEvent(new InterviewRejected(userId, comment, originDate));
+            this.ApplyEvent(new InterviewRejected(userId, comment, originDate));
             this.ApplyEvent(new InterviewStatusChanged(InterviewStatus.RejectedBySupervisor, comment, previousStatus: this.properties.Status, originDate: originDate));
 
             if (interviewerId != properties.InterviewerId)
@@ -1702,7 +1702,7 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
                 this.ApplyEvent(new InterviewRestored(userId, originDate));
             }
 
-            this.ApplyReviewEvent(new InterviewRejectedByHQ(userId, interviewDto.Comments, originDate));
+            this.ApplyEvent(new InterviewRejectedByHQ(userId, interviewDto.Comments, originDate));
             this.ApplyEvent(new InterviewStatusChanged(interviewDto.Status, comment: interviewDto.Comments, previousStatus: this.properties.Status, originDate: originDate));
 
             if (interviewerId.HasValue)
@@ -1727,12 +1727,12 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
             var isCompleted = this.properties.Status == InterviewStatus.Completed;
             if (isCompleted)
             {
-                this.ApplyReviewEvent(new InterviewRejected(userId, comment, originDate));
+                this.ApplyEvent(new InterviewRejected(userId, comment, originDate));
                 this.ApplyEvent(new InterviewStatusChanged(InterviewStatus.RejectedBySupervisor, comment, previousStatus: this.properties.Status, originDate: originDate));
             }
             else
             {
-                this.ApplyReviewEvent(new InterviewRejectedByHQ(userId, comment, originDate));
+                this.ApplyEvent(new InterviewRejectedByHQ(userId, comment, originDate));
                 this.ApplyEvent(new InterviewStatusChanged(InterviewStatus.RejectedByHeadquarters, comment, previousStatus: this.properties.Status, originDate: originDate));
             }
         }
@@ -1747,11 +1747,11 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
             var isCompleted = this.properties.Status == InterviewStatus.Completed;
             if (!isCompleted)
             {
-                this.ApplyReviewEvent(new InterviewRejectedByHQ(userId, comment, originDate));
+                this.ApplyEvent(new InterviewRejectedByHQ(userId, comment, originDate));
                 this.ApplyEvent(new InterviewStatusChanged(InterviewStatus.RejectedByHeadquarters, comment, previousStatus: this.properties.Status, originDate: originDate));
             }
 
-            this.ApplyReviewEvent(new InterviewRejected(userId, comment, originDate));
+            this.ApplyEvent(new InterviewRejected(userId, comment, originDate));
             this.ApplyEvent(new InterviewStatusChanged(InterviewStatus.RejectedBySupervisor, comment, previousStatus: this.properties.Status, originDate: originDate));
 
             if (supervisorId != properties.SupervisorId)
@@ -1770,14 +1770,14 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
             var isCompleted = this.properties.Status == InterviewStatus.Completed;
             if (isCompleted)
             {
-                this.ApplyReviewEvent(new InterviewRejected(userId, comment, originDate));
+                this.ApplyEvent(new InterviewRejected(userId, comment, originDate));
                 this.ApplyEvent(new InterviewStatusChanged(InterviewStatus.RejectedBySupervisor, comment, previousStatus: this.properties.Status, originDate: originDate));
                 
                 this.ApplyEvent(new InterviewerAssigned(userId, null, originDate));
             }
             else
             {
-                this.ApplyReviewEvent(new InterviewRejectedByHQ(userId, comment, originDate));
+                this.ApplyEvent(new InterviewRejectedByHQ(userId, comment, originDate));
                 this.ApplyEvent(new InterviewStatusChanged(InterviewStatus.RejectedByHeadquarters, comment, previousStatus: this.properties.Status, originDate: originDate));
             }
 
@@ -2126,8 +2126,6 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
             }
         }
 
-        protected virtual void ApplyReviewEvent(WB.Core.Infrastructure.EventBus.IEvent @event) => this.ApplyEvent(@event);
-
         private void ApplyUpdateAnswerEvents(InterviewTreeQuestionDiff[] diffByQuestions, Guid responsibleId, DateTimeOffset originDate)
         {
             var now = originDate;
@@ -2141,38 +2139,38 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
 
                 if (changedQuestion.IsText)
                 {
-                    this.ApplyReviewEvent(new TextQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
+                    this.ApplyEvent(new TextQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
                         changedQuestion.Identity.RosterVector, now, changedQuestion.GetAsInterviewTreeTextQuestion().GetAnswer().Value));
                 }
 
                 else if (changedQuestion.IsTextList)
                 {
-                    this.ApplyReviewEvent(new TextListQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
+                    this.ApplyEvent(new TextListQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
                         changedQuestion.Identity.RosterVector, now, changedQuestion.GetAsInterviewTreeTextListQuestion().GetAnswer().ToTupleArray()));
                 }
 
                 else if (changedQuestion.IsDouble)
                 {
-                    this.ApplyReviewEvent(new NumericRealQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
+                    this.ApplyEvent(new NumericRealQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
                         changedQuestion.Identity.RosterVector, now, (decimal)changedQuestion.GetAsInterviewTreeDoubleQuestion().GetAnswer().Value));
                 }
 
                 else if (changedQuestion.IsInteger)
                 {
-                    this.ApplyReviewEvent(new NumericIntegerQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
+                    this.ApplyEvent(new NumericIntegerQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
                         changedQuestion.Identity.RosterVector, now, changedQuestion.GetAsInterviewTreeIntegerQuestion().GetAnswer().Value));
                 }
 
                 else if (changedQuestion.IsDateTime)
                 {
-                    this.ApplyReviewEvent(new DateTimeQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
+                    this.ApplyEvent(new DateTimeQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
                         changedQuestion.Identity.RosterVector, now, changedQuestion.GetAsInterviewTreeDateTimeQuestion().GetAnswer().Value));
                 }
 
                 else if (changedQuestion.IsGps)
                 {
                     var gpsAnswer = changedQuestion.GetAsInterviewTreeGpsQuestion().GetAnswer().Value;
-                    this.ApplyReviewEvent(new GeoLocationQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
+                    this.ApplyEvent(new GeoLocationQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
                         changedQuestion.Identity.RosterVector, now, gpsAnswer.Latitude, gpsAnswer.Longitude,
                         gpsAnswer.Accuracy, gpsAnswer.Altitude, gpsAnswer.Timestamp,
                         gpsAnswer.Provider, gpsAnswer.IsFromMockProvider));
@@ -2180,62 +2178,62 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
 
                 else if (changedQuestion.IsQRBarcode)
                 {
-                    this.ApplyReviewEvent(new QRBarcodeQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
+                    this.ApplyEvent(new QRBarcodeQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
                         changedQuestion.Identity.RosterVector, now, changedQuestion.GetAsInterviewTreeQRBarcodeQuestion().GetAnswer().DecodedText));
                 }
 
                 else if (changedQuestion.IsMultimedia)
                 {
-                    this.ApplyReviewEvent(new PictureQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
+                    this.ApplyEvent(new PictureQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
                         changedQuestion.Identity.RosterVector, now, changedQuestion.GetAsInterviewTreeMultimediaQuestion().GetAnswer().FileName));
                 }
 
                 else if (changedQuestion.IsYesNo)
                 {
-                    this.ApplyReviewEvent(new YesNoQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
+                    this.ApplyEvent(new YesNoQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
                         changedQuestion.Identity.RosterVector, now, changedQuestion.GetAsInterviewTreeYesNoQuestion().GetAnswer().ToAnsweredYesNoOptions().ToArray()));
                 }
 
                 else if (changedQuestion.IsSingleFixedOption || changedQuestion.IsCascading)
                 {
-                    this.ApplyReviewEvent(new SingleOptionQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
+                    this.ApplyEvent(new SingleOptionQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
                         changedQuestion.Identity.RosterVector, now, changedQuestion.GetAsInterviewTreeSingleOptionQuestion().GetAnswer().SelectedValue));
                 }
 
                 else if (changedQuestion.IsMultiFixedOption)
                 {
-                    this.ApplyReviewEvent(new MultipleOptionsQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
+                    this.ApplyEvent(new MultipleOptionsQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
                         changedQuestion.Identity.RosterVector, now, changedQuestion.GetAsInterviewTreeMultiOptionQuestion().GetAnswer().ToDecimals().ToArray()));
                 }
 
                 else if (changedQuestion.IsSingleLinkedOption)
                 {
-                    this.ApplyReviewEvent(new SingleOptionLinkedQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
+                    this.ApplyEvent(new SingleOptionLinkedQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
                         changedQuestion.Identity.RosterVector, now, changedQuestion.GetAsInterviewTreeSingleLinkedToRosterQuestion().GetAnswer().SelectedValue));
                 }
 
                 else if (changedQuestion.IsMultiLinkedOption)
                 {
-                    this.ApplyReviewEvent(new MultipleOptionsLinkedQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
+                    this.ApplyEvent(new MultipleOptionsLinkedQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
                         changedQuestion.Identity.RosterVector, now,
                         changedQuestion.GetAsInterviewTreeMultiLinkedToRosterQuestion().GetAnswer().ToRosterVectorArray().Select(x => x.Select(Convert.ToDecimal).ToArray()).ToArray()));
                 }
 
                 else if (changedQuestion.IsSingleLinkedToList)
                 {
-                    this.ApplyReviewEvent(new SingleOptionQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
+                    this.ApplyEvent(new SingleOptionQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
                         changedQuestion.Identity.RosterVector, now, changedQuestion.GetAsInterviewTreeSingleOptionLinkedToListQuestion().GetAnswer().SelectedValue));
                 }
 
                 else if (changedQuestion.IsMultiLinkedToList)
                 {
-                    this.ApplyReviewEvent(new MultipleOptionsQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
+                    this.ApplyEvent(new MultipleOptionsQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
                         changedQuestion.Identity.RosterVector, now, changedQuestion.GetAsInterviewTreeMultiOptionLinkedToListQuestion().GetAnswer().ToDecimals().ToArray()));
                 }
                 else if (changedQuestion.IsArea)
                 {
                     var answer = changedQuestion.GetAsInterviewTreeAreaQuestion().GetAnswer().Value;
-                    this.ApplyReviewEvent(new AreaQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
+                    this.ApplyEvent(new AreaQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
                         changedQuestion.Identity.RosterVector, now, answer.Geometry, answer.MapName, 
                         answer.AreaSize, answer.Length, answer.Coordinates, answer.DistanceToEditor, 
                         answer.NumberOfPoints, answer.RequestedAccuracy ,answer.RequestedFrequency));
@@ -2245,7 +2243,7 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
                 {
                     var audioAnswer = changedQuestion.GetAsInterviewTreeAudioQuestion().GetAnswer();
 
-                    this.ApplyReviewEvent(new AudioQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
+                    this.ApplyEvent(new AudioQuestionAnswered(responsibleId, changedQuestion.Identity.Id,
                        changedQuestion.Identity.RosterVector, now,
                        audioAnswer.FileName, audioAnswer.Length));
                 }

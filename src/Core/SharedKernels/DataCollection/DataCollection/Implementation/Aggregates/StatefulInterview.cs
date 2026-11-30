@@ -344,7 +344,7 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
                     criticalRules, unansweredCriticalQuestions));
             }
             
-            this.ApplyReviewEvent(new InterviewCompleted(userId, originDate, comment));
+            this.ApplyEvent(new InterviewCompleted(userId, originDate, comment));
             this.ApplyEvent(new InterviewStatusChanged(InterviewStatus.Completed, comment, previousStatus: this.properties.Status, originDate: originDate));
             this.ApplyEvent(new InterviewPaused(userId, originDate));
 
