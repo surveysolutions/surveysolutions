@@ -1828,7 +1828,7 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
             foreach (AggregateRootEvent synchronizedEvent in command.SynchronizedEvents)
             {
                 var @event = synchronizedEvent.Payload;
-                this.ApplySynchronizedEvent(synchronizedEvent.EventIdentifier, synchronizedEvent.EventTimeStamp, @event);
+                this.ApplyEvent(synchronizedEvent.EventIdentifier, synchronizedEvent.EventTimeStamp, @event);
             }
 
             var sourceInterview = GetChangedTree();

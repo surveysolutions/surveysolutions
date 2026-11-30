@@ -125,6 +125,7 @@ namespace WB.Tests.Unit.Applications.Headquarters.WebInterview.Review.Filtering
             changedInterview.Complete(interviewerId, "", timestamp.AddMinutes(1), null);
             changedInterview.Reject(Guid.NewGuid(), "reject", timestamp.AddMinutes(2));
             changedInterview.AnswerTextQuestion(interviewerId, changedQuestion.Id, RosterVector.Empty, timestamp.AddMinutes(3), "after");
+            changedInterview.Complete(interviewerId, "", timestamp.AddMinutes(4), null);
             Assert.That(changedInterview.IsQuestionChangedSinceLastRejection(changedQuestion), Is.True);
 
             var results = Subject.Search(changedInterview, Create.Entity.PlainQuestionnaire(document),
@@ -151,6 +152,7 @@ namespace WB.Tests.Unit.Applications.Headquarters.WebInterview.Review.Filtering
             changedInterview.Reject(Guid.NewGuid(), "reject", timestamp.AddMinutes(2));
             changedInterview.AnswerTextQuestion(interviewerId, changedQuestion.Id, RosterVector.Empty, timestamp.AddMinutes(3), "after");
             changedInterview.Apply(Create.Event.QuestionsDisabled(new[] { changedQuestion }));
+            changedInterview.Complete(interviewerId, "", timestamp.AddMinutes(4), null);
 
             var results = Subject.Search(changedInterview, Create.Entity.PlainQuestionnaire(document),
                 new[] { FilterOption.Changed }, 0, 100);

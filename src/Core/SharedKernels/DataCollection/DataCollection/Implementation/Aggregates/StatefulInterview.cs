@@ -151,9 +151,9 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
 
         private InterviewTree sourceInterview;
         private readonly HashSet<Identity> questionsChangedSinceLastRejection = new HashSet<Identity>();
+        private readonly HashSet<Identity> answersSinceRejection = new HashSet<Identity>();
         private readonly object reviewStateLock = new object();
-        private Guid? lastRejectionEventIdentifier;
-        private Guid applyingEventIdentifier;
+        private bool awaitingCompletionAfterRejection;
 
         public DateTimeOffset? StartedDate => this.properties.StartedDate;
         public DateTimeOffset? CompletedDate => this.properties.CompletedDate;
@@ -190,30 +190,6 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
             this.UpdateReviewState(evnt);
         }
 
-        protected override void OnEventApplying(Guid eventIdentifier, object payload, bool isHistorical, bool isSynchronized)
-        {
-            base.OnEventApplying(eventIdentifier, payload, isHistorical, isSynchronized);
-            lock (this.reviewStateLock)
-            {
-                this.applyingEventIdentifier = eventIdentifier;
-                if (!isHistorical && !isSynchronized)
-                {
-                    switch (payload)
-                    {
-                        case InterviewRejected rejected:
-                            rejected.PreviousRejectionEventIdentifier ??= this.lastRejectionEventIdentifier ?? Guid.Empty;
-                            break;
-                        case InterviewRejectedByHQ rejectedByHq:
-                            rejectedByHq.PreviousRejectionEventIdentifier ??= this.lastRejectionEventIdentifier ?? Guid.Empty;
-                            break;
-                        case QuestionAnswered questionAnswered:
-                            questionAnswered.LastRejectionEventIdentifier ??= this.lastRejectionEventIdentifier ?? Guid.Empty;
-                            break;
-                    }
-                }
-            }
-        }
-
         protected override void OnEventApplied(UncommittedEvent appliedEvent)
         {
             base.OnEventApplied(appliedEvent);
@@ -229,45 +205,36 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
             {
                 switch (payload)
                 {
-                    case InterviewRejected rejected
-                        when IsCurrentRejectionCheckpoint(rejected.PreviousRejectionEventIdentifier):
-                    case InterviewRejectedByHQ rejectedByHq
-                        when IsCurrentRejectionCheckpoint(rejectedByHq.PreviousRejectionEventIdentifier):
+                    case InterviewRejected:
+                    case InterviewRejectedByHQ:
                         this.questionsChangedSinceLastRejection.Clear();
-                        this.lastRejectionEventIdentifier = this.applyingEventIdentifier;
+                        this.answersSinceRejection.Clear();
+                        this.awaitingCompletionAfterRejection = true;
                         break;
-                    case QuestionAnswered questionAnswered:
-                        {
-                            var identity = Identity.Create(questionAnswered.QuestionId, questionAnswered.RosterVector);
-                            this.questionsChangedSinceLastRejection.Remove(identity);
-                            if (questionAnswered.LastRejectionEventIdentifier.HasValue &&
-                                questionAnswered.LastRejectionEventIdentifier != Guid.Empty &&
-                                questionAnswered.LastRejectionEventIdentifier == this.lastRejectionEventIdentifier)
-                            {
-                                this.questionsChangedSinceLastRejection.Add(identity);
-                            }
-                            break;
-                        }
-                    case AnswerRemoved answerRemoved
-                        when this.lastRejectionEventIdentifier.HasValue &&
-                             this.lastRejectionEventIdentifier != Guid.Empty:
+                    case QuestionAnswered questionAnswered when this.awaitingCompletionAfterRejection:
+                        this.answersSinceRejection.Add(
+                            Identity.Create(questionAnswered.QuestionId, questionAnswered.RosterVector));
+                        break;
+                    case InterviewCompleted when this.awaitingCompletionAfterRejection:
+                        this.questionsChangedSinceLastRejection.UnionWith(this.answersSinceRejection);
+                        this.answersSinceRejection.Clear();
+                        this.awaitingCompletionAfterRejection = false;
+                        break;
+                    case AnswerRemoved answerRemoved:
+                        this.answersSinceRejection.Remove(
+                            Identity.Create(answerRemoved.QuestionId, answerRemoved.RosterVector));
                         this.questionsChangedSinceLastRejection.Remove(
                             Identity.Create(answerRemoved.QuestionId, answerRemoved.RosterVector));
                         break;
-                    case AnswersRemoved answersRemoved
-                        when this.lastRejectionEventIdentifier.HasValue &&
-                             this.lastRejectionEventIdentifier != Guid.Empty:
+                    case AnswersRemoved answersRemoved:
                         foreach (var identity in answersRemoved.Questions)
+                        {
+                            this.answersSinceRejection.Remove(identity);
                             this.questionsChangedSinceLastRejection.Remove(identity);
+                        }
                         break;
                 }
             }
-        }
-
-        private bool IsCurrentRejectionCheckpoint(Guid? previousRejectionEventIdentifier)
-        {
-            return !previousRejectionEventIdentifier.HasValue ||
-                   previousRejectionEventIdentifier == (this.lastRejectionEventIdentifier ?? Guid.Empty);
         }
 
         public bool HasErrors { get; private set; }
