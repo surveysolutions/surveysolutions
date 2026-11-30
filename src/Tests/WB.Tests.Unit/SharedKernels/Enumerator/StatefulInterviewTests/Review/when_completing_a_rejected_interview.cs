@@ -59,7 +59,7 @@ namespace WB.Tests.Unit.SharedKernels.Enumerator.StatefulInterviewTests.Review
         }
 
         [Test]
-        public void should_preserve_checkpoint_metadata_when_deserializing_an_answer()
+        public void should_deserialize_an_answer_with_obsolete_checkpoint_metadata()
         {
             var answer = Answer(Guid.NewGuid(), DateTimeOffset.UtcNow);
             var json = JObject.FromObject(answer);
@@ -70,11 +70,11 @@ namespace WB.Tests.Unit.SharedKernels.Enumerator.StatefulInterviewTests.Review
                 json.ToString(), EventSerializerSettings.SyncronizationJsonSerializerSettings);
 
             Assert.That(restored.QuestionId, Is.EqualTo(answer.QuestionId));
-            Assert.That(restored.LastRejectionEventIdentifier, Is.EqualTo(checkpoint));
+            Assert.That(restored.Answer, Is.EqualTo(answer.Answer));
         }
 
         [Test]
-        public void should_not_mark_offline_answers_authored_before_a_downloaded_rejection()
+        public void should_use_merged_event_order_for_offline_answers_and_completion()
         {
             var interviewId = Guid.NewGuid();
             var questionnaireId = Guid.NewGuid();
@@ -91,11 +91,6 @@ namespace WB.Tests.Unit.SharedKernels.Enumerator.StatefulInterviewTests.Review
             offline.AnswerTextQuestion(userId, questionId, RosterVector.Empty, now, "offline");
             offline.Complete(userId, "", now, null);
             var events = offline.GetUnCommittedChanges();
-            var answer = events.Select(e => e.Payload).OfType<TextQuestionAnswered>().Single();
-            var completion = events.Select(e => e.Payload).OfType<InterviewCompleted>().Single();
-            Assert.That(answer.LastRejectionEventIdentifier, Is.EqualTo(Guid.Empty));
-            Assert.That(completion.LastRejectionEventIdentifier, Is.EqualTo(Guid.Empty));
-
             var rejectionId = Guid.NewGuid();
             var payloads = events.Take(initialCount)
                 .Select(e => (e.EventIdentifier, e.Payload))
@@ -106,19 +101,18 @@ namespace WB.Tests.Unit.SharedKernels.Enumerator.StatefulInterviewTests.Review
                 Guid.Empty, null, e.EventIdentifier, interviewId, index + 1, DateTime.UtcNow, null, e.Payload)).ToArray();
             var replayed = CreateInterview(interviewId, questionnaireId, questionId);
             replayed.InitializeFromHistory(interviewId, history);
-            Assert.That(replayed.IsQuestionChangedSinceLastRejection(Create.Entity.Identity(questionId)), Is.False);
+            Assert.That(replayed.IsQuestionChangedSinceLastRejection(Create.Entity.Identity(questionId)), Is.True);
 
             var uploaded = payloads.Select(e => e.Payload.ToAggregateRootEvent(eventSourceId: interviewId, eventId: e.EventIdentifier)).ToArray();
             var synchronized = CreateInterview(interviewId, questionnaireId, questionId);
             synchronized.SynchronizeInterviewEvents(new SynchronizeInterviewEventsCommand(
                 interviewId, userId, questionnaireId, 1, uploaded, InterviewStatus.Completed,
                 createdOnClient: true, interviewKey: null, newSupervisorId: null));
-            Assert.That(synchronized.IsQuestionChangedSinceLastRejection(Create.Entity.Identity(questionId)), Is.False);
-            Assert.That(answer.LastRejectionEventIdentifier, Is.EqualTo(Guid.Empty));
+            Assert.That(synchronized.IsQuestionChangedSinceLastRejection(Create.Entity.Identity(questionId)), Is.True);
         }
 
         [Test]
-        public void should_not_complete_a_rejection_cycle_with_an_older_offline_completion()
+        public void should_mark_answers_at_the_first_completion_after_rejection()
         {
             var interviewId = Guid.NewGuid();
             var questionnaireId = Guid.NewGuid();
@@ -127,27 +121,26 @@ namespace WB.Tests.Unit.SharedKernels.Enumerator.StatefulInterviewTests.Review
             var now = DateTimeOffset.UtcNow;
             var rejectionId = Guid.NewGuid();
             var answer = Answer(questionId, now);
-            answer.LastRejectionEventIdentifier = rejectionId;
-            var offlineCompletion = new InterviewCompleted(userId, now, "") { LastRejectionEventIdentifier = Guid.Empty };
-            var matchingCompletion = new InterviewCompleted(userId, now, "") { LastRejectionEventIdentifier = rejectionId };
             var history = new[]
             {
                 HistoryEvent(interviewId, 1, Create.Event.InterviewCreated(questionnaireId, 1)),
                 new CommittedEvent(Guid.Empty, null, rejectionId, interviewId, 2, DateTime.UtcNow, null,
                     new InterviewRejectedByHQ(userId, "", now)),
                 HistoryEvent(interviewId, 3, answer),
-                HistoryEvent(interviewId, 4, offlineCompletion),
-                HistoryEvent(interviewId, 5, matchingCompletion)
+                HistoryEvent(interviewId, 4, new InterviewCompleted(userId, now, "")),
+                HistoryEvent(interviewId, 5, new InterviewCompleted(userId, now, ""))
             };
             var interview = CreateInterview(interviewId, questionnaireId, questionId);
-            interview.InitializeFromHistory(interviewId, history.Take(4));
+            interview.InitializeFromHistory(interviewId, history.Take(3));
             Assert.That(interview.IsQuestionChangedSinceLastRejection(Create.Entity.Identity(questionId)), Is.False);
+            interview.InitializeFromHistory(interviewId, history.Skip(3).Take(1));
+            Assert.That(interview.IsQuestionChangedSinceLastRejection(Create.Entity.Identity(questionId)), Is.True);
             interview.InitializeFromHistory(interviewId, history.Skip(4));
             Assert.That(interview.IsQuestionChangedSinceLastRejection(Create.Entity.Identity(questionId)), Is.True);
         }
 
         [Test]
-        public void should_ignore_a_late_rejection_from_an_older_branch()
+        public void should_use_the_last_rejection_in_merged_event_order()
         {
             var interviewId = Guid.NewGuid();
             var questionnaireId = Guid.NewGuid();
@@ -156,29 +149,23 @@ namespace WB.Tests.Unit.SharedKernels.Enumerator.StatefulInterviewTests.Review
             var now = DateTimeOffset.UtcNow;
             var currentRejectionId = Guid.NewGuid();
             var lateRejectionId = Guid.NewGuid();
-            var currentAnswer = Answer(questionId, now);
-            currentAnswer.LastRejectionEventIdentifier = currentRejectionId;
-            var staleAnswer = Answer(questionId, now);
-            staleAnswer.LastRejectionEventIdentifier = lateRejectionId;
             var history = new[]
             {
                 HistoryEvent(interviewId, 1, Create.Event.InterviewCreated(questionnaireId, 1)),
                 new CommittedEvent(Guid.Empty, null, currentRejectionId, interviewId, 2, DateTime.UtcNow, null,
-                    new InterviewRejectedByHQ(userId, "", now) { PreviousRejectionEventIdentifier = Guid.Empty }),
+                    new InterviewRejectedByHQ(userId, "", now)),
                 new CommittedEvent(Guid.Empty, null, lateRejectionId, interviewId, 3, DateTime.UtcNow, null,
-                    new InterviewRejected(userId, "", now) { PreviousRejectionEventIdentifier = Guid.Empty }),
-                HistoryEvent(interviewId, 4, staleAnswer),
-                HistoryEvent(interviewId, 5, new InterviewCompleted(userId, now, "")
-                    { LastRejectionEventIdentifier = lateRejectionId }),
-                HistoryEvent(interviewId, 6, currentAnswer),
-                HistoryEvent(interviewId, 7, new InterviewCompleted(userId, now, "")
-                    { LastRejectionEventIdentifier = currentRejectionId })
+                    new InterviewRejected(userId, "", now)),
+                HistoryEvent(interviewId, 4, Answer(questionId, now)),
+                HistoryEvent(interviewId, 5, new InterviewCompleted(userId, now, "")),
+                HistoryEvent(interviewId, 6, new InterviewRejectedByHQ(userId, "", now)),
+                HistoryEvent(interviewId, 7, new InterviewCompleted(userId, now, ""))
             };
             var interview = CreateInterview(interviewId, questionnaireId, questionId);
             interview.InitializeFromHistory(interviewId, history.Take(5));
-            Assert.That(interview.IsQuestionChangedSinceLastRejection(Create.Entity.Identity(questionId)), Is.False);
-            interview.InitializeFromHistory(interviewId, history.Skip(5));
             Assert.That(interview.IsQuestionChangedSinceLastRejection(Create.Entity.Identity(questionId)), Is.True);
+            interview.InitializeFromHistory(interviewId, history.Skip(5));
+            Assert.That(interview.IsQuestionChangedSinceLastRejection(Create.Entity.Identity(questionId)), Is.False);
         }
 
         [Test]
@@ -250,7 +237,7 @@ namespace WB.Tests.Unit.SharedKernels.Enumerator.StatefulInterviewTests.Review
         }
 
         [Test]
-        public void should_recompute_changed_marker_when_an_answer_is_replaced_after_recompletion()
+        public void should_keep_changed_marker_when_an_answer_is_replaced_after_recompletion()
         {
             var interviewId = Guid.NewGuid();
             var questionnaireId = Guid.NewGuid();
@@ -259,15 +246,13 @@ namespace WB.Tests.Unit.SharedKernels.Enumerator.StatefulInterviewTests.Review
             var now = DateTimeOffset.UtcNow;
             var rejectionId = Guid.NewGuid();
             var currentAnswer = Answer(questionId, now);
-            currentAnswer.LastRejectionEventIdentifier = rejectionId;
             var staleAnswer = Answer(questionId, now);
-            staleAnswer.LastRejectionEventIdentifier = Guid.Empty;
             var history = new[]
             {
                 HistoryEvent(interviewId, 1, Create.Event.InterviewCreated(questionnaireId, 1)),
                 new CommittedEvent(Guid.Empty, null, rejectionId, interviewId, 2, DateTime.UtcNow, null,
                     new InterviewRejectedByHQ(userId, "", now)),
-                HistoryEvent(interviewId, 3, new InterviewCompleted(userId, now, "") { LastRejectionEventIdentifier = rejectionId }),
+                HistoryEvent(interviewId, 3, new InterviewCompleted(userId, now, "")),
                 HistoryEvent(interviewId, 4, currentAnswer),
                 HistoryEvent(interviewId, 5, staleAnswer),
                 HistoryEvent(interviewId, 6, currentAnswer),
@@ -278,7 +263,7 @@ namespace WB.Tests.Unit.SharedKernels.Enumerator.StatefulInterviewTests.Review
             interview.InitializeFromHistory(interviewId, history.Take(4));
             Assert.That(interview.IsQuestionChangedSinceLastRejection(identity), Is.True);
             interview.InitializeFromHistory(interviewId, history.Skip(4).Take(1));
-            Assert.That(interview.IsQuestionChangedSinceLastRejection(identity), Is.False);
+            Assert.That(interview.IsQuestionChangedSinceLastRejection(identity), Is.True);
             interview.InitializeFromHistory(interviewId, history.Skip(5).Take(1));
             Assert.That(interview.IsQuestionChangedSinceLastRejection(identity), Is.True);
             interview.InitializeFromHistory(interviewId, history.Skip(6));

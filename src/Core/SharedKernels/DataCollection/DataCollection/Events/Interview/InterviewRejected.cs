@@ -5,7 +5,6 @@ namespace WB.Core.SharedKernels.DataCollection.Events.Interview
 {
     public class InterviewRejected : InterviewActiveEvent
     {
-        public Guid? PreviousRejectionEventIdentifier { get; set; }
         public string Comment { get; private set; }
         [Obsolete("Please use OriginDate property")]
         public DateTime? RejectTime { get; set; }
