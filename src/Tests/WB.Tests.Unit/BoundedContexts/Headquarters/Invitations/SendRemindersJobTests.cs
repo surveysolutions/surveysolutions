@@ -508,6 +508,26 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
                 Is.EqualTo(3));
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task when_other_claims_exist_then_only_eligible_skipped_recipients_are_counted(bool manual)
+        {
+            var delivery = new DeliveryContext();
+            ReminderEmailUnresolvedDeliveryStorage.Store(delivery.UnresolvedDeliveries, delivery.UnresolvedIndexes,
+                delivery.UnresolvedChunks, delivery.Identity, 1, EmailTextTemplateType.Reminder_NoResponse, null);
+            ReminderEmailUnresolvedDeliveryStorage.Store(delivery.UnresolvedDeliveries, delivery.UnresolvedIndexes,
+                delivery.UnresolvedChunks, delivery.Identity, 2, EmailTextTemplateType.Reminder_NoResponse, Guid.NewGuid());
+            delivery.Invitations.Setup(x => x.GetInvitation(3)).Returns(Create.Entity.Invitation(3,
+                Create.Entity.Assignment(email: "third@email.com"), token: "third"));
+            delivery.SetRecipients(EmailTextTemplateType.Reminder_PartialResponse, 2, 3);
+
+            var result = await delivery.Sender.SendRemindersAsync(delivery.Identity, "Survey",
+                EmailTextTemplateType.Reminder_PartialResponse, 0, manual ? Guid.NewGuid() : null);
+
+            Assert.That(result.SentCount, Is.EqualTo(1));
+            Assert.That(result.UnconfirmedCount, Is.EqualTo(1));
+        }
+
         [Test]
         public async Task when_sending_rejected_reminder_then_the_targeted_rejection_is_marked_sent()
         {
@@ -1604,7 +1624,8 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
             var deliveries = new TestInMemoryKeyValueStorage<ReminderEmailUnresolvedDelivery>();
             var indexes = new TestInMemoryKeyValueStorage<ReminderEmailUnresolvedDeliveryIndex>();
             var chunks = new TestInMemoryKeyValueStorage<ReminderEmailUnresolvedDeliveryChunk>();
-            ReminderEmailUnresolvedDeliveryStorage.Store(deliveries, indexes, chunks, identity, 1, type, null);
+            ReminderEmailUnresolvedDeliveryStorage.Store(deliveries, indexes, chunks, identity, 1, type, null,
+                rejectedStatusPosition: 4);
             var invitationService = new Mock<IInvitationService>();
             invitationService.Setup(x => x.GetInvitation(1)).Returns(Create.Entity.Invitation(1,
                 Create.Entity.Assignment(email: "respondent@email.com")));
@@ -1617,7 +1638,7 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
             Assert.That(ReminderEmailUnresolvedDeliveryStorage.GetCount(indexes, identity), Is.Zero);
             invitationService.Verify(x => x.MarkInvitationAsReminded(1, string.Empty),
                 delivered && type != EmailTextTemplateType.RejectEmail ? Times.Once : Times.Never);
-            invitationService.Verify(x => x.MarkRejectedInterviewReminderSent(1, string.Empty),
+            invitationService.Verify(x => x.MarkRejectedInterviewReminderSent(1, string.Empty, 4),
                 delivered && type == EmailTextTemplateType.RejectEmail ? Times.Once : Times.Never);
         }
 
@@ -1639,6 +1660,28 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
 
             invitationService.Verify(x => x.MarkRejectedInterviewReminderSent(1, string.Empty, 4), Times.Once);
             invitationService.Verify(x => x.MarkRejectedInterviewReminderSent(1, string.Empty), Times.Never);
+        }
+
+        [Test]
+        public async Task when_reconciling_legacy_rejection_without_position_then_claim_is_retained()
+        {
+            var identity = Create.Entity.QuestionnaireIdentity(Id.g1, 1);
+            var deliveries = new TestInMemoryKeyValueStorage<ReminderEmailUnresolvedDelivery>();
+            var indexes = new TestInMemoryKeyValueStorage<ReminderEmailUnresolvedDeliveryIndex>();
+            var chunks = new TestInMemoryKeyValueStorage<ReminderEmailUnresolvedDeliveryChunk>();
+            ReminderEmailUnresolvedDeliveryStorage.Store(deliveries, indexes, chunks, identity, 1,
+                EmailTextTemplateType.RejectEmail, null);
+            var invitations = new Mock<IInvitationService>();
+            invitations.Setup(x => x.GetInvitation(1)).Returns(Create.Entity.Invitation(1,
+                Create.Entity.Assignment(email: "respondent@email.com")));
+            var service = CreateService(deliveries, indexes, chunks, invitations.Object);
+
+            var exception = Assert.ThrowsAsync<ReminderDeliveryRejectionPositionMissingException>(
+                () => service.ReconcileAsync(identity, 1, delivered: true));
+            Assert.That(exception, Is.Not.Null);
+            Assert.That(deliveries.GetById(ReminderEmailUnresolvedDelivery.GetStorageKey(identity, 1)), Is.Not.Null);
+            invitations.Verify(x => x.MarkRejectedInterviewReminderSent(1, It.IsAny<string>()), Times.Never);
+            Assert.That(await service.ReconcileAsync(identity, 1, delivered: false), Is.True);
         }
 
         private static ReminderEmailDeliveryReconciliationService CreateService(

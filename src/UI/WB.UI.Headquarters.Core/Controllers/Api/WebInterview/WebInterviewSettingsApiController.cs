@@ -295,6 +295,7 @@ namespace WB.UI.Headquarters.Controllers.Api.WebInterview
             return AcceptedAtAction(nameof(SendRemindersNowStatus), new { id, requestId = status.RequestId }, status);
         }
 
+        [ObservingNotAllowed]
         [Route(@"{id}/sendReminders/{requestId:guid}")]
         [HttpGet]
         public async Task<IActionResult> SendRemindersNowStatus(string id, System.Guid requestId,
@@ -371,6 +372,10 @@ namespace WB.UI.Headquarters.Controllers.Api.WebInterview
                 return Conflict(new { error = exception.Message });
             }
             catch (ReminderDeliveryReconciliationInProgressException exception)
+            {
+                return Conflict(new { error = exception.Message });
+            }
+            catch (ReminderDeliveryRejectionPositionMissingException exception)
             {
                 return Conflict(new { error = exception.Message });
             }

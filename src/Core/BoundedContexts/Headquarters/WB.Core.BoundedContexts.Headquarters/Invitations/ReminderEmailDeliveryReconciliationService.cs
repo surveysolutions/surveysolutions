@@ -29,6 +29,14 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
         }
     }
 
+    public class ReminderDeliveryRejectionPositionMissingException : Exception
+    {
+        public ReminderDeliveryRejectionPositionMissingException()
+            : base("The targeted rejection is unknown. Release the claim only if it is safe to resend.")
+        {
+        }
+    }
+
     public interface IReminderEmailDeliveryReconciliationService
     {
         Task<ReminderEmailUnresolvedDeliveryPage> GetUnresolvedAsync(QuestionnaireIdentity questionnaireIdentity,
@@ -121,11 +129,11 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
 
                 if (claim.Type == WB.Core.BoundedContexts.Headquarters.WebInterview.EmailTextTemplateType.RejectEmail)
                 {
-                    if (claim.RejectedStatusPosition.HasValue)
-                        invitationService.MarkRejectedInterviewReminderSent(invitationId, string.Empty,
-                            claim.RejectedStatusPosition.Value);
-                    else
-                        invitationService.MarkRejectedInterviewReminderSent(invitationId, string.Empty);
+                    if (!claim.RejectedStatusPosition.HasValue)
+                        throw new ReminderDeliveryRejectionPositionMissingException();
+
+                    invitationService.MarkRejectedInterviewReminderSent(invitationId, string.Empty,
+                        claim.RejectedStatusPosition.Value);
                 }
                 else
                     invitationService.MarkInvitationAsReminded(invitationId, string.Empty);

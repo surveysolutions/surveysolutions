@@ -82,11 +82,10 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
             }
 
             var result = outcomes.GetResult();
-            var unresolvedCount = ReminderEmailUnresolvedDeliveryStorage.GetCount(
-                unresolvedDeliveryIndexes, questionnaireIdentity, requestId);
-            result.UnconfirmedCount = requestId.HasValue
-                ? Math.Max(result.UnconfirmedCount, unresolvedCount)
-                : result.UnconfirmedCount + unresolvedCount;
+            if (requestId.HasValue)
+                result.UnconfirmedCount = Math.Max(result.UnconfirmedCount,
+                    ReminderEmailUnresolvedDeliveryStorage.GetCount(
+                        unresolvedDeliveryIndexes, questionnaireIdentity, requestId));
             var config = webInterviewConfigs.GetByIdUncached(questionnaireIdentity.ToString());
             if (config == null || !config.Started)
                 return result;
@@ -120,9 +119,14 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
                         ReminderEmailDeliveryCheckpoint.GetStorageKey(requestId.Value, invitationId)) != null)
                     continue;
 
-                if (unresolvedDeliveries.GetByIdUncached(
-                        ReminderEmailUnresolvedDelivery.GetStorageKey(questionnaireIdentity, invitationId)) != null)
+                var unresolved = unresolvedDeliveries.GetByIdUncached(
+                    ReminderEmailUnresolvedDelivery.GetStorageKey(questionnaireIdentity, invitationId));
+                if (unresolved != null)
+                {
+                    if (!requestId.HasValue || unresolved.RequestId != requestId)
+                        result.UnconfirmedCount++;
                     continue;
+                }
 
                 var invitation = invitationService.GetInvitation(invitationId);
                 if (string.IsNullOrWhiteSpace(invitation.Assignment.Email))
