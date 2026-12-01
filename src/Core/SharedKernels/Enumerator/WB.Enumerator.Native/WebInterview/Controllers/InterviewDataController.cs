@@ -308,7 +308,10 @@ namespace WB.Enumerator.Native.WebInterview.Controllers
 
             foreach (var elementId in ids)
             {
-                if (questionnaire.IsTableRoster(elementId.Id) || questionnaire.IsMatrixRoster(elementId.Id))
+                var tableWithRandomizedChildren = questionnaire.IsTableRoster(elementId.Id)
+                    && questionnaire.HasRandomizedChildren(elementId.Id);
+                if ((questionnaire.IsTableRoster(elementId.Id) && !tableWithRandomizedChildren)
+                    || questionnaire.IsMatrixRoster(elementId.Id))
                 {
                     var tableRosterIdentity = new Identity(elementId.Id, sectionIdentity.RosterVector);
                     if (!groupIds.Contains(tableRosterIdentity))
@@ -318,7 +321,7 @@ namespace WB.Enumerator.Native.WebInterview.Controllers
 
                 groupIds.Add(elementId);
 
-                if (questionnaire.IsFlatRoster(elementId.Id))
+                if (questionnaire.IsFlatRoster(elementId.Id) || tableWithRandomizedChildren)
                 {
                     var groupEntitiesIds = GetGroupEntitiesIds(elementId);
                     groupIds.AddRange(groupEntitiesIds);

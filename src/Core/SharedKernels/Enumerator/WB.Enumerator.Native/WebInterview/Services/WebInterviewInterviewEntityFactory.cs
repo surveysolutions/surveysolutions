@@ -673,7 +673,9 @@ namespace WB.Enumerator.Native.WebInterview.Services
                 if (callerQuestionnaire.IsFlatRoster(entityId))
                     return InterviewEntityType.GroupTitle;
                 if (callerQuestionnaire.IsTableRoster(entityId))
-                    return InterviewEntityType.TableRoster;
+                    return callerQuestionnaire.HasRandomizedChildren(entityId)
+                        ? InterviewEntityType.GroupTitle
+                        : InterviewEntityType.TableRoster;
                 if (callerQuestionnaire.IsMatrixRoster(entityId))
                     return InterviewEntityType.MatrixRoster;
                 return InterviewEntityType.Group;
