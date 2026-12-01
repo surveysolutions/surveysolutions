@@ -193,4 +193,8 @@
     <data name="AddressDescription" xml:space="preserve">
       <value>នៅទីនេះអាសយដ្ឋានរបស់អង្គភាពរបស់អ្នកនឹងបង្ហាញដូចដែលបានបញ្ជាក់នៅក្នុងគណនីរបស់អ្នកនៅលើម៉ាស៊ីនមេផ្ញើសំបុត្រច្រើន។</value>
   </data>
+  <data name="ReminderDeliveryFailed" xml:space="preserve"><value>មិនអាចផ្ញើអ៊ីមែលរំលឹកបានទេ។</value></data>
+  <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>មិនអាចបញ្ជាក់ការបញ្ជូនអ៊ីមែលរំលឹកមួយចំនួនបានទេ ហើយមិនបានផ្ញើម្តងទៀតទេ។</value></data>
+  <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>កំពុងផ្ញើអ៊ីមែលរំលឹកមួយក្រុមផ្សេងទៀត។</value></data>
+  <data name="ReminderSchedulingFailed" xml:space="preserve"><value>មិនអាចកំណត់ពេលផ្ញើអ៊ីមែលរំលឹកបានទេ។</value></data>
 </root>

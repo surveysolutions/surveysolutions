@@ -189,8 +189,10 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
 
                     latestStatus.State = SendRemindersNowState.Failed;
                     latestStatus.Error = "The reminder emails could not be scheduled.";
+                    latestStatus.ErrorCode = ReminderSendErrorCodes.SchedulingFailed;
                     status.State = latestStatus.State;
                     status.Error = latestStatus.Error;
+                    status.ErrorCode = latestStatus.ErrorCode;
                     storage.Store(latestStatus,
                         SendRemindersNowRequest.GetStorageKey(latestStatus.QuestionnaireIdentity, latestStatus.Type));
                     storage.Store(latestStatus, statusStorageKey);

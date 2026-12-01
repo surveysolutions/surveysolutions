@@ -325,4 +325,8 @@
   <data name="AddressDescription" xml:space="preserve">
       <value>Тут буде відображено адресу вашої організації, вказану у вашому обліковому записі на сервері масової розсилки.</value>
   </data>
+  <data name="ReminderDeliveryFailed" xml:space="preserve"><value>Не вдалося надіслати листи з нагадуваннями.</value></data>
+  <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>Не вдалося підтвердити доставку деяких листів з нагадуваннями; повторне надсилання не виконувалося.</value></data>
+  <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>Зараз надсилається інша партія листів з нагадуваннями.</value></data>
+  <data name="ReminderSchedulingFailed" xml:space="preserve"><value>Не вдалося запланувати надсилання листів з нагадуваннями.</value></data>
 </root>

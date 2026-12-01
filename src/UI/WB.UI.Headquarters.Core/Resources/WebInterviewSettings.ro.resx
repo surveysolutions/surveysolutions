@@ -317,4 +317,8 @@
   <data name="AddressDescription" xml:space="preserve">
       <value>Aici va apărea adresa organizației dumneavoastră, așa cum este specificată în contul dumneavoastră de pe serverul de trimitere în masă.</value>
   </data>
+  <data name="ReminderDeliveryFailed" xml:space="preserve"><value>E-mailurile de reamintire nu au putut fi trimise.</value></data>
+  <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>Livrarea unor e-mailuri de reamintire nu a putut fi confirmată; acestea nu au fost retrimise.</value></data>
+  <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>Un alt lot de e-mailuri de reamintire este în curs de trimitere.</value></data>
+  <data name="ReminderSchedulingFailed" xml:space="preserve"><value>Trimiterea e-mailurilor de reamintire nu a putut fi programată.</value></data>
 </root>

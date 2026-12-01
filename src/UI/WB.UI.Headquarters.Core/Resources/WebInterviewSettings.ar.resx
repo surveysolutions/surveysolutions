@@ -318,4 +318,8 @@
     <data name="AddressDescription" xml:space="preserve">
       <value>هنا سيظهر عنوان مؤسستك كما هو محدد في حسابك على خادم البريد الجماعي.</value>
   </data>
+  <data name="ReminderDeliveryFailed" xml:space="preserve"><value>تعذر إرسال رسائل التذكير الإلكترونية.</value></data>
+  <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>تعذر تأكيد تسليم بعض رسائل التذكير الإلكترونية؛ لم تتم إعادة إرسالها.</value></data>
+  <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>يجري حاليًا إرسال دفعة أخرى من رسائل التذكير الإلكترونية.</value></data>
+  <data name="ReminderSchedulingFailed" xml:space="preserve"><value>تعذرت جدولة إرسال رسائل التذكير الإلكترونية.</value></data>
 </root>

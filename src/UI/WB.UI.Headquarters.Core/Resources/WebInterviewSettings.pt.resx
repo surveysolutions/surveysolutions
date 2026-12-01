@@ -318,4 +318,8 @@
   <data name="AddressDescription" xml:space="preserve">
       <value>Aqui aparecerá o endereço da sua organização conforme especificado na sua conta no servidor de envio em massa.</value>
   </data>
+  <data name="ReminderDeliveryFailed" xml:space="preserve"><value>Não foi possível enviar os emails de lembrete.</value></data>
+  <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>Não foi possível confirmar a entrega de alguns emails de lembrete; estes não foram reenviados.</value></data>
+  <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>Outro lote de emails de lembrete está a ser enviado.</value></data>
+  <data name="ReminderSchedulingFailed" xml:space="preserve"><value>Não foi possível agendar o envio dos emails de lembrete.</value></data>
 </root>

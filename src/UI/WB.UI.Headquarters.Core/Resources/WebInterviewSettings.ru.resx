@@ -318,4 +318,8 @@
   <data name="AddressDescription" xml:space="preserve">
       <value>Здесь будет отображен адрес вашей организации, указанный в вашей учетной записи на сервере массовой рассылки.</value>
   </data>
+  <data name="ReminderDeliveryFailed" xml:space="preserve"><value>Не удалось отправить письма с напоминаниями.</value></data>
+  <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>Не удалось подтвердить доставку некоторых писем с напоминаниями; повторная отправка не выполнялась.</value></data>
+  <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>Сейчас отправляется другая партия писем с напоминаниями.</value></data>
+  <data name="ReminderSchedulingFailed" xml:space="preserve"><value>Не удалось запланировать отправку писем с напоминаниями.</value></data>
 </root>

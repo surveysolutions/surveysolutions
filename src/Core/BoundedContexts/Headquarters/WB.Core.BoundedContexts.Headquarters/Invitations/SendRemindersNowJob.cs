@@ -40,16 +40,38 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
 
     public class SendRemindersNowStatus : AppSetting
     {
+        private string errorCode;
+
         public Guid RequestId { get; set; }
         public QuestionnaireIdentity QuestionnaireIdentity { get; set; }
         public EmailTextTemplateType Type { get; set; }
         public SendRemindersNowState State { get; set; }
         public string Error { get; set; }
+        public string ErrorCode
+        {
+            get => errorCode ?? (Error switch
+            {
+                "Another reminder email batch is currently being sent." => ReminderSendErrorCodes.DeliveryInProgress,
+                "The reminder emails could not be scheduled." => ReminderSendErrorCodes.SchedulingFailed,
+                "Delivery of some reminder emails could not be confirmed; they were not retried." => ReminderSendErrorCodes.DeliveryUnconfirmed,
+                "The reminder emails could not be sent." or "Some reminder emails could not be sent." => ReminderSendErrorCodes.DeliveryFailed,
+                _ => null
+            });
+            set => errorCode = value;
+        }
         public int SentCount { get; set; }
         public int FailedCount { get; set; }
         public int UnconfirmedCount { get; set; }
         public string QuestionnaireTitle { get; set; }
         public DateTime? StartedAtUtc { get; set; }
+    }
+
+    public static class ReminderSendErrorCodes
+    {
+        public const string DeliveryFailed = "DeliveryFailed";
+        public const string DeliveryUnconfirmed = "DeliveryUnconfirmed";
+        public const string DeliveryInProgress = "DeliveryInProgress";
+        public const string SchedulingFailed = "SchedulingFailed";
     }
 
     public class SendRemindersNowRequestIdAlias : AppSetting
@@ -206,11 +228,17 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
                         ? SendRemindersNowState.Failed
                         : SendRemindersNowState.PartiallyFailed;
                 if (result.UnconfirmedCount > 0)
+                {
+                    status.ErrorCode = ReminderSendErrorCodes.DeliveryUnconfirmed;
                     status.Error = "Delivery of some reminder emails could not be confirmed; they were not retried.";
+                }
                 else if (result.FailedCount > 0)
+                {
+                    status.ErrorCode = ReminderSendErrorCodes.DeliveryFailed;
                     status.Error = result.SentCount == 0
                         ? "The reminder emails could not be sent."
                         : "Some reminder emails could not be sent.";
+                }
             }
             catch (Exception exception)
             {
@@ -223,6 +251,11 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
                 status.State = result.SentCount == 0
                     ? SendRemindersNowState.Failed
                     : SendRemindersNowState.PartiallyFailed;
+                status.ErrorCode = exception is ReminderDeliveryInProgressException
+                    ? ReminderSendErrorCodes.DeliveryInProgress
+                    : result.UnconfirmedCount > 0
+                        ? ReminderSendErrorCodes.DeliveryUnconfirmed
+                        : ReminderSendErrorCodes.DeliveryFailed;
                 status.Error = exception is ReminderDeliveryInProgressException
                     ? exception.Message
                     : result.UnconfirmedCount > 0

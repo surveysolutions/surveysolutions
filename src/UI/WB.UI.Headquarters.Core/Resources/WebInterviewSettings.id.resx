@@ -209,4 +209,8 @@
     <data name="AddressDescription" xml:space="preserve">
       <value>Di sini alamat organisasi Anda akan muncul sebagaimana ditentukan dalam akun Anda di server pengiriman massal.</value>
   </data>
+  <data name="ReminderDeliveryFailed" xml:space="preserve"><value>Email pengingat tidak dapat dikirim.</value></data>
+  <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>Pengiriman beberapa email pengingat tidak dapat dikonfirmasi; email tersebut tidak dikirim ulang.</value></data>
+  <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>Kelompok email pengingat lain sedang dikirim.</value></data>
+  <data name="ReminderSchedulingFailed" xml:space="preserve"><value>Pengiriman email pengingat tidak dapat dijadwalkan.</value></data>
 </root>

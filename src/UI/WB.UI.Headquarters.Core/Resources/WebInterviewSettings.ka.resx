@@ -90,4 +90,8 @@
     <data name="AddressDescription" xml:space="preserve">
       <value>აქ გამოჩნდება თქვენი ორგანიზაციის მისამართი, როგორც ეს მითითებულია თქვენს ანგარიშში მასობრივი გზავნილების სერვერზე.</value>
   </data>
+  <data name="ReminderDeliveryFailed" xml:space="preserve"><value>შეხსენების ელფოსტების გაგზავნა ვერ მოხერხდა.</value></data>
+  <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>ზოგიერთი შეხსენების ელფოსტის მიწოდება ვერ დადასტურდა; ისინი ხელახლა არ გაგზავნილა.</value></data>
+  <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>ამჟამად იგზავნება შეხსენების ელფოსტების სხვა ნაკრები.</value></data>
+  <data name="ReminderSchedulingFailed" xml:space="preserve"><value>შეხსენების ელფოსტების გაგზავნის დაგეგმვა ვერ მოხერხდა.</value></data>
 </root>

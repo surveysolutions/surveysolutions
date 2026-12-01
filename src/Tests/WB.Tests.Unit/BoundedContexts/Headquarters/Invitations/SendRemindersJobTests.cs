@@ -948,6 +948,22 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
     [TestOf(typeof(SendRemindersNowJob))]
     public class SendRemindersNowJobTests
     {
+        [TestCase("The reminder emails could not be sent.", ReminderSendErrorCodes.DeliveryFailed)]
+        [TestCase("Some reminder emails could not be sent.", ReminderSendErrorCodes.DeliveryFailed)]
+        [TestCase("Delivery of some reminder emails could not be confirmed; they were not retried.", ReminderSendErrorCodes.DeliveryUnconfirmed)]
+        [TestCase("Another reminder email batch is currently being sent.", ReminderSendErrorCodes.DeliveryInProgress)]
+        [TestCase("The reminder emails could not be scheduled.", ReminderSendErrorCodes.SchedulingFailed)]
+        [TestCase("Unexpected legacy error", null)]
+        public void when_reading_legacy_status_then_error_code_is_available(string error, string expectedCode)
+        {
+            var json = JsonSerializer.Serialize(new { Error = error });
+            var status = JsonSerializer.Deserialize<SendRemindersNowStatus>(json);
+
+            Assert.That(status.ErrorCode, Is.EqualTo(expectedCode));
+            Assert.That(JsonSerializer.Deserialize<SendRemindersNowStatus>(JsonSerializer.Serialize(status)).ErrorCode,
+                Is.EqualTo(expectedCode));
+        }
+
         internal static IUnitOfWork CreateExecutionUnitOfWork(Mock<ISQLQuery> query = null)
         {
             if (query == null)
@@ -1064,6 +1080,7 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
             Assert.That(status.FailedCount, Is.EqualTo(failed));
             Assert.That(status.State, Is.EqualTo(expectedState));
             Assert.That(status.Error, Is.EqualTo(error));
+            Assert.That(status.ErrorCode, Is.EqualTo(ReminderSendErrorCodes.DeliveryFailed));
         }
 
         [Test]
@@ -1093,6 +1110,8 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
             Assert.That(statuses.GetById(request.StatusStorageKey).State, Is.EqualTo(SendRemindersNowState.Failed));
             Assert.That(statuses.GetById(request.StatusStorageKey).Error,
                 Is.EqualTo(new ReminderDeliveryInProgressException().Message));
+            Assert.That(statuses.GetById(request.StatusStorageKey).ErrorCode,
+                Is.EqualTo(ReminderSendErrorCodes.DeliveryInProgress));
         }
 
         [TestCase(2, 0, 0, SendRemindersNowState.Completed)]
@@ -1164,6 +1183,9 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
             Assert.That(status.SentCount, Is.EqualTo(sentCount));
             Assert.That(status.FailedCount, Is.EqualTo(failedCount));
             Assert.That(status.UnconfirmedCount, Is.EqualTo(unconfirmedCount));
+            Assert.That(status.ErrorCode, Is.EqualTo(unconfirmedCount > 0
+                ? ReminderSendErrorCodes.DeliveryUnconfirmed
+                : failedCount > 0 ? ReminderSendErrorCodes.DeliveryFailed : null));
             Assert.That(statusStorage.GetById(request.StorageKey).State, Is.EqualTo(expectedState));
             Assert.That(outcomes.GetById(ReminderEmailDeliveryOutcomes.GetStorageKey(request.RequestId)), Is.Null);
             Assert.That(checkpoints.GetById(
@@ -1261,6 +1283,7 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
             Assert.That(status.State, Is.EqualTo(SendRemindersNowState.Failed));
             Assert.That(status.UnconfirmedCount, Is.EqualTo(1));
             Assert.That(status.Error, Does.Contain("could not be confirmed"));
+            Assert.That(status.ErrorCode, Is.EqualTo(ReminderSendErrorCodes.DeliveryUnconfirmed));
             Assert.That(outcomes.GetById(ReminderEmailDeliveryOutcomes.GetStorageKey(request.RequestId)), Is.Null);
             Assert.That(checkpoints.GetById(
                 ReminderEmailDeliveryCheckpoint.GetStorageKey(request.RequestId, 1)), Is.Null);
@@ -1533,8 +1556,11 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
                 EmailTextTemplateType.Reminder_NoResponse, Guid.NewGuid());
 
             Assert.That(status.State, Is.EqualTo(SendRemindersNowState.Failed));
+            Assert.That(status.ErrorCode, Is.EqualTo(ReminderSendErrorCodes.SchedulingFailed));
             Assert.That(storage.GetById(SendRemindersNowRequest.GetStatusStorageKey(status.RequestId)).State,
                 Is.EqualTo(SendRemindersNowState.Failed));
+            Assert.That(storage.GetById(SendRemindersNowRequest.GetStatusStorageKey(status.RequestId)).ErrorCode,
+                Is.EqualTo(ReminderSendErrorCodes.SchedulingFailed));
         }
 
         private static (SendRemindersNowService, TestInMemoryKeyValueStorage<SendRemindersNowStatus>,

@@ -256,4 +256,8 @@
     <data name="AddressDescription" xml:space="preserve">
       <value>此处将显示您在群发邮件服务器账户中指定的组织地址。</value>
   </data>
+  <data name="ReminderDeliveryFailed" xml:space="preserve"><value>无法发送提醒邮件。</value></data>
+  <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>无法确认部分提醒邮件是否送达；这些邮件未重新发送。</value></data>
+  <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>另一批提醒邮件正在发送中。</value></data>
+  <data name="ReminderSchedulingFailed" xml:space="preserve"><value>无法安排发送提醒邮件。</value></data>
 </root>

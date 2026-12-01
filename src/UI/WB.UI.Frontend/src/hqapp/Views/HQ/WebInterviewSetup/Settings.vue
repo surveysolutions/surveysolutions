@@ -1078,6 +1078,17 @@ export default {
                 emailTemplate.value === 'rejectEmail'
             )
         },
+        reminderErrorMessage(status) {
+            const keys = {
+                DeliveryFailed: 'ReminderDeliveryFailed',
+                DeliveryUnconfirmed: 'ReminderDeliveryUnconfirmed',
+                DeliveryInProgress: 'ReminderDeliveryInProgress',
+                SchedulingFailed: 'ReminderSchedulingFailed',
+            }
+            const key = (Object.hasOwn(keys, status.errorCode) && keys[status.errorCode]) ||
+                (status.unconfirmedCount > 0 ? keys.DeliveryUnconfirmed : keys.DeliveryFailed)
+            return this.$t(`WebInterviewSettings.${key}`)
+        },
         async sendRemindersNow(emailTemplate) {
             const signal = this.reminderAbortController.signal
             if (signal.aborted || this.pendingReminderTypes[emailTemplate.value]) return
@@ -1158,12 +1169,13 @@ export default {
                             withErrorsCount: status.failedCount,
                         }))
                     }
-                    if (status.unconfirmedCount > 0 || status.failedCount === 0) {
-                        toastr.warning(status.error || this.$t('WebInterviewSettings.SendingFailed'),
+                    if (status.unconfirmedCount > 0 || status.failedCount === 0 ||
+                        (status.errorCode && status.errorCode !== 'DeliveryFailed')) {
+                        toastr.warning(this.reminderErrorMessage(status),
                             undefined, { escapeHtml: true })
                     }
                 } else {
-                    toastr.error(status.error || this.$t('WebInterviewSettings.SendingFailed'),
+                    toastr.error(this.reminderErrorMessage(status),
                         undefined, { escapeHtml: true })
                 }
                 if (this.pendingReminderRequestIds[emailTemplate.value] === requestId) {

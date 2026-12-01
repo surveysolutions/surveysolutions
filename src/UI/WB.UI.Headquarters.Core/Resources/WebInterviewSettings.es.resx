@@ -315,4 +315,8 @@
   <data name="AddressDescription" xml:space="preserve">
       <value>Aquí aparecerá la dirección de su organización según lo especificado en su cuenta en el servidor de envío masivo de correo.</value>
   </data>
+  <data name="ReminderDeliveryFailed" xml:space="preserve"><value>No se pudieron enviar los correos de recordatorio.</value></data>
+  <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>No se pudo confirmar la entrega de algunos correos de recordatorio; no se volvieron a enviar.</value></data>
+  <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>Se está enviando otro lote de correos de recordatorio.</value></data>
+  <data name="ReminderSchedulingFailed" xml:space="preserve"><value>No se pudo programar el envío de los correos de recordatorio.</value></data>
 </root>

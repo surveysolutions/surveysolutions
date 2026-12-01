@@ -318,4 +318,8 @@
   <data name="AddressDescription" xml:space="preserve">
       <value>Here the address of your organization will appear as specified in your account at the mass mailing server.</value>
   </data>
+  <data name="ReminderDeliveryFailed" xml:space="preserve"><value>The reminder emails could not be sent.</value></data>
+  <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>Delivery of some reminder emails could not be confirmed; they were not retried.</value></data>
+  <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>Another reminder email batch is currently being sent.</value></data>
+  <data name="ReminderSchedulingFailed" xml:space="preserve"><value>The reminder emails could not be scheduled.</value></data>
 </root>

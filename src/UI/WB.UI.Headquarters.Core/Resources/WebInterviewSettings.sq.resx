@@ -335,4 +335,8 @@
   <data name="AddressDescription" xml:space="preserve">
       <value>Këtu do të shfaqet adresa e organizatës suaj siç është specifikuar në llogarinë tuaj në serverin e postimeve masive.</value>
   </data>
+  <data name="ReminderDeliveryFailed" xml:space="preserve"><value>Email-et rikujtuese nuk mund të dërgoheshin.</value></data>
+  <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>Dorëzimi i disa email-eve rikujtuese nuk mund të konfirmohej; ato nuk u dërguan përsëri.</value></data>
+  <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>Një grup tjetër email-esh rikujtuese po dërgohet.</value></data>
+  <data name="ReminderSchedulingFailed" xml:space="preserve"><value>Dërgimi i email-eve rikujtuese nuk mund të planifikohej.</value></data>
 </root>
