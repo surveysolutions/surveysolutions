@@ -1088,8 +1088,8 @@ export default {
             try {
                 if (!requestId) {
                     requestId = this.createReminderRequestId()
-                    this.pendingReminderRequestIds[emailTemplate.value] = requestId
                 }
+                this.pendingReminderRequestIds[emailTemplate.value] = requestId
                 this.storePendingReminderRequest(emailTemplate.value, requestId)
                 this.$store.dispatch('showProgress')
                 let response
