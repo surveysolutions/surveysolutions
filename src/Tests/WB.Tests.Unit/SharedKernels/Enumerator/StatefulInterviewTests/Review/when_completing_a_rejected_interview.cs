@@ -43,7 +43,7 @@ namespace WB.Tests.Unit.SharedKernels.Enumerator.StatefulInterviewTests.Review
 
             interview.InitializeFromHistory(interviewId, history.Take(7));
             Assert.That(interview.IsQuestionChangedSinceLastRejection(Create.Entity.Identity(questionIds[0])), Is.False);
-            Assert.That(interview.IsQuestionChangedSinceLastRejection(Create.Entity.Identity(questionIds[1])), Is.False);
+            Assert.That(interview.IsQuestionChangedSinceLastRejection(Create.Entity.Identity(questionIds[1])), Is.True);
 
             interview.InitializeFromHistory(interviewId, history.Skip(7));
             Assert.That(interview.IsQuestionChangedSinceLastRejection(Create.Entity.Identity(questionIds[0])), Is.False);
@@ -112,7 +112,7 @@ namespace WB.Tests.Unit.SharedKernels.Enumerator.StatefulInterviewTests.Review
         }
 
         [Test]
-        public void should_mark_answers_at_the_first_completion_after_rejection()
+        public void should_mark_answers_immediately_after_rejection()
         {
             var interviewId = Guid.NewGuid();
             var questionnaireId = Guid.NewGuid();
@@ -132,11 +132,48 @@ namespace WB.Tests.Unit.SharedKernels.Enumerator.StatefulInterviewTests.Review
             };
             var interview = CreateInterview(interviewId, questionnaireId, questionId);
             interview.InitializeFromHistory(interviewId, history.Take(3));
-            Assert.That(interview.IsQuestionChangedSinceLastRejection(Create.Entity.Identity(questionId)), Is.False);
+            Assert.That(interview.IsQuestionChangedSinceLastRejection(Create.Entity.Identity(questionId)), Is.True);
             interview.InitializeFromHistory(interviewId, history.Skip(3).Take(1));
             Assert.That(interview.IsQuestionChangedSinceLastRejection(Create.Entity.Identity(questionId)), Is.True);
             interview.InitializeFromHistory(interviewId, history.Skip(4));
             Assert.That(interview.IsQuestionChangedSinceLastRejection(Create.Entity.Identity(questionId)), Is.True);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void should_keep_post_rejection_answers_marked_when_approved_without_recompletion(bool approveByHeadquarters)
+        {
+            var interviewId = Guid.NewGuid();
+            var questionnaireId = Guid.NewGuid();
+            var questionId = Guid.NewGuid();
+            var interviewerId = Guid.NewGuid();
+            var supervisorId = Guid.NewGuid();
+            var now = DateTimeOffset.UtcNow;
+            var questionnaire = Create.Entity.QuestionnaireDocumentWithOneChapter(
+                children: new IComposite[] { Create.Entity.TextQuestion(questionId) });
+            var interview = Create.AggregateRoot.StatefulInterview(
+                interviewId, questionnaireId: questionnaireId, questionnaire: questionnaire,
+                supervisorId: supervisorId, userId: interviewerId);
+
+            interview.Complete(interviewerId, "", now, null);
+            interview.Reject(supervisorId, "", now);
+            interview.AnswerTextQuestion(interviewerId, questionId, RosterVector.Empty, now, "after rejection");
+
+            var identity = Create.Entity.Identity(questionId);
+            Assert.That(interview.IsQuestionChangedSinceLastRejection(identity), Is.True);
+
+            if (approveByHeadquarters)
+                interview.HqApprove(supervisorId, "", now);
+            else
+                interview.Approve(supervisorId, "", now);
+
+            Assert.That(interview.IsQuestionChangedSinceLastRejection(identity), Is.True);
+            var history = interview.GetUnCommittedChanges().Select(e => new CommittedEvent(
+                Guid.Empty, null, e.EventIdentifier, interviewId, e.EventSequence, e.EventTimeStamp, null, e.Payload)).ToArray();
+            var replayed = CreateInterview(interviewId, questionnaireId, questionId);
+            replayed.InitializeFromHistory(interviewId, history);
+
+            Assert.That(replayed.IsQuestionChangedSinceLastRejection(identity), Is.True);
         }
 
         [Test]

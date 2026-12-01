@@ -151,9 +151,7 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
 
         private InterviewTree sourceInterview;
         private readonly HashSet<Identity> questionsChangedSinceLastRejection = new HashSet<Identity>();
-        private readonly HashSet<Identity> answersSinceRejection = new HashSet<Identity>();
         private readonly object reviewStateLock = new object();
-        private bool awaitingCompletionAfterRejection;
         private bool hasRejection;
 
         public DateTimeOffset? StartedDate => this.properties.StartedDate;
@@ -219,27 +217,18 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
                     case InterviewRejected:
                     case InterviewRejectedByHQ:
                         this.questionsChangedSinceLastRejection.Clear();
-                        this.answersSinceRejection.Clear();
-                        this.awaitingCompletionAfterRejection = true;
                         this.hasRejection = true;
                         break;
                     case QuestionAnswered questionAnswered:
                     {
                         var identity = Identity.Create(questionAnswered.QuestionId, questionAnswered.RosterVector);
-                        this.answersSinceRejection.Remove(identity);
                         this.questionsChangedSinceLastRejection.Remove(identity);
                         this.MarkQuestionChangedSinceLastRejection(identity);
                         break;
                     }
-                    case InterviewCompleted when this.awaitingCompletionAfterRejection:
-                        this.questionsChangedSinceLastRejection.UnionWith(this.answersSinceRejection);
-                        this.answersSinceRejection.Clear();
-                        this.awaitingCompletionAfterRejection = false;
-                        break;
                     case AnswerRemoved answerRemoved:
                     {
                         var identity = Identity.Create(answerRemoved.QuestionId, answerRemoved.RosterVector);
-                        this.answersSinceRejection.Remove(identity);
                         this.questionsChangedSinceLastRejection.Remove(identity);
                         this.MarkQuestionChangedSinceLastRejection(identity);
                         break;
@@ -247,7 +236,6 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
                     case AnswersRemoved answersRemoved:
                         foreach (var identity in answersRemoved.Questions)
                         {
-                            this.answersSinceRejection.Remove(identity);
                             this.questionsChangedSinceLastRejection.Remove(identity);
                             this.MarkQuestionChangedSinceLastRejection(identity);
                         }
@@ -258,11 +246,7 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
 
         private void MarkQuestionChangedSinceLastRejection(Identity identity)
         {
-            if (!this.hasRejection) return;
-
-            if (this.awaitingCompletionAfterRejection)
-                this.answersSinceRejection.Add(identity);
-            else
+            if (this.hasRejection)
                 this.questionsChangedSinceLastRejection.Add(identity);
         }
 
