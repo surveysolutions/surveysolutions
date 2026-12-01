@@ -446,6 +446,25 @@ namespace WB.Enumerator.Native.WebInterview.Services
                     .ToList();
                 var rosterInstancesByIdentity = rosterInstances.ToDictionary(ri => ri.Identity);
 
+                var questions = questionnaire.GetChildQuestions(identity.Id)
+                    .Select(questionId =>
+                    {
+                        var qIdentity = Identity.Create(questionId, identity.RosterVector);
+                        return new TableOrMatrixRosterQuestionReference()
+                        {
+                            Id = questionId.FormatGuid(),
+                            Title = CreateTitleWithSubstitutionsAndMarkdownAndNavLinks(qIdentity, questionnaire.GetQuestionTitle(questionId)),
+                            Instruction = CreateTitleWithSubstitutionsAndMarkdownAndNavLinks(qIdentity, questionnaire.GetQuestionInstruction(questionId)),
+                            EntityType = GetEntityType(qIdentity, questionnaire, callerInterview, isReviewMode, includeVariables: false).ToString(),
+                            Options = questionnaire.IsMatrixRoster(identity.Id)
+                                ? questionnaire.GetOptionsForQuestion(questionId, null, null, new int[0]).ToArray()
+                                : null,
+                            RandomizeAnswerOptions = questionnaire.IsMatrixRoster(identity.Id) && questionnaire.ShouldRandomizeAnswerOptions(questionId),
+                            Name = includeVariableName ? questionnaire.GetQuestionVariableName(questionId) : null
+                        };
+                    }).ToArray();
+                var randomizedQuestions = questions.Where(q => q.RandomizeAnswerOptions).ToArray();
+
                 var tableRosterInstances = callerInterview
                     .OrderForDisplay(parentGroup.Identity, rosterInstances.Select(ri => ri.Identity))
                     .Select(rosterInstanceIdentity => rosterInstancesByIdentity[rosterInstanceIdentity])
@@ -455,7 +474,11 @@ namespace WB.Enumerator.Native.WebInterview.Services
                         RosterVector = ri.Identity.RosterVector.ToString(),
                         RosterTitle = CreateTitleWithSubstitutionsAndMarkdownAndNavLinks(ri.Identity, ri.RosterTitle),
                         Status = this.CalculateSimpleStatus(ri, isReviewMode, callerInterview, questionnaire),
-                        IsDisabled = ri.IsDisabled()
+                        IsDisabled = ri.IsDisabled(),
+                        RandomizedOptions = randomizedQuestions.Length == 0 ? null : randomizedQuestions.ToDictionary(q => q.Id, q =>
+                            RandomizedItemsOrder.OrderAnswerOptionsForDisplay(questionnaire, RandomizedItemsOrder.GetSeed(callerInterview.Id),
+                                Identity.Create(Guid.Parse(q.Id), ri.Identity.RosterVector), q.Options, option => option.Value)
+                                .Select(option => option.Value).ToArray())
                     }).ToArray();
 
                 tableRosterInstances.ForEach(rosterInstance =>
@@ -470,23 +493,7 @@ namespace WB.Enumerator.Native.WebInterview.Services
                 {
                     Id = id,
                     Title =  CreateTitleWithSubstitutionsAndMarkdownAndNavLinks(identity, questionnaire.GetGroupTitle(identity.Id)),
-                    Questions = questionnaire.GetChildQuestions(identity.Id)
-                        .Select(questionId =>
-                        {
-                            var qIdentity = Identity.Create(questionId, identity.RosterVector);
-
-                            return new TableOrMatrixRosterQuestionReference()
-                            {
-                                Id = questionId.FormatGuid(),
-                                Title = CreateTitleWithSubstitutionsAndMarkdownAndNavLinks(qIdentity, questionnaire.GetQuestionTitle(questionId)),
-                                Instruction = CreateTitleWithSubstitutionsAndMarkdownAndNavLinks(qIdentity, questionnaire.GetQuestionInstruction(questionId)),
-                                EntityType = GetEntityType(qIdentity, questionnaire, callerInterview, isReviewMode, includeVariables: false).ToString(),
-                                Options = questionnaire.IsMatrixRoster(identity.Id)
-                                    ? questionnaire.GetOptionsForQuestion(questionId, null, null, new int[0]).ToArray()
-                                    : null,
-                                Name = includeVariableName? questionnaire.GetQuestionVariableName(questionId) : null
-                            };
-                        }).ToArray(),
+                    Questions = questions,
                     Instances = tableRosterInstances
                 };
             }

@@ -12,6 +12,7 @@ using WB.Core.GenericSubdomains.Portable;
 using WB.Core.SharedKernels.DataCollection;
 using WB.Core.SharedKernels.DataCollection.Aggregates;
 using WB.Core.SharedKernels.DataCollection.Repositories;
+using WB.Core.SharedKernels.DataCollection.Utils;
 using WB.Core.SharedKernels.SurveySolutions.Documents;
 using WB.Enumerator.Native.WebInterview;
 using WB.Enumerator.Native.WebInterview.Models;
@@ -115,6 +116,71 @@ namespace WB.Tests.Unit.Applications.Headquarters.WebInterview
             Assert.That(entities[0].Id, Is.EqualTo(rosterId.FormatGuid()));
             Assert.That(entities[1].Id, Is.EqualTo(Identity.Create(intQuestionId, Create.RosterVector(1)).ToString()));
             Assert.That(entities[2].Id, Is.EqualTo(Identity.Create(intQuestionId, Create.RosterVector(2)).ToString()));
+        }
+
+        [TestCase(false, false, false)]
+        [TestCase(false, true, false)]
+        [TestCase(true, false, false)]
+        [TestCase(true, true, false)]
+        [TestCase(false, false, true)]
+        public void Matrix_roster_randomizes_answer_options_per_instance(bool multi, bool review, bool nested)
+        {
+            var rosterId = Guid.NewGuid();
+            var questionId = Guid.NewGuid();
+            var codes = Enumerable.Range(1, 10).ToArray();
+            IQuestion question = multi
+                ? Create.Entity.MultipleOptionsQuestion(questionId, answers: codes)
+                : Create.Entity.SingleOptionQuestion(questionId, answerCodes: codes.Select(x => (decimal)x).ToArray());
+            question.RandomizeAnswerOptions = true;
+            IComposite roster = Create.Entity.FixedRoster(rosterId, displayMode: RosterDisplayMode.Matrix,
+                fixedTitles: Enumerable.Range(1, 3).Select(x => Create.Entity.FixedTitle(x, x.ToString())).ToArray(),
+                children: new IComposite[] { question });
+            if (nested)
+                roster = Create.Entity.FixedRoster(fixedTitles: new[] { Create.Entity.FixedTitle(5, "5") },
+                    children: new[] { roster });
+            var doc = Create.Entity.QuestionnaireDocumentWithOneChapter(children: new[] { roster });
+            var questionnaire = Create.Entity.PlainQuestionnaire(doc);
+            var interview = SetUp.StatefulInterview(doc);
+            var factory = Web.Create.Service.WebInterviewInterviewEntityFactory();
+            var rosterIdentity = Identity.Create(rosterId, nested ? Create.RosterVector(5) : RosterVector.Empty);
+
+            var result = (TableOrMatrixRoster)factory.GetEntityDetails(rosterIdentity.ToString(), interview, questionnaire, review, false);
+            var repeated = (TableOrMatrixRoster)factory.GetEntityDetails(rosterIdentity.ToString(), interview, questionnaire, review, false);
+
+            Assert.That(result.Questions.Single().RandomizeAnswerOptions, Is.True);
+            Assert.That(result.Instances, Has.Length.EqualTo(3));
+            foreach (var instance in result.Instances)
+            {
+                var vector = Identity.Parse(instance.Id).RosterVector;
+                var expected = codes.OrderBy(code => RandomizedItemsOrder.GetAnswerOptionSortKey(
+                    RandomizedItemsOrder.GetSeed(interview.Id), questionId, vector, code)).ThenBy(code => code);
+                var actual = instance.RandomizedOptions[questionId.FormatGuid()];
+                Assert.That(actual, Is.EqualTo(expected));
+                Assert.That(actual, Is.EqualTo(repeated.Instances.Single(x => x.Id == instance.Id)
+                    .RandomizedOptions[questionId.FormatGuid()]));
+            }
+        }
+
+        [Test]
+        public void Matrix_roster_without_randomized_options_keeps_shared_options()
+        {
+            var rosterId = Guid.NewGuid();
+            var doc = Create.Entity.QuestionnaireDocumentWithOneChapter(children: new IComposite[]
+            {
+                Create.Entity.FixedRoster(rosterId, displayMode: RosterDisplayMode.Matrix,
+                    fixedTitles: new[] { Create.Entity.FixedTitle(1, "1") },
+                    children: new IComposite[] { Create.Entity.SingleOptionQuestion() })
+            });
+            var questionnaire = Create.Entity.PlainQuestionnaire(doc);
+            var interview = SetUp.StatefulInterview(doc);
+            var factory = Web.Create.Service.WebInterviewInterviewEntityFactory();
+
+            var result = (TableOrMatrixRoster)factory.GetEntityDetails(
+                Identity.Create(rosterId, RosterVector.Empty).ToString(), interview, questionnaire, false, false);
+
+            Assert.That(result.Questions.Single().RandomizeAnswerOptions, Is.False);
+            Assert.That(result.Questions.Single().Options.Select(option => option.Value), Is.EqualTo(new[] { 1, 2, 3 }));
+            Assert.That(result.Instances.Single().RandomizedOptions, Is.Null);
         }
 
         [Test]

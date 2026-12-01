@@ -84,9 +84,9 @@ export default {
             this.scroll()
         },
         ['$me.instances']() {
+            this.initQuestionsInRows()
             if (this.countOfInstances != this.$me.instances.length) {
                 this.countOfInstances = this.$me.instances.length
-                this.initQuestionsInRows()
                 this.setTableRosterHeight()
             }
         },
@@ -97,6 +97,7 @@ export default {
                     : null
             this.name = this.$me.questions.length > 0 ? this.$me.questions[0].name : null
             this.title = this.getTitle()
+            this.initQuestionAsColumns()
         },
         ['$me.title']() {
             this.title = this.getTitle()
@@ -200,9 +201,13 @@ export default {
                     self.$me.questions.forEach((question) => {
                         var questionIdentity =
                             question.id + instance.rosterVector
+                        const optionsByValue = question.randomizeAnswerOptions
+                            ? new Map(question.options.map(option => [option.value, option]))
+                            : null
                         instanceAsRow[question.id] = {
                             identity: questionIdentity,
                             type: question.entityType,
+                            options: instance.randomizedOptions?.[question.id]?.map(value => optionsByValue.get(value)),
                         }
                     })
 
