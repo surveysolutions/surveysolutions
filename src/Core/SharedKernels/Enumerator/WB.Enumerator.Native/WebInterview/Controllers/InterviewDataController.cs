@@ -95,7 +95,7 @@ namespace WB.Enumerator.Native.WebInterview.Controllers
                 QuestionnaireTitle = IsReviewMode()
                     ? string.Format(Resources.WebInterview.QuestionnaireNameFormat, questionnaire.Title, questionnaire.Version)
                     : questionnaire.Title,
-                FirstSectionId = questionnaire.GetFirstSectionId()?.FormatGuid(),
+                FirstSectionId = GetSectionsInDisplayOrder(statefulInterview, questionnaire).FirstOrDefault()?.Id.FormatGuid(),
                 QuestionnaireVersion = questionnaire.Version,
                 InterviewKey = statefulInterview.GetInterviewKey().ToString(),
                 InterviewCannotBeChanged = 
@@ -259,7 +259,7 @@ namespace WB.Enumerator.Native.WebInterview.Controllers
 
             var result = new PrefilledPageData
             {
-                FirstSectionId = questionnaire.GetFirstSectionId()?.FormatGuid(),
+                FirstSectionId = GetSectionsInDisplayOrder(statefulInterview, questionnaire).FirstOrDefault()?.Id.FormatGuid(),
                 Entities = interviewEntityWithTypes,
                 Details = details,
                 HasAnyQuestions = interviewEntityWithTypes.Length > 1
@@ -377,11 +377,7 @@ namespace WB.Enumerator.Native.WebInterview.Controllers
                 return button;
             }
 
-            var sections = statefulInterview.OrderForDisplay(null, callerQuestionnaire.GetAllSections()
-                    .Where(sec => 
-                        statefulInterview.IsEnabled(Identity.Create(sec, RosterVector.Empty)) 
-                        && !callerQuestionnaire.IsCoverPage(sec))
-                    .Select(sec => Identity.Create(sec, RosterVector.Empty)))
+            var sections = GetSectionsInDisplayOrder(statefulInterview, callerQuestionnaire)
                 .Select(sec => sec.Id)
                 .ToArray();
 
@@ -439,6 +435,14 @@ namespace WB.Enumerator.Native.WebInterview.Controllers
                 Title = statefulInterview.GetGroup(nextSectionId).Title.BrowserReadyText,
                 Type = ButtonType.Next
             }, statefulInterview.GetGroup(nextSectionId));
+        }
+
+        private static IEnumerable<Identity> GetSectionsInDisplayOrder(IStatefulInterview interview, IQuestionnaire questionnaire)
+        {
+            return interview.OrderForDisplay(null, questionnaire.GetAllSections()
+                .Where(section => !questionnaire.IsCoverPage(section))
+                .Select(section => Identity.Create(section, RosterVector.Empty))
+                .Where(interview.IsEnabled));
         }
 
         [SuppressMessage("ReSharper", "UnusedMember.Global", Justification = "Used by HqApp @store.actions.js")]
