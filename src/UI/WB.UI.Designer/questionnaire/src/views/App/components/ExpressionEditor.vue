@@ -24,10 +24,12 @@ import { VAceEditor } from 'vue3-ace-editor';
 import themeGithubUrl from 'ace-builds/src-noconflict/theme-github?url';
 import modeCsharpUrl from 'ace-builds/src-noconflict/mode-csharp?url';
 import tools from 'ace-builds/src-noconflict/ext-language_tools?url';
+import rtlUrl from 'ace-builds/src-noconflict/ext-rtl?url';
 
 ace.config.setModuleUrl('ace/theme/github', themeGithubUrl);
 ace.config.setModuleUrl('ace/mode/csharp', modeCsharpUrl);
 ace.config.setModuleUrl('ace/ext/language_tools', tools);
+ace.config.setModuleUrl('ace/ext/rtl', rtlUrl);
 
 import { setCompleters } from 'ace-builds/src-noconflict/ext-language_tools';
 import _ from 'lodash'
@@ -142,6 +144,12 @@ export default {
 
             editor.commands.bindKey("tab", null);
             editor.commands.bindKey("shift+tab", null);
+
+            if (this.mode !== 'expression') {
+                ace.config.loadModule('ace/ext/rtl', function () {
+                    editor.setOption('rtlText', true);
+                });
+            }
 
             var session = editor.getSession();
 

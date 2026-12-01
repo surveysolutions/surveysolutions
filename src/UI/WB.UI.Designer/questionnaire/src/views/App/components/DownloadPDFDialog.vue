@@ -32,7 +32,8 @@
                         </div>
                         <p></p>
                         <p>
-                        <pre v-if="isGenerating || generateStatusMessage">{{ generateStatusMessage }}</pre>
+                        <pre v-if="isGenerating || generateStatusMessage" class="content-direction-auto"
+                            v-content-direction="generateStatusMessage">{{ generateStatusMessage }}</pre>
                         </p>
                     </div>
 
