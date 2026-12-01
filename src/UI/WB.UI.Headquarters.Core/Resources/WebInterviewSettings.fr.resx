@@ -135,6 +135,15 @@
   <data name="CustomizeEmailsText" xml:space="preserve">
     <value>Personnaliser le texte des e-mails</value>
   </data>
+  <data name="CustomizeAndSendEmailsText" xml:space="preserve">
+    <value>Personnaliser le texte des e-mails et les envoyer</value>
+  </data>
+  <data name="SendNow" xml:space="preserve">
+    <value>ENVOYER MAINTENANT</value>
+  </data>
+  <data name="SendNowTooltip" xml:space="preserve">
+    <value>Les rappels de type {{reminderType}} pour toutes les affectations et tous les entretiens seront envoyés immédiatement, sans délai d'attente.</value>
+  </data>
   <data name="Invitation" xml:space="preserve">
     <value>Invitation</value>
   </data>
@@ -309,4 +318,8 @@
   <data name="AddressDescription" xml:space="preserve">
       <value>Ici apparaîtra l'adresse de votre organisation telle que spécifiée dans votre compte sur le serveur d'envoi en masse.</value>
   </data>
+  <data name="ReminderDeliveryFailed" xml:space="preserve"><value>Les e-mails de rappel n'ont pas pu être envoyés.</value></data>
+  <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>L'envoi de certains e-mails de rappel n'a pas pu être confirmé ; ils n'ont pas été renvoyés.</value></data>
+  <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>Un autre lot d'e-mails de rappel est en cours d'envoi.</value></data>
+  <data name="ReminderSchedulingFailed" xml:space="preserve"><value>L'envoi des e-mails de rappel n'a pas pu être planifié.</value></data>
 </root>

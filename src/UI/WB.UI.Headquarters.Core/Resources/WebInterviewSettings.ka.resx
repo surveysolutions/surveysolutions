@@ -26,6 +26,9 @@
   <data name="ExampleResumePage" xml:space="preserve"><value>გასაგრძელებელი გვერდის მაგალითი</value></data>
   <data name="ExampleFinishPage" xml:space="preserve"><value>დასასრულის გვერდის მაგალითი</value></data>
   <data name="CustomizeEmailsText" xml:space="preserve"><value>ელ-ფოსტის ტექსტის მორგება</value></data>
+  <data name="CustomizeAndSendEmailsText" xml:space="preserve">  <value>ელფოსტის ტექსტის მორგება და წერილების გაგზავნა</value></data>
+  <data name="SendNow" xml:space="preserve">  <value>ახლავე გაგზავნა</value></data>
+  <data name="SendNowTooltip" xml:space="preserve">  <value>{{reminderType}} ტიპის შეხსენებები ყველა დავალებისა და ინტერვიუსთვის გაიგზავნება დაუყოვნებლივ, ლოდინის გარეშე.</value></data>
   <data name="Invitation" xml:space="preserve"><value>მოწვევა</value></data>
   <data name="Reminder" xml:space="preserve"><value>შეხსენება</value></data>
   <data name="Reject" xml:space="preserve"><value>უარყოფა</value></data>
@@ -87,4 +90,8 @@
     <data name="AddressDescription" xml:space="preserve">
       <value>აქ გამოჩნდება თქვენი ორგანიზაციის მისამართი, როგორც ეს მითითებულია თქვენს ანგარიშში მასობრივი გზავნილების სერვერზე.</value>
   </data>
+  <data name="ReminderDeliveryFailed" xml:space="preserve"><value>შეხსენების ელფოსტების გაგზავნა ვერ მოხერხდა.</value></data>
+  <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>ზოგიერთი შეხსენების ელფოსტის მიწოდება ვერ დადასტურდა; ისინი ხელახლა არ გაგზავნილა.</value></data>
+  <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>ამჟამად იგზავნება შეხსენების ელფოსტების სხვა ნაკრები.</value></data>
+  <data name="ReminderSchedulingFailed" xml:space="preserve"><value>შეხსენების ელფოსტების გაგზავნის დაგეგმვა ვერ მოხერხდა.</value></data>
 </root>
