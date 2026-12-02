@@ -178,7 +178,9 @@ namespace WB.Tests.Unit.Applications.Headquarters.WebInterview.Review.Filtering
             changedInterview.Reject(Guid.NewGuid(), "reject", timestamp.AddMinutes(2));
             changedInterview.AnswerTextQuestion(interviewerId, changedQuestion.Id, RosterVector.Empty, timestamp.AddMinutes(3), "after");
             changedInterview.Complete(interviewerId, "", timestamp.AddMinutes(4), null);
-            changedInterview.RemoveAnswer(changedQuestion.Id, RosterVector.Empty, interviewerId, timestamp.AddMinutes(5));
+            changedInterview.Restart(interviewerId, "", timestamp.AddMinutes(5));
+            changedInterview.RemoveAnswer(changedQuestion.Id, RosterVector.Empty, interviewerId, timestamp.AddMinutes(6));
+            changedInterview.Complete(interviewerId, "", timestamp.AddMinutes(7), null);
 
             var results = Subject.Search(changedInterview, Create.Entity.PlainQuestionnaire(document),
                 new[] { FilterOption.Changed }, 0, 100);
