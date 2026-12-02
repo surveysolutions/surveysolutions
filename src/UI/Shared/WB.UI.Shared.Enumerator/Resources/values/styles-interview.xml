@@ -14,6 +14,7 @@
     <item name="android:fontFamily">Arial</item>
     <item name="android:textSize">@dimen/textsize_18</item>
     <item name="android:textDirection">firstStrong</item>
+    <item name="android:textAlignment">textStart</item>
     <item name="android:gravity">start</item>
   </style>
 

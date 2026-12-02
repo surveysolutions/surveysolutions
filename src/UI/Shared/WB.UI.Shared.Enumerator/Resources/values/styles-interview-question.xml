@@ -136,6 +136,8 @@
     <item name="android:focusable">true</item>
     <item name="android:layout_width">@dimen/Zero</item>
     <item name="android:focusableInTouchMode">true</item>
+    <item name="android:textDirection">firstStrong</item>
+    <item name="android:textAlignment">textStart</item>
     <item name="android:textCursorDrawable">@null</item>
     <item name="android:textColor">@color/recordedAnswerText</item>
     <item name="android:textStyle">bold</item>
