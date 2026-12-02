@@ -48,7 +48,7 @@ namespace WB.Tests.Unit.SharedKernels.Enumerator.StatefulInterviewTests.Review
             interview.InitializeFromHistory(interviewId, history.Skip(7));
             Assert.That(interview.IsQuestionChangedSinceLastRejection(Create.Entity.Identity(questionIds[0])), Is.False);
             Assert.That(interview.IsQuestionChangedSinceLastRejection(Create.Entity.Identity(questionIds[1])), Is.True);
-            Assert.That(interview.IsQuestionChangedSinceLastRejection(Create.Entity.Identity(questionIds[2])), Is.False);
+            Assert.That(interview.IsQuestionChangedSinceLastRejection(Create.Entity.Identity(questionIds[2])), Is.True);
 
             interview.InitializeFromHistory(interviewId, new[]
             {

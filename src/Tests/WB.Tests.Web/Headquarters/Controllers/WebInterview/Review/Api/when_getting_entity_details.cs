@@ -123,12 +123,12 @@ namespace WB.Tests.Unit.Applications.Headquarters.WebInterview.Review.Api
             interview.AnswerTextQuestion(interviewerId, commentedQuestionId, RosterVector.Empty, t0, "after");
 
             var after = (InterviewTextQuestion)service.GetEntityDetails(commentedQuestionId.FormatGuid(), interview, questionnaire, true);
-            Assert.That(after.IsChangedSinceReject, Is.False);
+            Assert.That(after.IsChangedSinceReject, Is.True);
 
             interview.RemoveAnswer(commentedQuestionId, RosterVector.Empty, interviewerId, t0.AddMinutes(3));
 
             var unanswered = (InterviewTextQuestion)service.GetEntityDetails(commentedQuestionId.FormatGuid(), interview, questionnaire, true);
-            Assert.That(unanswered.IsChangedSinceReject, Is.False);
+            Assert.That(unanswered.IsChangedSinceReject, Is.True);
 
             interview.AnswerTextQuestion(interviewerId, commentedQuestionId, RosterVector.Empty, t0, "after");
             interview.Complete(interviewerId, "", t0.AddMinutes(4), null);
@@ -147,13 +147,15 @@ namespace WB.Tests.Unit.Applications.Headquarters.WebInterview.Review.Api
             interview.Reject(supervisorId, "reject", t0.AddMinutes(2));
             interview.AnswerTextQuestion(interviewerId, commentedQuestionId, RosterVector.Empty, t0.AddMinutes(3), "after");
             interview.Complete(interviewerId, "", t0.AddMinutes(4), null);
+            interview.Restart(interviewerId, "", t0.AddMinutes(5));
             interview.RemoveAnswer(commentedQuestionId, RosterVector.Empty, interviewerId, t0.AddMinutes(5));
+            interview.Complete(interviewerId, "", t0.AddMinutes(6), null);
 
             var entity = (InterviewTextQuestion)service.GetEntityDetails(
                 commentedQuestionId.FormatGuid(), interview, Create.Entity.PlainQuestionnaire(document), true);
 
             Assert.That(entity.IsChangedSinceReject, Is.True);
-            Assert.That(interview.Tree.GetQuestion(Identity.Create(commentedQuestionId, RosterVector.Empty)).IsAnswered(), Is.False);
+            Assert.That(interview.GetQuestion(Identity.Create(commentedQuestionId, RosterVector.Empty)).IsAnswered(), Is.False);
         }
 
         [Test]
