@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Net.Http.Headers;
 using Moq;
 using NUnit.Framework;
@@ -299,6 +300,10 @@ namespace WB.Tests.Web.Headquarters.Workspaces
         [TestCase("/Workspaces", UserRoles.Supervisor, StatusCodes.Status302Found)]
         [TestCase("/Diagnostics/AuditLog", UserRoles.Administrator, StatusCodes.Status204NoContent)]
         [TestCase("/api/AdminSettings/GetSystemLog", UserRoles.Administrator, StatusCodes.Status204NoContent)]
+        [TestCase("/signalrdiag", UserRoles.Administrator, StatusCodes.Status204NoContent)]
+        [TestCase("/signalrdiag", UserRoles.Headquarter, StatusCodes.Status403Forbidden)]
+        [TestCase("/signalrdiag/negotiate", UserRoles.Administrator, StatusCodes.Status204NoContent)]
+        [TestCase("/signalrdiag/negotiate", UserRoles.Headquarter, StatusCodes.Status403Forbidden)]
         public async Task administration_uses_routed_endpoint_metadata_and_existing_authorization(
             string path, UserRoles role, int expectedStatus)
         {
@@ -306,9 +311,11 @@ namespace WB.Tests.Web.Headquarters.Workspaces
             services.AddLogging();
             services.AddRouting();
             services.AddSingleton(Mock.Of<IWebHostEnvironment>());
+            services.AddSingleton(Mock.Of<IHostApplicationLifetime>());
             services.AddSingleton<DiagnosticListener>(new DiagnosticListener("test"));
             services.AddSingleton<DiagnosticSource>(s => s.GetRequiredService<DiagnosticListener>());
             services.AddControllersWithViews().AddApplicationPart(typeof(WorkspacesController).Assembly);
+            services.AddSignalR();
             services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie();
             services.AddAuthorization();
             services.AddSingleton(Mock.Of<IWorkspaceContextAccessor>(x =>
@@ -332,6 +339,7 @@ namespace WB.Tests.Web.Headquarters.Workspaces
             {
                 endpoints.MapControllers();
                 endpoints.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
+                endpoints.MapHub<SignalrDiagnosticHub>("/signalrdiag");
             });
             var context = new DefaultHttpContext
             {
@@ -341,7 +349,7 @@ namespace WB.Tests.Web.Headquarters.Workspaces
             };
             context.Request.PathBase = "/administration";
             context.Request.Path = path;
-            context.Request.Method = "GET";
+            context.Request.Method = path.EndsWith("/negotiate") ? "POST" : "GET";
 
             await app.Build()(context);
 
