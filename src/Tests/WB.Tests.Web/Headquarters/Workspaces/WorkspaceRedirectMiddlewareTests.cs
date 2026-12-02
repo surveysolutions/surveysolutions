@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Security.Claims;
@@ -6,10 +7,12 @@ using System.Text;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Main.Core.Entities.SubEntities;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Net.Http.Headers;
 using Moq;
@@ -19,6 +22,9 @@ using WB.Core.BoundedContexts.Headquarters.Services;
 using WB.Infrastructure.Native.Workspaces;
 using WB.UI.Headquarters.Code.Authentication;
 using WB.UI.Headquarters.Code.Workspaces;
+using WB.UI.Headquarters.Controllers;
+using WB.UI.Headquarters.Controllers.Api;
+using WB.UI.Headquarters.Controllers.Api.PublicApi;
 using WB.UI.Headquarters.Services.Impl;
 
 namespace WB.Tests.Web.Headquarters.Workspaces
@@ -191,34 +197,13 @@ namespace WB.Tests.Web.Headquarters.Workspaces
             StringAssert.StartsWith("/primary", location);
         }
 
-        [TestCase("/NewPage", "")]
-        [TestCase("/NewPage", "/hq")]
-        [TestCase("/api/v1/workspaces", "")]
-        [TestCase("/Account/LogOn", "")]
-        [TestCase("/UnderConstruction/request", "")]
-        public async Task when_anonymous_user_requests_administration_subpage_should_return_404(
-            string path, string applicationPathBase)
-        {
-            var context = CreateHttpContext(path,
-                currentWorkspace: WorkspaceConstants.WorkspaceNames.AdminWorkspaceName,
-                applicationPathBase: applicationPathBase);
-            context.Request.QueryString = new QueryString("?test=value");
-            var middleware = CreateMiddleware(_ => throw new AssertionException("The endpoint must not execute."));
-
-            await middleware.Invoke(context);
-
-            context.Response.StatusCode.Should().Be(StatusCodes.Status404NotFound);
-            context.Response.Headers.Should().NotContainKey(HeaderNames.Location);
-        }
-
-        [TestCase(UserRoles.Headquarter, "/Workspaces", "Cookie")]
-        [TestCase(UserRoles.Supervisor, "/Workspaces", "Cookie")]
-        [TestCase(UserRoles.Interviewer, "/Workspaces", "Cookie")]
-        [TestCase(UserRoles.Observer, "/NewPage", "Cookie")]
-        [TestCase(UserRoles.ApiUser, "/api/v1/workspaces", "Cookie")]
-        [TestCase(null, "/api/v1/workspaces", AuthType.TenantToken)]
-        [TestCase(UserRoles.Headquarter, "/UnderConstruction/request", "Cookie")]
-        public async Task when_non_admin_requests_administration_should_return_404(
+        [TestCase(UserRoles.Administrator, "/api/ReportDataApi/HeadquarterSurveysAndStatusesReport", "Cookie")]
+        [TestCase(UserRoles.Headquarter, "/Reports/SurveysAndStatuses", "Cookie")]
+        [TestCase(null, "/api/v1/interviews/123/pdf", null)]
+        [TestCase(null, "/api/v1/interviews/123/pdf", AuthType.TenantToken)]
+        [TestCase(UserRoles.Administrator, "/Diagnostics/InterviewPackages", "Cookie")]
+        [TestCase(UserRoles.Administrator, "/api/ControlPanelApi/InterviewPackages", "Cookie")]
+        public async Task when_requesting_workspace_endpoint_in_administration_should_return_404(
             UserRoles? role, string path, string authenticationType)
         {
             var context = CreateHttpContext(path,
@@ -253,19 +238,27 @@ namespace WB.Tests.Web.Headquarters.Workspaces
                 $"{applicationPathBase}/administration/Workspaces");
         }
 
-        [TestCase("/Workspaces")]
-        [TestCase("/Administration/Diagnostics")]
-        [TestCase("/Diagnostics/AuditLog")]
-        [TestCase("/Diagnostics/TabletInfos")]
-        [TestCase("/api/AdminSettings/GetSystemLog")]
-        [TestCase("/api/v1/workspaces")]
-        [TestCase("/NewPage")]
-        [TestCase("/api/NewAction")]
-        public async Task when_admin_requests_administration_subpage_should_continue_without_allowlist(string path)
+        [TestCase(typeof(WorkspacesController), "Index", UserRoles.Headquarter)]
+        [TestCase(typeof(WorkspacesPublicApiController), "Index", UserRoles.Headquarter)]
+        [TestCase(typeof(AdministrationController), "Diagnostics", UserRoles.Administrator)]
+        [TestCase(typeof(DiagnosticsController), "AuditLog", UserRoles.Administrator)]
+        [TestCase(typeof(DiagnosticsController), "TabletInfos", UserRoles.Administrator)]
+        [TestCase(typeof(AdminSettingsController), "GetSystemLog", UserRoles.Administrator)]
+        [TestCase(typeof(ControlPanelApiController), "TabletInfos", UserRoles.Administrator)]
+        [TestCase(typeof(ControlPanelApiController), "Download", UserRoles.Administrator)]
+        [TestCase(typeof(ControlPanelApiController), "GetHealthResult", UserRoles.Administrator)]
+        [TestCase(typeof(ControlPanelApiController), "GetMetricsState", UserRoles.Administrator)]
+        [TestCase(typeof(ControlPanelApiController), "GetServerResponseByStatusCode", UserRoles.Administrator)]
+        public async Task when_requesting_administration_endpoint_should_continue_to_authorization(
+            Type controller, string action, UserRoles role)
         {
-            var context = CreateHttpContext(path,
+            var context = CreateHttpContext("/" + action,
                 currentWorkspace: WorkspaceConstants.WorkspaceNames.AdminWorkspaceName,
-                authenticationType: "Cookie", role: UserRoles.Administrator);
+                authenticationType: "Cookie", role: role);
+            var method = controller.GetMethods().First(m => m.Name == action);
+            var metadata = controller.GetCustomAttributes(true).Concat(method.GetCustomAttributes(true)).ToArray();
+            metadata.Should().Contain(m => m is AllowAdministrationWorkspaceAttribute);
+            context.SetEndpoint(new Endpoint(_ => Task.CompletedTask, new EndpointMetadataCollection(metadata), null));
             var nextCalled = false;
             var middleware = CreateMiddleware(_ =>
             {
@@ -278,6 +271,81 @@ namespace WB.Tests.Web.Headquarters.Workspaces
             nextCalled.Should().BeTrue();
             context.Response.StatusCode.Should().Be(StatusCodes.Status200OK);
             context.Response.Headers.Should().NotContainKey(HeaderNames.Location);
+        }
+
+        [TestCase(typeof(ReportDataApiController), "HeadquarterSurveysAndStatusesReport")]
+        [TestCase(typeof(DiagnosticsController), "InterviewPackages")]
+        [TestCase(typeof(ControlPanelApiController), "InterviewPackages")]
+        public void workspace_specific_actions_should_not_be_marked_for_administration(Type controller, string action)
+        {
+            var methods = controller.GetMethods().Where(m => m.Name == action).ToArray();
+            methods.Should().NotBeEmpty();
+            controller.GetCustomAttributes(true).Should().NotContain(a => a is AllowAdministrationWorkspaceAttribute);
+            foreach (var method in methods)
+                method.GetCustomAttributes(true).Should().NotContain(a => a is AllowAdministrationWorkspaceAttribute);
+        }
+
+        [Test]
+        public void both_tablet_info_actions_should_be_marked_for_administration()
+        {
+            var methods = typeof(DiagnosticsController).GetMethods().Where(m => m.Name == "TabletInfos").ToArray();
+            methods.Should().HaveCount(2);
+            foreach (var method in methods)
+                method.GetCustomAttributes(true).Should().Contain(a => a is AllowAdministrationWorkspaceAttribute);
+        }
+
+        [TestCase("/api/ReportDataApi/HeadquarterSurveysAndStatusesReport", UserRoles.Administrator, StatusCodes.Status404NotFound)]
+        [TestCase("/Workspaces", UserRoles.Headquarter, StatusCodes.Status204NoContent)]
+        [TestCase("/Workspaces", UserRoles.Supervisor, StatusCodes.Status302Found)]
+        [TestCase("/Diagnostics/AuditLog", UserRoles.Administrator, StatusCodes.Status204NoContent)]
+        [TestCase("/api/AdminSettings/GetSystemLog", UserRoles.Administrator, StatusCodes.Status204NoContent)]
+        public async Task administration_uses_routed_endpoint_metadata_and_existing_authorization(
+            string path, UserRoles role, int expectedStatus)
+        {
+            var services = new ServiceCollection();
+            services.AddLogging();
+            services.AddRouting();
+            services.AddSingleton(Mock.Of<IWebHostEnvironment>());
+            services.AddSingleton<DiagnosticListener>(new DiagnosticListener("test"));
+            services.AddSingleton<DiagnosticSource>(s => s.GetRequiredService<DiagnosticListener>());
+            services.AddControllersWithViews().AddApplicationPart(typeof(WorkspacesController).Assembly);
+            services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie();
+            services.AddAuthorization();
+            services.AddSingleton(Mock.Of<IWorkspaceContextAccessor>(x =>
+                x.CurrentWorkspace() == new WorkspaceContext(WorkspaceConstants.WorkspaceNames.AdminWorkspaceName, "", null)));
+            using var provider = services.BuildServiceProvider();
+            var app = new ApplicationBuilder(provider);
+            app.UseRouting();
+            app.Use(async (HttpContext context, RequestDelegate next) =>
+            {
+                context.GetEndpoint().Should().NotBeNull();
+                await next(context);
+            });
+            app.Use(next => CreateMiddleware(next).Invoke);
+            app.UseAuthorization();
+            app.Use((HttpContext context, RequestDelegate next) =>
+            {
+                context.Response.StatusCode = StatusCodes.Status204NoContent;
+                return Task.CompletedTask;
+            });
+            app.UseEndpoints(endpoints =>
+            {
+                endpoints.MapControllers();
+                endpoints.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
+            });
+            var context = new DefaultHttpContext
+            {
+                RequestServices = provider,
+                User = new ClaimsPrincipal(new ClaimsIdentity(
+                    new[] { new Claim(ClaimTypes.Role, role.ToString()) }, "Cookie"))
+            };
+            context.Request.PathBase = "/administration";
+            context.Request.Path = path;
+            context.Request.Method = "GET";
+
+            await app.Build()(context);
+
+            context.Response.StatusCode.Should().Be(expectedStatus);
         }
 
         [TestCase("primary")]
@@ -302,7 +370,7 @@ namespace WB.Tests.Web.Headquarters.Workspaces
         [Test]
         public async Task when_reexecuting_denied_administration_request_should_render_error_page()
         {
-            var context = CreateHttpContext("/Workspaces",
+            var context = CreateHttpContext("/Reports",
                 currentWorkspace: WorkspaceConstants.WorkspaceNames.AdminWorkspaceName,
                 authenticationType: "Cookie", role: UserRoles.Headquarter);
             using var body = new MemoryStream();

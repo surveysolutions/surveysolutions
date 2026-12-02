@@ -31,6 +31,7 @@ namespace WB.Tests.Web.Headquarters.Workspaces
         private Mock<IUserRepository> userRepository;
         private Mock<IUserClaimsPrincipalFactory<HqUser>> hqUserPrincipalFactory;
         private Mock<IWorkspacesUsersCache> workspacesUsersCache;
+        private Mock<IWorkspaceContextAccessor> workspaceContextAccessor;
         private HqCookieAuthenticationEvents Subject;
         #pragma warning restore 8618
 
@@ -44,6 +45,7 @@ namespace WB.Tests.Web.Headquarters.Workspaces
             this.userRepository = new Mock<IUserRepository>();
             this.hqUserPrincipalFactory = new Mock<IUserClaimsPrincipalFactory<HqUser>>();
             this.workspacesUsersCache = new Mock<IWorkspacesUsersCache>();
+            this.workspaceContextAccessor = new Mock<IWorkspaceContextAccessor>();
             this.UserWorkspaces.Clear();
             this.workspacesUsersCache.Setup(w => w.GetUserWorkspaces(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
                 .Returns(() => Task.FromResult(UserWorkspaces));
@@ -51,7 +53,28 @@ namespace WB.Tests.Web.Headquarters.Workspaces
             this.Subject = new HqCookieAuthenticationEvents(cache,
                 this.userRepository.Object.AsNoScopeExecutor(),
                 this.hqUserPrincipalFactory.Object,
-                this.workspacesUsersCache.Object);
+                this.workspacesUsersCache.Object,
+                this.workspaceContextAccessor.Object);
+        }
+
+        [TestCase("administration", "/hq", "https://example.test/hq/Account/LogOn?ReturnUrl=%2Fhq%2Fadministration%2FWorkspaces")]
+        [TestCase("primary", "/hq", "https://example.test/hq/primary/Account/LogOn?ReturnUrl=%2Fhq%2Fadministration%2FWorkspaces")]
+        public async Task login_challenge_uses_application_login_for_administration(
+            string workspaceName, string applicationPathBase, string expected)
+        {
+            this.workspaceContextAccessor.Setup(x => x.CurrentWorkspace())
+                .Returns(new WorkspaceContext(workspaceName, "", null) { PathBase = applicationPathBase });
+            var httpContext = new DefaultHttpContext();
+            httpContext.Request.Path = "/Workspaces";
+            var options = new CookieAuthenticationOptions { LoginPath = "/Account/LogOn" };
+            var context = new RedirectContext<CookieAuthenticationOptions>(httpContext,
+                new AuthenticationScheme("Cookie", null, typeof(BasicAuthenticationHandler)),
+                options, new AuthenticationProperties(),
+                $"https://example.test/hq/{workspaceName}/Account/LogOn?ReturnUrl=%2Fhq%2Fadministration%2FWorkspaces");
+
+            await this.Subject.RedirectToLogin(context);
+
+            Assert.That(httpContext.Response.Headers.Location.ToString(), Is.EqualTo(expected));
         }
 
         private ClaimsPrincipal GetUserPrincipal(Guid id, UserRoles[]? roles = null, params Claim[] claims)

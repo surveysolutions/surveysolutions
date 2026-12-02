@@ -40,14 +40,10 @@ namespace WB.UI.Headquarters.Code.Workspaces
                     context.Response.Redirect($"{context.Request.PathBase}/Workspaces");
                     return;
                 }
-                else
+                if (context.GetEndpoint()?.Metadata.GetMetadata<AllowAdministrationWorkspaceAttribute>() == null)
                 {
-                    var authorizedUser = context.RequestServices.GetRequiredService<IAuthorizedUser>();
-                    if (!authorizedUser.IsAdministrator)
-                    {
-                        context.Response.StatusCode = StatusCodes.Status404NotFound;
-                        return;
-                    }
+                    context.Response.StatusCode = StatusCodes.Status404NotFound;
+                    return;
                 }
             }
 

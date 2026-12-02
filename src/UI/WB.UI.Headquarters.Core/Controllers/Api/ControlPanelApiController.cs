@@ -89,6 +89,7 @@ namespace WB.UI.Headquarters.Controllers.Api
             this.schedulerFactory = schedulerFactory;
         }
 
+        [WB.UI.Headquarters.Code.Workspaces.AllowAdministrationWorkspace]
         public ActionResult<DataTableResponse<TabletInformationView>> TabletInfos(DataTableRequest request)
         {
             var items =
@@ -220,6 +221,7 @@ namespace WB.UI.Headquarters.Controllers.Api
                 ? connectionString 
                 :ConnectionStringPasswordRegex.Replace(connectionString, "Password=*****;");
 
+        [WB.UI.Headquarters.Code.Workspaces.AllowAdministrationWorkspace]
         public IActionResult Download(string id)
         {
             if (id.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
@@ -326,6 +328,7 @@ namespace WB.UI.Headquarters.Controllers.Api
         }
 
         [HttpGet]
+        [WB.UI.Headquarters.Code.Workspaces.AllowAdministrationWorkspace]
         public async Task<HealthReport> GetHealthResult(CancellationToken token)
         {
             var report = await healthCheckService.CheckHealthAsync(c => !c.Tags.Contains("ready"), token);
@@ -333,6 +336,7 @@ namespace WB.UI.Headquarters.Controllers.Api
         }
         
         [HttpGet]
+        [WB.UI.Headquarters.Code.Workspaces.AllowAdministrationWorkspace]
         public ServerStatusResponse GetMetricsState()
         {
             return dashboardStatisticsService.GetState() ?? new ServerStatusResponse()
@@ -343,6 +347,7 @@ namespace WB.UI.Headquarters.Controllers.Api
         }
 
         [HttpGet]
+        [WB.UI.Headquarters.Code.Workspaces.AllowAdministrationWorkspace]
         public IActionResult GetServerResponseByStatusCode(int statusCode)
         {
             return StatusCode(statusCode);
