@@ -53,13 +53,14 @@ namespace WB.Tests.Unit.Designer.Applications.QuestionnaireControllerTests
 
             var userManager = CreateUserManager(new DesignerIdentityUser
                 { Email = "test@example.com", UserName = "testuser" });
-            var questionnaireViewFactory = CreateQuestionnaireViewFactory();
+            var questionnaireViewFactory = CreateSharingQuestionnaireViewFactory(questionnaireId);
             var urlHelper = CreateUrlHelper();
             if (failure == "user")
                 Mock.Get(userManager).Setup(m => m.GetUserAsync(It.IsAny<ClaimsPrincipal>()))
                     .ThrowsAsync(new InvalidOperationException("User lookup failed"));
             else if (failure == "questionnaire")
-                Mock.Get(questionnaireViewFactory).Setup(f => f.Load(It.IsAny<QuestionnaireViewInputModel>()))
+                Mock.Get(questionnaireViewFactory).SetupSequence(f => f.Load(It.IsAny<QuestionnaireViewInputModel>()))
+                    .Returns(Create.QuestionnaireView())
                     .Throws(new InvalidOperationException("Questionnaire lookup failed"));
             else
                 Mock.Get(urlHelper).Setup(u => u.Action(It.IsAny<UrlActionContext>()))
@@ -84,6 +85,9 @@ namespace WB.Tests.Unit.Designer.Applications.QuestionnaireControllerTests
             await RunPostCommitActions(queuedActions);
 
             Assert.That(result, Is.InstanceOf<JsonResult>());
+            Assert.That(queuedActions, Has.Count.EqualTo(1));
+            if (failure == "questionnaire")
+                Mock.Get(questionnaireViewFactory).Verify(f => f.Load(It.IsAny<QuestionnaireViewInputModel>()), Times.Exactly(2));
             dbContext.ChangeTracker.Clear();
             var saved = await dbContext.AnonymousQuestionnaires.SingleAsync(a => a.QuestionnaireId == questionnaireId);
             Assert.That(saved.IsActive, Is.True);
@@ -115,7 +119,7 @@ namespace WB.Tests.Unit.Designer.Applications.QuestionnaireControllerTests
             var controller = CreateQuestionnaireController(
                 commandService: CreateCommandService(dbContext),
                 dbContext: dbContext,
-                questionnaireViewFactory: CreateQuestionnaireViewFactory(),
+                questionnaireViewFactory: CreateSharingQuestionnaireViewFactory(questionnaireId),
                 emailSender: throwingEmailSender.Object,
                 viewRenderService: throwingViewRenderService.Object,
                 userManager: userManager,
@@ -160,7 +164,7 @@ namespace WB.Tests.Unit.Designer.Applications.QuestionnaireControllerTests
             var controller = CreateQuestionnaireController(
                 commandService: CreateCommandService(dbContext),
                 dbContext: dbContext,
-                questionnaireViewFactory: CreateQuestionnaireViewFactory());
+                questionnaireViewFactory: CreateSharingQuestionnaireViewFactory(questionnaireId));
 
             var result = await controller.UpdateAnonymousQuestionnaireSettings(
                 questionnaireId,
@@ -190,7 +194,7 @@ namespace WB.Tests.Unit.Designer.Applications.QuestionnaireControllerTests
             var controller = CreateQuestionnaireController(
                 commandService: CreateCommandService(dbContext),
                 dbContext: dbContext,
-                questionnaireViewFactory: CreateQuestionnaireViewFactory());
+                questionnaireViewFactory: CreateSharingQuestionnaireViewFactory(questionnaireId));
 
             var result = await controller.UpdateAnonymousQuestionnaireSettings(
                 questionnaireId,
@@ -233,7 +237,7 @@ namespace WB.Tests.Unit.Designer.Applications.QuestionnaireControllerTests
             var controller = CreateQuestionnaireController(
                 commandService: CreateCommandService(dbContext),
                 dbContext: dbContext,
-                questionnaireViewFactory: CreateQuestionnaireViewFactory(),
+                questionnaireViewFactory: CreateSharingQuestionnaireViewFactory(questionnaireId),
                 emailSender: throwingEmailSender.Object,
                 viewRenderService: viewRenderService.Object,
                 userManager: userManager,
@@ -276,7 +280,7 @@ namespace WB.Tests.Unit.Designer.Applications.QuestionnaireControllerTests
             var controller = CreateQuestionnaireController(
                 commandService: CreateCommandService(dbContext),
                 dbContext: dbContext,
-                questionnaireViewFactory: CreateQuestionnaireViewFactory(),
+                questionnaireViewFactory: CreateSharingQuestionnaireViewFactory(questionnaireId),
                 emailSender: emailSender.Object,
                 viewRenderService: Mock.Of<IViewRenderService>(),
                 userManager: userManager,
@@ -298,6 +302,14 @@ namespace WB.Tests.Unit.Designer.Applications.QuestionnaireControllerTests
                 s => s.SendEmailAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()),
                 Times.Once,
                 "Email sender should have been called even when the name claim is missing");
+        }
+
+        private static IQuestionnaireViewFactory CreateSharingQuestionnaireViewFactory(Guid questionnaireId)
+        {
+            var factory = CreateQuestionnaireViewFactory();
+            Mock.Get(factory).Setup(f => f.HasUserChangeAccessToQuestionnaire(questionnaireId, It.IsAny<Guid>()))
+                .Returns(true);
+            return factory;
         }
 
         private static ICommandService CreateCommandService(DesignerDbContext dbContext)
