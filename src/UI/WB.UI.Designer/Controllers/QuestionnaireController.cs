@@ -491,7 +491,10 @@ namespace WB.UI.Designer.Controllers
         {
             if (GetQuestionnaireView(id) == null)
                 return NotFound();
-
+
+            if (!this.questionnaireViewFactory.HasUserChangeAccessToQuestionnaire(id, User.GetId()))
+                return Forbid();
+
             bool isActive = postModel.IsActive;
             if (isActive)
                 this.commandService.Execute(new EnableAnonymousSharing(id, User.GetId(), User.IsAdmin()));
@@ -532,6 +535,12 @@ namespace WB.UI.Designer.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> RegenerateAnonymousQuestionnaireLink(Guid id)
         {
+            if (GetQuestionnaireView(id) == null)
+                return NotFound();
+
+            if (!this.questionnaireViewFactory.HasUserChangeAccessToQuestionnaire(id, User.GetId()))
+                return Forbid();
+
             this.commandService.Execute(new RegenerateAnonymousSharingLink(id, User.GetId(), User.IsAdmin()));
 
             var anonymousQuestionnaire = await this.GetAnonymousQuestionnaireAsync(id);

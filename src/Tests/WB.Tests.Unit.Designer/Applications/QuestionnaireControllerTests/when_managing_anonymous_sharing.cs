@@ -12,6 +12,7 @@ using WB.Core.BoundedContexts.Designer.Commands.Questionnaire;
 using WB.Core.BoundedContexts.Designer.DataAccess;
 using WB.Core.BoundedContexts.Designer.MembershipProvider;
 using WB.Core.BoundedContexts.Designer.MembershipProvider.Roles;
+using WB.Core.BoundedContexts.Designer.Views.Questionnaire.Edit;
 using WB.Core.Infrastructure.CommandBus;
 using WB.UI.Designer.Controllers;
 using WB.UI.Designer.Filters;
@@ -130,6 +131,24 @@ namespace WB.Tests.Unit.Designer.Applications.QuestionnaireControllerTests
             postCommitActions.Verify(x => x.Enqueue(It.IsAny<Func<Task>>()), Times.Once);
         }
 
+        [TestCase(true, false)]
+        [TestCase(false, false)]
+        [TestCase(false, true)]
+        public async Task when_administrator_has_no_edit_access_should_forbid_sharing_commands(bool regenerate, bool isActive)
+        {
+            var commandService = new Mock<ICommandService>();
+            var controller = CreateController(commandService.Object, Create.InMemoryDbContext(),
+                isAdmin: true, hasEditAccess: false);
+
+            var result = regenerate
+                ? await controller.RegenerateAnonymousQuestionnaireLink(QuestionnaireId)
+                : await controller.UpdateAnonymousQuestionnaireSettings(QuestionnaireId,
+                    new QuestionnaireController.UpdateAnonymousQuestionnaireSettingsModel { IsActive = isActive });
+
+            result.Should().BeOfType<ForbidResult>();
+            commandService.Verify(x => x.Execute(It.IsAny<ICommand>(), It.IsAny<string>()), Times.Never);
+        }
+
         private static void AddRecord(DesignerDbContext dbContext, bool isActive)
         {
             dbContext.AnonymousQuestionnaires.Add(new AnonymousQuestionnaire
@@ -143,15 +162,19 @@ namespace WB.Tests.Unit.Designer.Applications.QuestionnaireControllerTests
         }
 
         private static QuestionnaireController CreateController(ICommandService commandService, DesignerDbContext dbContext,
-            bool isAdmin = false, IPostCommitActions postCommitActions = null)
+            bool isAdmin = false, IPostCommitActions postCommitActions = null, bool hasEditAccess = true)
         {
             var users = new Mock<UserManager<DesignerIdentityUser>>(
                 Mock.Of<IUserStore<DesignerIdentityUser>>(), null, null, null, null, null, null, null, null);
             users.Setup(x => x.GetUserAsync(It.IsAny<ClaimsPrincipal>()))
                 .ReturnsAsync((DesignerIdentityUser) null);
 
+            var viewFactory = new Mock<IQuestionnaireViewFactory>();
+            viewFactory.Setup(x => x.Load(It.IsAny<QuestionnaireViewInputModel>())).Returns(Create.QuestionnaireView());
+            viewFactory.Setup(x => x.HasUserChangeAccessToQuestionnaire(QuestionnaireId, UserId)).Returns(hasEditAccess);
             var controller = CreateQuestionnaireController(
                 commandService: commandService,
+                questionnaireViewFactory: viewFactory.Object,
                 dbContext: dbContext,
                 postCommitActions: postCommitActions,
                 userManager: users.Object);
