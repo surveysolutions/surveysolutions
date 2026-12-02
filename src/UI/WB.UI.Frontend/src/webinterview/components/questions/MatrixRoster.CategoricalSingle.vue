@@ -36,7 +36,7 @@
         </popover>
         <div class="radio cell-bordered"
             style="width:180px !important;max-width:180px;"
-            v-for="option in editorParams.question.options"
+            v-for="option in editorParams.value.options || editorParams.question.options"
             :key="$me.id + '_' + option.value">
             <div class="field"
                 :class="{ 'answered': $me.isAnswered }"
@@ -52,10 +52,16 @@
                 <label :for="$me.id + '_' + option.value"
                     style="padding-top:10px;padding-bottom: 10px;">
                     <span class="tick"></span>
+                    <template v-if="editorParams.question.randomizeAnswerOptions">
+                        {{ option.title }}
+                    </template>
                 </label>
 
                 <wb-remove-answer v-if="option.value === $me.answer" />
             </div>
+            <wb-attachment v-if="editorParams.question.randomizeAnswerOptions && option.attachmentName"
+                :attachmentName="option.attachmentName"
+                :interviewId="$route.params.interviewId" />
         </div>
     </div>
 
