@@ -87,6 +87,8 @@ namespace WB.Core.BoundedContexts.Designer.Implementation.Services.Questionnaire
         ICommandPostProcessor<Questionnaire, UpdateAudioQuestion>,
         ICommandPostProcessor<Questionnaire, UpdateMetadata>,
         ICommandPostProcessor<Questionnaire, PassOwnershipFromQuestionnaire>,
+        ICommandPostProcessor<Questionnaire, EnableAnonymousSharing>,
+        ICommandPostProcessor<Questionnaire, DisableAnonymousSharing>,
         ICommandPostProcessor<Questionnaire, RegenerateAnonymousSharingLink>,
         ICommandPostProcessor<Questionnaire, ImportQuestionnaireToHq>,
         ICommandPostProcessor<Questionnaire, AddOrUpdateCategories>,
@@ -233,8 +235,27 @@ namespace WB.Core.BoundedContexts.Designer.Implementation.Services.Questionnaire
 
         #region Anonymous sharing
 
+        public void Process(Questionnaire aggregate, EnableAnonymousSharing command)
+        {
+            if (!this.IsAnonymousSharingActive(command.QuestionnaireId))
+                this.AddAnonymousSharingChangeItem(aggregate, command, QuestionnaireActionType.AnonymousSharingEnabled);
+        }
+
+        public void Process(Questionnaire aggregate, DisableAnonymousSharing command)
+        {
+            if (this.IsAnonymousSharingActive(command.QuestionnaireId))
+                this.AddAnonymousSharingChangeItem(aggregate, command, QuestionnaireActionType.AnonymousSharingDisabled);
+        }
+
         public void Process(Questionnaire aggregate, RegenerateAnonymousSharingLink command)
-            => this.AddAnonymousSharingChangeItem(aggregate, command, QuestionnaireActionType.AnonymousSharingLinkRegenerated);
+        {
+            if (!this.IsAnonymousSharingActive(command.QuestionnaireId))
+                this.AddAnonymousSharingChangeItem(aggregate, command, QuestionnaireActionType.AnonymousSharingEnabled);
+            this.AddAnonymousSharingChangeItem(aggregate, command, QuestionnaireActionType.AnonymousSharingLinkRegenerated);
+        }
+
+        private bool IsAnonymousSharingActive(Guid questionnaireId)
+            => this.dbContext.AnonymousQuestionnaires.Any(a => a.QuestionnaireId == questionnaireId && a.IsActive);
 
         // No questionnaire document is stored for these records: they are not revertible
         // and only the "Leave a comment" action is available for them in the history.

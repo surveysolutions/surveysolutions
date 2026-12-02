@@ -1306,6 +1306,8 @@ namespace WB.Tests.Unit.Designer.BoundedContexts.Designer
             Assert.That(state.GroupsState.ContainsKey(sourceGroupId), Is.False);
         }
 
+        [TestCase(typeof(EnableAnonymousSharing), QuestionnaireActionType.AnonymousSharingEnabled)]
+        [TestCase(typeof(DisableAnonymousSharing), QuestionnaireActionType.AnonymousSharingDisabled)]
         [TestCase(typeof(RegenerateAnonymousSharingLink), QuestionnaireActionType.AnonymousSharingLinkRegenerated)]
         public void When_anonymous_sharing_command_Then_non_revertible_history_item_should_be_added(Type commandType, QuestionnaireActionType expectedActionType)
         {
@@ -1316,6 +1318,11 @@ namespace WB.Tests.Unit.Designer.BoundedContexts.Designer
 
             var dbContext = Create.InMemoryDbContext();
             dbContext.Users.Add(new DesignerIdentityUser { Id = responsibleId, UserName = responsibleUserName });
+            if (commandType != typeof(EnableAnonymousSharing))
+                dbContext.AnonymousQuestionnaires.Add(new WB.Core.BoundedContexts.Designer.AnonymousQuestionnaires.AnonymousQuestionnaire
+                {
+                    QuestionnaireId = questionnaireId, AnonymousQuestionnaireId = Guid.NewGuid(), IsActive = true
+                });
             dbContext.SaveChanges();
 
             var questionnaireDocument = Create.QuestionnaireDocument(id: questionnaireId, title: "My Questionnaire");
@@ -1328,6 +1335,12 @@ namespace WB.Tests.Unit.Designer.BoundedContexts.Designer
             // act
             switch (Activator.CreateInstance(commandType, questionnaireId, responsibleId, false))
             {
+                case EnableAnonymousSharing command:
+                    historyPostProcessor.Process(questionnaire, command);
+                    break;
+                case DisableAnonymousSharing command:
+                    historyPostProcessor.Process(questionnaire, command);
+                    break;
                 case RegenerateAnonymousSharingLink command:
                     historyPostProcessor.Process(questionnaire, command);
                     break;
@@ -1366,7 +1379,7 @@ namespace WB.Tests.Unit.Designer.BoundedContexts.Designer
                 questionnaireId, questionnaireDocument.Title, null, null, null, questionnaireDocument);
 
             // act
-            new AnonymousSharingPostProcessor(dbContext, historyVersionsService)
+            Create.HistoryPostProcessor(dbContext, questionnaireHistoryVersionsService: historyVersionsService)
                 .Process(questionnaire, new EnableAnonymousSharing(questionnaireId, responsibleId));
 
             // assert
@@ -1395,12 +1408,61 @@ namespace WB.Tests.Unit.Designer.BoundedContexts.Designer
             var questionnaire = Create.Questionnaire();
             questionnaire.Initialize(questionnaireId, questionnaireDocument, Enumerable.Empty<SharedPerson>());
             var historyVersionsService = Create.QuestionnireHistoryVersionsService(dbContext);
-            var anonymousSharingPostProcessor = new AnonymousSharingPostProcessor(dbContext, historyVersionsService);
+            var historyPostProcessor = Create.HistoryPostProcessor(dbContext, questionnaireHistoryVersionsService: historyVersionsService);
+            var anonymousSharingPostProcessor = new AnonymousSharingPostProcessor(dbContext);
 
+            historyPostProcessor.Process(questionnaire, new EnableAnonymousSharing(questionnaireId, responsibleId));
             anonymousSharingPostProcessor.Process(questionnaire, new EnableAnonymousSharing(questionnaireId, responsibleId));
+            dbContext.SaveChanges();
+            historyPostProcessor.Process(questionnaire, new EnableAnonymousSharing(questionnaireId, responsibleId));
             anonymousSharingPostProcessor.Process(questionnaire, new EnableAnonymousSharing(questionnaireId, responsibleId));
 
             Assert.That(dbContext.QuestionnaireChangeRecords.Count(h => h.QuestionnaireId == questionnaireId.FormatGuid()), Is.EqualTo(1));
+        }
+
+        [TestCase(false, true)]
+        [TestCase(true, false)]
+        [TestCase(null, true)]
+        public void When_regenerating_link_Then_history_records_the_transition_if_needed(bool? wasActive, bool recordsTransition)
+        {
+            var dbContext = Create.InMemoryDbContext();
+            if (wasActive.HasValue)
+                dbContext.AnonymousQuestionnaires.Add(new WB.Core.BoundedContexts.Designer.AnonymousQuestionnaires.AnonymousQuestionnaire
+                {
+                    QuestionnaireId = Id.g1, AnonymousQuestionnaireId = Guid.NewGuid(), IsActive = wasActive.Value
+                });
+            dbContext.SaveChanges();
+            var questionnaire = Create.Questionnaire();
+            questionnaire.Initialize(Id.g1, Create.QuestionnaireDocument(id: Id.g1, title: "Test"), Enumerable.Empty<SharedPerson>());
+            var historyPostProcessor = Create.HistoryPostProcessor(dbContext,
+                questionnaireHistoryVersionsService: Create.QuestionnireHistoryVersionsService(dbContext));
+
+            historyPostProcessor.Process(questionnaire, new RegenerateAnonymousSharingLink(Id.g1, Id.g2, false));
+
+            var actions = dbContext.QuestionnaireChangeRecords.OrderBy(h => h.Sequence).Select(h => h.ActionType).ToArray();
+            Assert.That(actions.Count(a => a == QuestionnaireActionType.AnonymousSharingEnabled), Is.EqualTo(recordsTransition ? 1 : 0));
+            Assert.That(actions.Last(), Is.EqualTo(QuestionnaireActionType.AnonymousSharingLinkRegenerated));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void When_disabling_an_inactive_or_never_shared_questionnaire_Then_no_history_is_recorded(bool hasRecord)
+        {
+            var dbContext = Create.InMemoryDbContext();
+            if (hasRecord)
+                dbContext.AnonymousQuestionnaires.Add(new WB.Core.BoundedContexts.Designer.AnonymousQuestionnaires.AnonymousQuestionnaire
+                {
+                    QuestionnaireId = Id.g1, AnonymousQuestionnaireId = Guid.NewGuid(), IsActive = false
+                });
+            dbContext.SaveChanges();
+            var questionnaire = Create.Questionnaire();
+            questionnaire.Initialize(Id.g1, Create.QuestionnaireDocument(id: Id.g1, title: "Test"), Enumerable.Empty<SharedPerson>());
+            var historyPostProcessor = Create.HistoryPostProcessor(dbContext,
+                questionnaireHistoryVersionsService: Create.QuestionnireHistoryVersionsService(dbContext));
+
+            historyPostProcessor.Process(questionnaire, new DisableAnonymousSharing(Id.g1, Id.g2, false));
+
+            Assert.That(dbContext.QuestionnaireChangeRecords.Any(), Is.False);
         }
     }
 }

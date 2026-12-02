@@ -65,7 +65,10 @@ namespace WB.Core.BoundedContexts.Designer.Implementation.Services.Revisions
         private QuestionnaireDocument? GetByHistoryVersionInt(Guid historyReferenceId)
         {
             var questionnaireChangeRecord = this.dbContext.QuestionnaireChangeRecords.Find(historyReferenceId.FormatGuid());
-            if (questionnaireChangeRecord == null)
+            if (questionnaireChangeRecord == null
+                || questionnaireChangeRecord.ActionType is QuestionnaireActionType.AnonymousSharingEnabled
+                    or QuestionnaireActionType.AnonymousSharingDisabled
+                    or QuestionnaireActionType.AnonymousSharingLinkRegenerated)
                 return null;
 
             if (questionnaireChangeRecord.ResultingQuestionnaireDocument != null)
