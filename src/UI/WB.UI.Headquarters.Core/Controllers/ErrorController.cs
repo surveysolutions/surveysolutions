@@ -11,6 +11,7 @@ namespace WB.Core.SharedKernels.SurveyManagement.Web.Controllers
 {
     [AllowDisabledWorkspaceAccess]
     [AllowPrimaryWorkspaceFallback]
+    [AllowAdministrationWorkspace]
     [NoTransaction]
     [Route("error")]
     public class ErrorController : Controller

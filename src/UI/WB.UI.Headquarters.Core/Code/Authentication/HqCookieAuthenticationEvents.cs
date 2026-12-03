@@ -23,18 +23,21 @@ namespace WB.UI.Headquarters.Code.Authentication
         private readonly IInScopeExecutor<IUserRepository> userRepository;
         private readonly IUserClaimsPrincipalFactory<HqUser> claimFactory;
         private readonly IWorkspacesUsersCache workspacesUsersCache;
+        private readonly IWorkspaceContextAccessor workspaceContextAccessor;
 
         public HqCookieAuthenticationEvents
         (
             IWorkspacesCache workspacesCache,
             IInScopeExecutor<IUserRepository> userRepository,
             IUserClaimsPrincipalFactory<HqUser> claimFactory,
-            IWorkspacesUsersCache workspacesUsersCache)
+            IWorkspacesUsersCache workspacesUsersCache,
+            IWorkspaceContextAccessor workspaceContextAccessor)
         {
             this.workspacesCache = workspacesCache;
             this.userRepository = userRepository;
             this.claimFactory = claimFactory;
             this.workspacesUsersCache = workspacesUsersCache;
+            this.workspaceContextAccessor = workspaceContextAccessor;
         }
 
         public override Task RedirectToLogin(RedirectContext<CookieAuthenticationOptions> ctx)
@@ -45,7 +48,11 @@ namespace WB.UI.Headquarters.Code.Authentication
             }
             else
             {
-                ctx.Response.Redirect(ctx.RedirectUri);
+                var workspace = this.workspaceContextAccessor.CurrentWorkspace();
+                var redirectUri = workspace?.IsAdministrationWorkspace() == true
+                    ? new UriBuilder(ctx.RedirectUri) { Path = (workspace.PathBase ?? "") + ctx.Options.LoginPath }.Uri.ToString()
+                    : ctx.RedirectUri;
+                ctx.Response.Redirect(redirectUri);
             }
 
             return Task.CompletedTask;
