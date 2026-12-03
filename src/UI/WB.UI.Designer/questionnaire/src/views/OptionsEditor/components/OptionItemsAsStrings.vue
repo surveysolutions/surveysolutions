@@ -1,6 +1,6 @@
 <template>
     <v-container fluid class="categories-strings pa-4">
-        <v-textarea ref="strings" v-model="categoriesAsText" v-content-direction="categoriesAsText"
+        <v-textarea ref="strings" v-model="categoriesAsText"
             rows="15" variant="outlined" spellcheck="false" wrap="off"
             autocorrect="off" :hide-details="!validationMessage" :error="!validity" :disabled="loading || convert"
             :loading="loading || convert" :readonly="readonly" class="categories-strings__textarea" @change="change"
@@ -292,6 +292,8 @@ export default {
     font-family: var(--categories-strings-font-family);
     font-size: var(--categories-strings-font-size);
     line-height: var(--categories-strings-line-height);
+    text-align: start;
+    unicode-bidi: plaintext;
 }
 
 .categories-strings__line-numbers {
@@ -335,6 +337,7 @@ export default {
     background: transparent;
     color: inherit;
     text-align: start;
+    unicode-bidi: plaintext;
     white-space: pre-wrap;
     text-decoration: underline;
 }
