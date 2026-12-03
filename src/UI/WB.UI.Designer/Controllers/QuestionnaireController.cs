@@ -501,6 +501,7 @@ namespace WB.UI.Designer.Controllers
             if (isActive)
                 this.commandService.Execute(new EnableAnonymousSharing(id, User.GetId(), User.IsAdmin()));
             else
+
             await dbContext.SaveChangesAsync();
                 this.commandService.Execute(new DisableAnonymousSharing(id, User.GetId(), User.IsAdmin()));
 
