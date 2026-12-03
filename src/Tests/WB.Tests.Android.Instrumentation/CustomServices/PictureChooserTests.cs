@@ -1,4 +1,8 @@
 using System.IO;
+using System.Threading.Tasks;
+using Moq;
+using WB.Core.SharedKernels.Enumerator.Services;
+using Xamarin.Essentials;
 using Android.App;
 using Android.Graphics;
 using Android.Media;
@@ -9,8 +13,53 @@ using Path = System.IO.Path;
 namespace WB.Tests.Android.Instrumentation.CustomServices
 {
     [TestFixture]
+    [TestOf(typeof(PictureChooser))]
     public class PictureChooserTests
     {
+        [Test]
+        public async Task when_capture_photo_returns_empty_path_should_return_null()
+        {
+            var permissions = CreatePermissionsServiceMock();
+            var mediaPicker = new Mock<IMediaPicker>();
+
+            mediaPicker.Setup(x => x.CapturePhotoAsync())
+                .ReturnsAsync(new MediaFile("", "photo.jpg", () => Task.FromResult<Stream>(new MemoryStream())));
+
+            var pictureChooser = new PictureChooser(
+                permissions.Object,
+                mediaPicker.Object);
+
+            var result = await pictureChooser.TakePicture();
+
+            Assert.That(result, Is.Null);
+        }
+
+        [Test]
+        public async Task when_capture_photo_returns_nonexistent_path_should_return_null()
+        {
+            var permissions = CreatePermissionsServiceMock();
+            var mediaPicker = new Mock<IMediaPicker>();
+
+            mediaPicker.Setup(x => x.CapturePhotoAsync())
+                .ReturnsAsync(new MediaFile("/tmp/non-existing-file.jpg", "photo.jpg", () => Task.FromResult<Stream>(new MemoryStream())));
+
+            var pictureChooser = new PictureChooser(
+                permissions.Object,
+                mediaPicker.Object);
+
+            var result = await pictureChooser.TakePicture();
+
+            Assert.That(result, Is.Null);
+        }
+
+        private static Mock<IPermissionsService> CreatePermissionsServiceMock()
+        {
+            var permissions = new Mock<IPermissionsService>();
+            permissions.Setup(x => x.AssureHasPermissionOrThrow<Permissions.Camera>()).Returns(Task.CompletedTask);
+            permissions.Setup(x => x.AssureHasExternalStoragePermissionOrThrow()).Returns(Task.CompletedTask);
+            return permissions;
+        }
+
         private static readonly Color[] MarkerColors = { Color.Red, Color.Green, Color.Blue, Color.Yellow };
 
         [TestCase(1, 0, 1, 2, 3)]
