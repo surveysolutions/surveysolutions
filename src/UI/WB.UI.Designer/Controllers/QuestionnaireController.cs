@@ -489,8 +489,10 @@ namespace WB.UI.Designer.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> UpdateAnonymousQuestionnaireSettings(Guid id, [FromBody] UpdateAnonymousQuestionnaireSettingsModel postModel)
         {
-            if (GetQuestionnaireView(id) == null)
-                return NotFound();
+            if (GetQuestionnaireView(id) == null)
+
+                return NotFound();
+
 
             if (!this.questionnaireViewFactory.HasUserChangeAccessToQuestionnaire(id, User.GetId()))
                 return Forbid();
@@ -499,6 +501,7 @@ namespace WB.UI.Designer.Controllers
             if (isActive)
                 this.commandService.Execute(new EnableAnonymousSharing(id, User.GetId(), User.IsAdmin()));
             else
+            await dbContext.SaveChangesAsync();
                 this.commandService.Execute(new DisableAnonymousSharing(id, User.GetId(), User.IsAdmin()));
 
             var anonymousQuestionnaire = await this.GetAnonymousQuestionnaireAsync(id);
