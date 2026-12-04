@@ -28,6 +28,7 @@ namespace WB.Core.BoundedContexts.Tester.ViewModels
 {
     public class QuestionnaireDownloadViewModel : MvxNotifyPropertyChanged
     {
+        private static long questionnaireVersion;
         private readonly ITesterPrincipal principal;
         private readonly IDesignerApiService designerApiService;
         private readonly ICommandService commandService;
@@ -208,8 +209,10 @@ namespace WB.Core.BoundedContexts.Tester.ViewModels
             return null;
         }
 
+        // each download gets its own version, so reloading a questionnaire does not replace
+        // the document and assembly used by interviews created from the previous download
         private static QuestionnaireIdentity GenerateDummyQuestionnaireIdentity(string questionnaireId)
-            => new QuestionnaireIdentity(Guid.Parse(questionnaireId), 1);
+            => new QuestionnaireIdentity(Guid.Parse(questionnaireId), Interlocked.Increment(ref questionnaireVersion));
 
         private async Task<Guid> CreateInterview(QuestionnaireIdentity questionnaireIdentity, IProgress<string> progress)
         {
