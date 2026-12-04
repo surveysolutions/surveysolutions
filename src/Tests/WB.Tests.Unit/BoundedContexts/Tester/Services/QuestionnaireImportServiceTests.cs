@@ -77,6 +77,44 @@ namespace WB.Tests.Unit.BoundedContexts.Tester.Services
             translations.GetById(firstTranslation.Id).Should().BeNull();
         }
 
+        [Test]
+        public void when_an_older_version_is_retained_should_remove_it_only_after_the_last_screen_releases_it()
+        {
+            var questionnaireId = Guid.NewGuid();
+            var first = new QuestionnaireIdentity(questionnaireId, 1);
+            var second = new QuestionnaireIdentity(questionnaireId, 2);
+            var third = new QuestionnaireIdentity(questionnaireId, 3);
+            var fourth = new QuestionnaireIdentity(questionnaireId, 4);
+            var translations = Create.Storage.InMemorySqlitePlainStorage<TranslationInstance>();
+            var documents = new Mock<IPlainKeyValueStorage<QuestionnaireDocument>>();
+            var questionnaireStorage = new Mock<IQuestionnaireStorage>();
+            var assemblies = new Mock<IQuestionnaireAssemblyAccessor>();
+            var options = new Mock<IOptionsRepository>();
+            var service = CreateService(questionnaireStorage.Object, assemblies.Object, options.Object, translations, documents.Object);
+
+            Import(service, first);
+            service.RetainQuestionnaire(first);
+            service.RetainQuestionnaire(first);
+            var translation = new TranslationInstance { Id = Guid.NewGuid().ToString(), QuestionnaireId = first.ToString() };
+            translations.Store(translation);
+            Import(service, second);
+            Import(service, third);
+            Import(service, fourth);
+
+            questionnaireStorage.Verify(x => x.DeleteQuestionnaireDocument(questionnaireId, 1), Times.Never);
+            questionnaireStorage.Verify(x => x.DeleteQuestionnaireDocument(questionnaireId, 2), Times.Once);
+            translations.GetById(translation.Id).Should().NotBeNull();
+            service.ReleaseQuestionnaire(first);
+            assemblies.Verify(x => x.RemoveAssembly(questionnaireId, 1), Times.Never);
+            service.ReleaseQuestionnaire(first);
+
+            questionnaireStorage.Verify(x => x.DeleteQuestionnaireDocument(questionnaireId, 1), Times.Once);
+            documents.Verify(x => x.Remove(first.ToString()), Times.Once);
+            assemblies.Verify(x => x.RemoveAssembly(questionnaireId, 1), Times.Once);
+            options.Verify(x => x.RemoveOptionsForQuestionnaire(first), Times.Exactly(2));
+            translations.GetById(translation.Id).Should().BeNull();
+        }
+
         private static void Import(QuestionnaireImportService service, QuestionnaireIdentity identity)
             => service.ImportQuestionnaire(identity, Create.Entity.QuestionnaireDocumentWithOneChapter(),
                 "assembly", Array.Empty<TranslationDto>(), Array.Empty<ReusableCategoriesDto>());

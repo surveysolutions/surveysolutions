@@ -6,6 +6,7 @@ using WB.Core.BoundedContexts.Tester.Services;
 using WB.Core.BoundedContexts.Tester.Views;
 using WB.Core.GenericSubdomains.Portable;
 using WB.Core.Infrastructure.CommandBus;
+using WB.Core.SharedKernels.DataCollection.Implementation.Entities;
 using WB.Core.SharedKernels.DataCollection.Repositories;
 using WB.Core.SharedKernels.Enumerator.Services;
 using WB.Core.SharedKernels.Enumerator.ViewModels;
@@ -18,6 +19,8 @@ namespace WB.Core.BoundedContexts.Tester.ViewModels
     {
         private readonly ITesterPrincipal testerPrincipal;
         private QuestionnaireDownloadViewModel QuestionnaireDownloader { get; }
+        private QuestionnaireIdentity retainedQuestionnaire;
+        private string retentionAttemptedForInterview;
 
         public TesterInterviewViewModel(
             ITesterPrincipal testerPrincipal,
@@ -48,6 +51,37 @@ namespace WB.Core.BoundedContexts.Tester.ViewModels
         }
 
         public bool IsRealUserAuthenticated => testerPrincipal.IsAuthenticated && !testerPrincipal.IsFakeIdentity;
+
+        public override void Prepare(InterviewViewModelArgs parameter)
+        {
+            base.Prepare(parameter);
+            this.RetainQuestionnaire();
+        }
+
+        public override async Task Initialize()
+        {
+            this.RetainQuestionnaire();
+            await base.Initialize();
+        }
+
+        private void RetainQuestionnaire()
+        {
+            if (this.retainedQuestionnaire != null || this.InterviewId == null ||
+                this.retentionAttemptedForInterview == this.InterviewId) return;
+            this.retentionAttemptedForInterview = this.InterviewId;
+            var interview = this.interviewRepository.Get(this.InterviewId);
+            if (interview == null) return;
+            this.retainedQuestionnaire = interview.QuestionnaireIdentity;
+            this.QuestionnaireDownloader.RetainQuestionnaire(this.retainedQuestionnaire);
+        }
+
+        public override void Dispose()
+        {
+            base.Dispose();
+            if (this.retainedQuestionnaire == null) return;
+            this.QuestionnaireDownloader.ReleaseQuestionnaire(this.retainedQuestionnaire);
+            this.retainedQuestionnaire = null;
+        }
         
         public override IMvxCommand ReloadCommand => new MvxAsyncCommand(async () => 
             await this.ViewModelNavigationService.NavigateToInterviewAsync(this.InterviewId, 

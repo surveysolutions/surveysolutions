@@ -27,10 +27,9 @@ namespace WB.Core.BoundedContexts.Tester.Implementation.Services
         private readonly IPlainStorage<TranslationInstance> translationsStorage;
         private readonly IPlainKeyValueStorage<QuestionnaireDocument> questionnaireDocumentStorage;
 
-        // every download of a questionnaire is imported with a new version;
-        // the previous version is kept for the interview that is being reloaded, older ones are removed
         private const int KeptVersionsCount = 2;
-        private readonly Dictionary<Guid, Queue<QuestionnaireIdentity>> importedVersions = new Dictionary<Guid, Queue<QuestionnaireIdentity>>();
+        private readonly Dictionary<Guid, List<QuestionnaireIdentity>> importedVersions = new Dictionary<Guid, List<QuestionnaireIdentity>>();
+        private readonly Dictionary<QuestionnaireIdentity, int> retainedVersions = new Dictionary<QuestionnaireIdentity, int>();
 
         public QuestionnaireImportService(IQuestionnaireStorage questionnaireRepository, 
             IQuestionnaireAssemblyAccessor questionnaireAssemblyFileAccessor, 
@@ -98,32 +97,58 @@ namespace WB.Core.BoundedContexts.Tester.Implementation.Services
 
             this.questionnaireAssemblyFileAccessor.StoreAssembly(questionnaireIdentity.QuestionnaireId, questionnaireIdentity.Version, supportingAssembly);
 
-            foreach (var obsoleteIdentity in this.RegisterImportedVersion(questionnaireIdentity))
-            {
-                this.RemoveQuestionnaire(obsoleteIdentity);
-            }
-        }
-
-        private List<QuestionnaireIdentity> RegisterImportedVersion(QuestionnaireIdentity questionnaireIdentity)
-        {
-            var obsoleteIdentities = new List<QuestionnaireIdentity>();
-
             lock (this.importedVersions)
             {
                 if (!this.importedVersions.TryGetValue(questionnaireIdentity.QuestionnaireId, out var versions))
                 {
-                    versions = new Queue<QuestionnaireIdentity>();
+                    versions = new List<QuestionnaireIdentity>();
                     this.importedVersions.Add(questionnaireIdentity.QuestionnaireId, versions);
                 }
 
                 if (!versions.Contains(questionnaireIdentity))
-                    versions.Enqueue(questionnaireIdentity);
+                    versions.Add(questionnaireIdentity);
 
-                while (versions.Count > KeptVersionsCount)
-                    obsoleteIdentities.Add(versions.Dequeue());
+                this.RemoveObsoleteVersions(questionnaireIdentity.QuestionnaireId);
             }
+        }
 
-            return obsoleteIdentities;
+        public void RetainQuestionnaire(QuestionnaireIdentity questionnaireIdentity)
+        {
+            lock (this.importedVersions)
+            {
+                this.retainedVersions.TryGetValue(questionnaireIdentity, out var count);
+                this.retainedVersions[questionnaireIdentity] = count + 1;
+            }
+        }
+
+        public void ReleaseQuestionnaire(QuestionnaireIdentity questionnaireIdentity)
+        {
+            lock (this.importedVersions)
+            {
+                if (!this.retainedVersions.TryGetValue(questionnaireIdentity, out var count))
+                    return;
+
+                if (count == 1)
+                    this.retainedVersions.Remove(questionnaireIdentity);
+                else
+                    this.retainedVersions[questionnaireIdentity] = count - 1;
+
+                this.RemoveObsoleteVersions(questionnaireIdentity.QuestionnaireId);
+            }
+        }
+
+        private void RemoveObsoleteVersions(Guid questionnaireId)
+        {
+            if (!this.importedVersions.TryGetValue(questionnaireId, out var versions))
+                return;
+
+            var obsolete = versions.Take(Math.Max(0, versions.Count - KeptVersionsCount))
+                .Where(identity => !this.retainedVersions.ContainsKey(identity)).ToList();
+            foreach (var identity in obsolete)
+            {
+                this.RemoveQuestionnaire(identity);
+                versions.Remove(identity);
+            }
         }
 
         private void RemoveQuestionnaire(QuestionnaireIdentity questionnaireIdentity)
