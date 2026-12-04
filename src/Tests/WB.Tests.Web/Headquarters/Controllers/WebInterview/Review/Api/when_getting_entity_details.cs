@@ -1,11 +1,14 @@
 ﻿using System;
+using System.Linq;
 using FluentAssertions.Common;
 using Main.Core.Documents;
 using Moq;
+using Ncqrs.Eventing;
 using NUnit.Framework;
 using WB.Core.BoundedContexts.Headquarters.Services;
 using WB.Core.GenericSubdomains.Portable;
 using WB.Core.SharedKernels.DataCollection;
+using WB.Core.SharedKernels.DataCollection.Events.Interview;
 using WB.Core.SharedKernels.DataCollection.Implementation.Aggregates;
 using WB.Enumerator.Native.WebInterview.Models;
 using WB.Tests.Abc;
@@ -83,6 +86,216 @@ namespace WB.Tests.Unit.Applications.Headquarters.WebInterview.Review.Api
 
             // Assert
             Assert.That(entity, Has.Property(nameof(InterviewTextQuestion.AllowResolveComments)).False);
+        }
+
+        [Test]
+        public void should_not_mark_answers_when_interview_has_not_been_rejected()
+        {
+            interview.AnswerTextQuestion(interviewerId, commentedQuestionId, RosterVector.Empty, DateTimeOffset.UtcNow, "answer");
+            var questionnaire = Create.Entity.PlainQuestionnaire(document);
+
+            var liveEntity = (InterviewTextQuestion)service.GetEntityDetails(
+                commentedQuestionId.FormatGuid(), interview, questionnaire, true);
+            Assert.That(liveEntity.IsChangedSinceReject, Is.False);
+
+            var history = interview.GetUnCommittedChanges().Select(e => new CommittedEvent(
+                Guid.Empty, null, e.EventIdentifier, e.EventSourceId, e.EventSequence, e.EventTimeStamp, null, e.Payload)).ToArray();
+            var replayedInterview = Create.AggregateRoot.StatefulInterview(questionnaire: document, shouldBeInitialized: false);
+            replayedInterview.InitializeFromHistory(interview.Id, history);
+
+            var replayedEntity = (InterviewTextQuestion)service.GetEntityDetails(
+                commentedQuestionId.FormatGuid(), replayedInterview, questionnaire, true);
+            Assert.That(replayedEntity.IsChangedSinceReject, Is.False);
+        }
+
+        [Test]
+        public void should_mark_question_changed_only_when_answered_after_last_reject()
+        {
+            var t0 = DateTimeOffset.UtcNow.AddHours(-3);
+            interview.AnswerTextQuestion(interviewerId, commentedQuestionId, RosterVector.Empty, t0.AddHours(3), "before");
+            interview.Complete(interviewerId, "", t0.AddMinutes(1), null);
+            interview.Reject(supervisorId, "reject", t0.AddMinutes(2));
+            var questionnaire = Create.Entity.PlainQuestionnaire(document);
+
+            var before = (InterviewTextQuestion)service.GetEntityDetails(commentedQuestionId.FormatGuid(), interview, questionnaire, true);
+            Assert.That(before.IsChangedSinceReject, Is.False);
+
+            interview.AnswerTextQuestion(interviewerId, commentedQuestionId, RosterVector.Empty, t0, "after");
+
+            var after = (InterviewTextQuestion)service.GetEntityDetails(commentedQuestionId.FormatGuid(), interview, questionnaire, true);
+            Assert.That(after.IsChangedSinceReject, Is.True);
+
+            interview.RemoveAnswer(commentedQuestionId, RosterVector.Empty, interviewerId, t0.AddMinutes(3));
+
+            var unanswered = (InterviewTextQuestion)service.GetEntityDetails(commentedQuestionId.FormatGuid(), interview, questionnaire, true);
+            Assert.That(unanswered.IsChangedSinceReject, Is.True);
+
+            interview.AnswerTextQuestion(interviewerId, commentedQuestionId, RosterVector.Empty, t0, "after");
+            interview.Complete(interviewerId, "", t0.AddMinutes(4), null);
+            after = (InterviewTextQuestion)service.GetEntityDetails(commentedQuestionId.FormatGuid(), interview, questionnaire, true);
+            Assert.That(after.IsChangedSinceReject, Is.True);
+            var outsideReview = (InterviewTextQuestion)service.GetEntityDetails(commentedQuestionId.FormatGuid(), interview, questionnaire, false);
+            Assert.That(outsideReview.IsChangedSinceReject, Is.False);
+        }
+
+        [Test]
+        public void should_mark_answer_removal_since_last_reject()
+        {
+            var t0 = DateTimeOffset.UtcNow;
+            interview.AnswerTextQuestion(interviewerId, commentedQuestionId, RosterVector.Empty, t0, "before");
+            interview.Complete(interviewerId, "", t0.AddMinutes(1), null);
+            interview.Reject(supervisorId, "reject", t0.AddMinutes(2));
+            interview.AnswerTextQuestion(interviewerId, commentedQuestionId, RosterVector.Empty, t0.AddMinutes(3), "after");
+            interview.Complete(interviewerId, "", t0.AddMinutes(4), null);
+            interview.Restart(interviewerId, "", t0.AddMinutes(5));
+            interview.RemoveAnswer(commentedQuestionId, RosterVector.Empty, interviewerId, t0.AddMinutes(5));
+            interview.Complete(interviewerId, "", t0.AddMinutes(6), null);
+
+            var entity = (InterviewTextQuestion)service.GetEntityDetails(
+                commentedQuestionId.FormatGuid(), interview, Create.Entity.PlainQuestionnaire(document), true);
+
+            Assert.That(entity.IsChangedSinceReject, Is.True);
+            Assert.That(interview.GetQuestion(Identity.Create(commentedQuestionId, RosterVector.Empty)).IsAnswered(), Is.False);
+        }
+
+        [Test]
+        public void should_mark_answers_after_HQ_rejection_of_supervisor_approved_interview()
+        {
+            var t0 = DateTimeOffset.UtcNow.AddHours(-3);
+            interview.AnswerTextQuestion(interviewerId, commentedQuestionId, RosterVector.Empty, t0.AddHours(3), "before");
+            interview.Complete(interviewerId, "", t0, null);
+            interview.Approve(supervisorId, "approved", t0.AddMinutes(1));
+            interview.HqReject(headquartersId, "reject", t0.AddMinutes(2));
+            var questionnaire = Create.Entity.PlainQuestionnaire(document);
+
+            var before = (InterviewTextQuestion)service.GetEntityDetails(commentedQuestionId.FormatGuid(), interview, questionnaire, true);
+            Assert.That(before.IsChangedSinceReject, Is.False);
+
+            var history = interview.GetUnCommittedChanges().Select(e => new CommittedEvent(
+                Guid.Empty, null, e.EventIdentifier, e.EventSourceId, e.EventSequence, e.EventTimeStamp, null, e.Payload)).ToList();
+            var answerEvent = Create.Event.TextQuestionAnswered(
+                questionId: commentedQuestionId,
+                rosterVector: RosterVector.Empty,
+                answer: "after",
+                userId: interviewerId,
+                originDate: t0);
+            var lastEvent = history.Last();
+            history.Add(new CommittedEvent(
+                Guid.Empty,
+                null,
+                Guid.NewGuid(),
+                interview.Id,
+                lastEvent.EventSequence + 1,
+                DateTime.UtcNow,
+                null,
+                answerEvent));
+            history.Add(new CommittedEvent(
+                Guid.Empty, null, Guid.NewGuid(), interview.Id, lastEvent.EventSequence + 2,
+                DateTime.UtcNow, null, new InterviewCompleted(interviewerId, t0, "")));
+            var replayedInterview = Create.AggregateRoot.StatefulInterview(questionnaire: document, shouldBeInitialized: false);
+            replayedInterview.InitializeFromHistory(interview.Id, history);
+
+            var after = (InterviewTextQuestion)service.GetEntityDetails(commentedQuestionId.FormatGuid(), replayedInterview, questionnaire, true);
+            Assert.That(after.IsChangedSinceReject, Is.True);
+        }
+
+        [Test]
+        public void should_restore_changed_since_rejection_state_from_event_history()
+        {
+            var t0 = DateTimeOffset.UtcNow.AddHours(-3);
+            interview.AnswerTextQuestion(interviewerId, commentedQuestionId, RosterVector.Empty, t0.AddHours(3), "before");
+            interview.Complete(interviewerId, "", t0.AddMinutes(1), null);
+            interview.Reject(supervisorId, "reject", t0.AddMinutes(2));
+            interview.AnswerTextQuestion(interviewerId, commentedQuestionId, RosterVector.Empty, t0, "after");
+            interview.Complete(interviewerId, "", t0.AddMinutes(3), null);
+
+            var history = interview.GetUnCommittedChanges().Select(e => new CommittedEvent(
+                Guid.Empty, null, e.EventIdentifier, e.EventSourceId, e.EventSequence, e.EventTimeStamp, null, e.Payload)).ToArray();
+            var replayedInterview = Create.AggregateRoot.StatefulInterview(questionnaire: document, shouldBeInitialized: false);
+            replayedInterview.InitializeFromHistory(interview.Id, history);
+
+            var entity = (InterviewTextQuestion)service.GetEntityDetails(
+                commentedQuestionId.FormatGuid(),
+                replayedInterview,
+                Create.Entity.PlainQuestionnaire(document),
+                true);
+            Assert.That(entity.IsChangedSinceReject, Is.True);
+        }
+
+        [Test]
+        public void should_preserve_changed_answers_when_replaying_incremental_history()
+        {
+            var t0 = DateTimeOffset.UtcNow.AddHours(-3);
+            interview.AnswerTextQuestion(interviewerId, commentedQuestionId, RosterVector.Empty, t0.AddHours(3), "before");
+            interview.Complete(interviewerId, "", t0.AddMinutes(1), null);
+            interview.Reject(supervisorId, "reject", t0.AddMinutes(2));
+            interview.AnswerTextQuestion(interviewerId, commentedQuestionId, RosterVector.Empty, t0, "after");
+            interview.Complete(interviewerId, "", t0.AddMinutes(3), null);
+
+            var history = interview.GetUnCommittedChanges().Select(e => new CommittedEvent(
+                Guid.Empty, null, e.EventIdentifier, e.EventSourceId, e.EventSequence, e.EventTimeStamp, null, e.Payload)).ToArray();
+            var replayedInterview = Create.AggregateRoot.StatefulInterview(questionnaire: document, shouldBeInitialized: false);
+            replayedInterview.InitializeFromHistory(interview.Id, history);
+
+            interview.CommentAnswer(interviewerId, commentedQuestionId, RosterVector.Empty, t0.AddMinutes(3), "comment");
+            var nextEvent = interview.GetUnCommittedChanges().Last();
+            replayedInterview.InitializeFromHistory(interview.Id, new[]
+            {
+                new CommittedEvent(
+                    Guid.Empty,
+                    null,
+                    nextEvent.EventIdentifier,
+                    nextEvent.EventSourceId,
+                    nextEvent.EventSequence,
+                    nextEvent.EventTimeStamp,
+                    null,
+                    nextEvent.Payload)
+            });
+
+            Assert.That(replayedInterview.IsQuestionChangedSinceLastRejection(
+                Identity.Create(commentedQuestionId, RosterVector.Empty)), Is.True);
+        }
+
+        [Test]
+        public void should_reset_changed_answers_after_a_later_rejection_in_live_state_and_replay()
+        {
+            var t0 = DateTimeOffset.UtcNow.AddHours(-3);
+            interview.AnswerTextQuestion(interviewerId, commentedQuestionId, RosterVector.Empty, t0, "before");
+            interview.Complete(interviewerId, "", t0.AddMinutes(1), null);
+            interview.Reject(supervisorId, "first reject", t0.AddMinutes(2));
+            interview.AnswerTextQuestion(interviewerId, commentedQuestionId, RosterVector.Empty, t0, "after first reject");
+            interview.Complete(interviewerId, "", t0.AddMinutes(4), null);
+            var eventCountAfterFirstAnswer = interview.GetUnCommittedChanges().Count();
+            var questionIdentity = Identity.Create(commentedQuestionId, RosterVector.Empty);
+
+            Assert.That(interview.IsQuestionChangedSinceLastRejection(questionIdentity), Is.True);
+
+            interview.Reject(supervisorId, "second reject", t0.AddMinutes(5));
+            var eventCountAfterSecondReject = interview.GetUnCommittedChanges().Count();
+
+            Assert.That(interview.IsQuestionChangedSinceLastRejection(questionIdentity), Is.False);
+
+            interview.AnswerTextQuestion(interviewerId, commentedQuestionId, RosterVector.Empty, t0, "after second reject");
+            interview.Complete(interviewerId, "", t0.AddMinutes(6), null);
+
+            Assert.That(interview.IsQuestionChangedSinceLastRejection(questionIdentity), Is.True);
+
+            var history = interview.GetUnCommittedChanges().Select(e => new CommittedEvent(
+                Guid.Empty, null, e.EventIdentifier, e.EventSourceId, e.EventSequence, e.EventTimeStamp, null, e.Payload)).ToArray();
+            var replayedInterview = Create.AggregateRoot.StatefulInterview(questionnaire: document, shouldBeInitialized: false);
+            replayedInterview.InitializeFromHistory(interview.Id, history.Take(eventCountAfterFirstAnswer));
+
+            Assert.That(replayedInterview.IsQuestionChangedSinceLastRejection(questionIdentity), Is.True);
+
+            replayedInterview.InitializeFromHistory(
+                interview.Id,
+                history.Skip(eventCountAfterFirstAnswer).Take(eventCountAfterSecondReject - eventCountAfterFirstAnswer));
+
+            Assert.That(replayedInterview.IsQuestionChangedSinceLastRejection(questionIdentity), Is.False);
+
+            replayedInterview.InitializeFromHistory(interview.Id, history.Skip(eventCountAfterSecondReject));
+
+            Assert.That(replayedInterview.IsQuestionChangedSinceLastRejection(questionIdentity), Is.True);
         }
 
         protected QuestionnaireDocument GetDocument()
