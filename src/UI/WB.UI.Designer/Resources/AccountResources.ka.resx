@@ -244,4 +244,7 @@
     <data name="LastLoginDate" xml:space="preserve">
         <value>ბოლო შესვლა</value>
         </data>
+  <data name="NotFoundPageTitle" xml:space="preserve">
+    <value>არ მოიძებნა</value>
+  </data>
 </root>

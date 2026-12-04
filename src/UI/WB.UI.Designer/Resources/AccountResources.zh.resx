@@ -311,4 +311,7 @@
   <data name="PendingEmailUpdate" xml:space="preserve">
     <value>等待更新为 {0}</value>
   </data>
+  <data name="NotFoundPageTitle" xml:space="preserve">
+    <value>未找到</value>
+  </data>
 </root>

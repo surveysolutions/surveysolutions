@@ -244,4 +244,7 @@
   <data name="LastLoginDate" xml:space="preserve">
     <value>تاريخ آخر تسجيل دخول</value>
   </data>
+  <data name="NotFoundPageTitle" xml:space="preserve">
+    <value>غير موجود</value>
+  </data>
 </root>
