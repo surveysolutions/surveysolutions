@@ -1,12 +1,15 @@
 using System;
 using FluentAssertions;
+using Main.Core.Documents;
 using Moq;
 using NUnit.Framework;
 using WB.Core.BoundedContexts.Tester.Implementation.Services;
+using WB.Core.Infrastructure.PlainStorage;
 using WB.Core.SharedKernels.DataCollection.Implementation.Accessors;
 using WB.Core.SharedKernels.DataCollection.Implementation.Entities;
 using WB.Core.SharedKernels.DataCollection.Repositories;
 using WB.Core.SharedKernels.Enumerator.Services;
+using WB.Core.SharedKernels.Enumerator.Services.Infrastructure.Storage;
 using WB.Core.SharedKernels.Enumerator.Views;
 using WB.Core.SharedKernels.SurveySolutions.ReusableCategories;
 using WB.Core.SharedKernels.Questionnaire.Translations;
@@ -30,14 +33,65 @@ namespace WB.Tests.Unit.BoundedContexts.Tester.Services
             translations.Store(previousTranslation);
             translations.Store(staleTranslation);
 
-            var service = new QuestionnaireImportService(Mock.Of<IQuestionnaireStorage>(),
-                Mock.Of<IQuestionnaireAssemblyAccessor>(), Mock.Of<IOptionsRepository>(), translations);
+            var service = CreateService(translations: translations);
 
-            service.ImportQuestionnaire(current, Create.Entity.QuestionnaireDocumentWithOneChapter(),
-                "assembly", Array.Empty<TranslationDto>(), Array.Empty<ReusableCategoriesDto>());
+            Import(service, current);
 
             translations.GetById(previousTranslation.Id).Should().NotBeNull();
             translations.GetById(staleTranslation.Id).Should().BeNull();
         }
+
+        [Test]
+        public void when_importing_new_questionnaire_version_should_keep_previous_version_and_remove_older_ones()
+        {
+            var questionnaireId = Guid.NewGuid();
+            var first = new QuestionnaireIdentity(questionnaireId, 1);
+            var second = new QuestionnaireIdentity(questionnaireId, 2);
+            var third = new QuestionnaireIdentity(questionnaireId, 3);
+            var otherQuestionnaire = new QuestionnaireIdentity(Guid.NewGuid(), 4);
+
+            var translations = Create.Storage.InMemorySqlitePlainStorage<TranslationInstance>();
+            var questionnaireStorage = new Mock<IQuestionnaireStorage>();
+            var options = new Mock<IOptionsRepository>();
+            var documents = new Mock<IPlainKeyValueStorage<QuestionnaireDocument>>();
+            var assemblies = new Mock<IQuestionnaireAssemblyAccessor>();
+            var service = CreateService(questionnaireStorage.Object, assemblies.Object, options.Object, translations, documents.Object);
+
+            Import(service, first);
+            Import(service, otherQuestionnaire);
+            Import(service, second);
+            var firstTranslation = new TranslationInstance { Id = Guid.NewGuid().ToString(), QuestionnaireId = first.ToString() };
+            translations.Store(firstTranslation);
+
+            questionnaireStorage.Verify(x => x.DeleteQuestionnaireDocument(It.IsAny<Guid>(), It.IsAny<long>()), Times.Never);
+
+            Import(service, third);
+
+            questionnaireStorage.Verify(x => x.DeleteQuestionnaireDocument(questionnaireId, 1), Times.Once);
+            questionnaireStorage.Verify(x => x.DeleteQuestionnaireDocument(It.IsAny<Guid>(), It.IsAny<long>()), Times.Once);
+            documents.Verify(x => x.Remove(first.ToString()), Times.Once);
+            documents.Verify(x => x.Remove(It.IsAny<string>()), Times.Once);
+            assemblies.Verify(x => x.RemoveAssembly(questionnaireId, 1), Times.Once);
+            options.Verify(x => x.RemoveOptionsForQuestionnaire(first), Times.Exactly(2));
+            options.Verify(x => x.RemoveOptionsForQuestionnaire(second), Times.Once);
+            translations.GetById(firstTranslation.Id).Should().BeNull();
+        }
+
+        private static void Import(QuestionnaireImportService service, QuestionnaireIdentity identity)
+            => service.ImportQuestionnaire(identity, Create.Entity.QuestionnaireDocumentWithOneChapter(),
+                "assembly", Array.Empty<TranslationDto>(), Array.Empty<ReusableCategoriesDto>());
+
+        private static QuestionnaireImportService CreateService(
+            IQuestionnaireStorage questionnaireStorage = null,
+            IQuestionnaireAssemblyAccessor assemblyAccessor = null,
+            IOptionsRepository optionsRepository = null,
+            IPlainStorage<TranslationInstance> translations = null,
+            IPlainKeyValueStorage<QuestionnaireDocument> documents = null)
+            => new QuestionnaireImportService(
+                questionnaireStorage ?? Mock.Of<IQuestionnaireStorage>(),
+                assemblyAccessor ?? Mock.Of<IQuestionnaireAssemblyAccessor>(),
+                optionsRepository ?? Mock.Of<IOptionsRepository>(),
+                translations ?? Create.Storage.InMemorySqlitePlainStorage<TranslationInstance>(),
+                documents ?? Mock.Of<IPlainKeyValueStorage<QuestionnaireDocument>>());
     }
 }

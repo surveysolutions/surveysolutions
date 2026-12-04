@@ -15,7 +15,7 @@ namespace WB.Tests.Unit.BoundedContexts.Tester.Services
     public class TesterQuestionnaireAssemblyAccessorTests
     {
         [Test]
-        public void when_storing_new_questionnaire_version_should_keep_previous_version_and_remove_assemblies_from_previous_app_run()
+        public void when_storing_and_removing_questionnaire_versions_should_resolve_assemblies_by_version()
         {
             var files = new Dictionary<string, byte[]>();
             var questionnaireId = Guid.NewGuid();
@@ -47,6 +47,11 @@ namespace WB.Tests.Unit.BoundedContexts.Tester.Services
             accessor.IsQuestionnaireAssemblyExists(questionnaireId, 1).Should().BeTrue();
             accessor.IsQuestionnaireAssemblyExists(questionnaireId, 3).Should().BeFalse();
             accessor.GetAssemblyAsByteArray(questionnaireId, 3).Should().BeNull();
+
+            accessor.RemoveAssembly(questionnaireId, 1);
+
+            accessor.IsQuestionnaireAssemblyExists(questionnaireId, 1).Should().BeFalse();
+            accessor.GetAssemblyAsByteArray(questionnaireId, 2).Should().Equal(2);
         }
     }
 }

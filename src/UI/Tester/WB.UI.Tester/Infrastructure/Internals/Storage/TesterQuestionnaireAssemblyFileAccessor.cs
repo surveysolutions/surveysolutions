@@ -83,7 +83,18 @@ namespace WB.UI.Tester.Infrastructure.Internals.Storage
 
         public void RemoveAssembly(Guid questionnaireId, long questionnaireVersion)
         {
+            var assemblyPath = this.CheckAndGetFullPathToAssemblyOrEmpty(questionnaireId, questionnaireVersion);
+            if (string.IsNullOrEmpty(assemblyPath))
+                return;
 
+            try
+            {
+                this.fileSystemAccessor.DeleteFile(assemblyPath);
+            }
+            catch
+            {
+                //ignore locked files
+            }
         }
 
         public void RemoveAssembly(QuestionnaireIdentity questionnaireIdentity)
