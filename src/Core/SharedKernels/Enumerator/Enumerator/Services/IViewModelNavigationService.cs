@@ -10,8 +10,8 @@ namespace WB.Core.SharedKernels.Enumerator.Services
         Task<bool> NavigateToAsync<TViewModel>(bool finishActivityOnSuccess = false) where TViewModel : IMvxViewModel;
         Task<bool> NavigateToDashboardAsync(string interviewId = null);
         void NavigateToSettings();
-        Task SignOutAndNavigateToLoginAsync();
-        Task NavigateToLoginAsync();
+        Task<bool> SignOutAndNavigateToLoginAsync();
+        Task<bool> NavigateToLoginAsync();
         Task NavigateToFinishInstallationAsync();
         Task NavigateToMapsAsync();
         Task<bool> NavigateToInterviewAsync(string interviewId, NavigationIdentity navigationIdentity);

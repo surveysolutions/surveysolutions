@@ -5,6 +5,7 @@ using MvvmCross.Commands;
 using WB.Core.GenericSubdomains.Portable;
 using WB.Core.GenericSubdomains.Portable.Services;
 using WB.Core.Infrastructure.CommandBus;
+using WB.Core.SharedKernels.DataCollection.Implementation.Entities;
 using WB.Core.SharedKernels.DataCollection.Repositories;
 using WB.Core.SharedKernels.Enumerator.Services;
 using WB.Core.SharedKernels.Enumerator.Services.Infrastructure;
@@ -16,6 +17,8 @@ namespace WB.Core.BoundedContexts.Tester.ViewModels
     public class PrefilledQuestionsViewModel : BasePrefilledQuestionsViewModel
     {
         private readonly QuestionnaireDownloadViewModel questionnaireDownloader;
+        private QuestionnaireIdentity retainedQuestionnaire;
+        private string retentionAttemptedForInterview;
 
         public PrefilledQuestionsViewModel(
             IInterviewViewModelFactory interviewViewModelFactory,
@@ -46,6 +49,37 @@ namespace WB.Core.BoundedContexts.Tester.ViewModels
 
         public override IMvxCommand ReloadCommand => new MvxAsyncCommand(async () => await this.ViewModelNavigationService.NavigateToPrefilledQuestionsAsync(this.InterviewId));
 
+        public override void Prepare(InterviewViewModelArgs parameter)
+        {
+            base.Prepare(parameter);
+            this.RetainQuestionnaire();
+        }
+
+        public override async Task Initialize()
+        {
+            this.RetainQuestionnaire();
+            await base.Initialize();
+        }
+
+        private void RetainQuestionnaire()
+        {
+            if (this.retainedQuestionnaire != null || this.InterviewId == null ||
+                this.retentionAttemptedForInterview == this.InterviewId) return;
+            this.retentionAttemptedForInterview = this.InterviewId;
+            var interview = this.interviewRepository.Get(this.InterviewId);
+            if (interview == null) return;
+            this.retainedQuestionnaire = interview.QuestionnaireIdentity;
+            this.questionnaireDownloader.RetainQuestionnaire(this.retainedQuestionnaire);
+        }
+
+        public override void Dispose()
+        {
+            base.Dispose();
+            if (this.retainedQuestionnaire == null) return;
+            this.questionnaireDownloader.ReleaseQuestionnaire(this.retainedQuestionnaire);
+            this.retainedQuestionnaire = null;
+        }
+
         public IMvxAsyncCommand ReloadQuestionnaireCommand => new MvxAsyncCommand(this.ReloadQuestionnaire, () => !this.IsInProgress);
 
         private async Task ReloadQuestionnaire()
@@ -58,8 +92,8 @@ namespace WB.Core.BoundedContexts.Tester.ViewModels
                 var interview = this.interviewRepository.Get(this.InterviewId);
                 if (interview == null)
                 {
-                    await this.ViewModelNavigationService.NavigateToDashboardAsync();
-                    this.Dispose();
+                    if (await this.ViewModelNavigationService.NavigateToDashboardAsync())
+                        this.Dispose();
                     return;
                 }
 
@@ -81,14 +115,14 @@ namespace WB.Core.BoundedContexts.Tester.ViewModels
 
         public IMvxCommand NavigateToDashboardCommand => new MvxAsyncCommand(async () =>
         {
-            await this.ViewModelNavigationService.NavigateToDashboardAsync();
-            this.Dispose();
+            if (await this.ViewModelNavigationService.NavigateToDashboardAsync())
+                this.Dispose();
         });
         public IMvxCommand NavigateToSettingsCommand => new MvxCommand(this.ViewModelNavigationService.NavigateToSettings);
         public IMvxCommand SignOutCommand => new MvxAsyncCommand(async () =>
         {
-            await this.ViewModelNavigationService.SignOutAndNavigateToLoginAsync();
-            this.Dispose();
+            if (await this.ViewModelNavigationService.SignOutAndNavigateToLoginAsync())
+                this.Dispose();
         });
     }
 }

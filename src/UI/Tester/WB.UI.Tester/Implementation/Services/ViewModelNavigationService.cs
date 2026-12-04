@@ -69,7 +69,7 @@ namespace WB.UI.Tester.Implementation.Services
             throw new NotImplementedException();
         }
 
-        public override Task NavigateToLoginAsync() => this.NavigateToAsync<LoginViewModel>();
+        public override Task<bool> NavigateToLoginAsync() => this.NavigateToAsync<LoginViewModel>();
         protected override void NavigateToSettingsImpl() =>
             TopActivity.Activity.StartActivity(new Intent(TopActivity.Activity, typeof(PrefsActivity)));
     }
