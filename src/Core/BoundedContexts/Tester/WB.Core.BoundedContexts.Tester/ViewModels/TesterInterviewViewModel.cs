@@ -91,14 +91,14 @@ namespace WB.Core.BoundedContexts.Tester.ViewModels
 
         public IMvxAsyncCommand NavigateToAnonymousQuestionnairesCommand => new MvxAsyncCommand(async () =>
         {
-            await this.ViewModelNavigationService.NavigateToAsync<AnonymousQuestionnairesViewModel>();
-            this.Dispose();
+            if (await this.ViewModelNavigationService.NavigateToAsync<AnonymousQuestionnairesViewModel>())
+                this.Dispose();
         });
 
         public override async Task NavigateBack()
         {
-            await this.ViewModelNavigationService.NavigateToDashboardAsync();
-            this.Dispose();
+            if (await this.ViewModelNavigationService.NavigateToDashboardAsync())
+                this.Dispose();
         }
 
         private async Task ReloadQuestionnaire()
@@ -111,8 +111,8 @@ namespace WB.Core.BoundedContexts.Tester.ViewModels
                 var interview = this.interviewRepository.Get(this.InterviewId);
                 if (interview == null)
                 {
-                    await this.ViewModelNavigationService.NavigateToDashboardAsync();
-                    this.Dispose();
+                    if (await this.ViewModelNavigationService.NavigateToDashboardAsync())
+                        this.Dispose();
                     return;
                 }
 

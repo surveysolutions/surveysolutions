@@ -32,8 +32,8 @@ namespace WB.Core.SharedKernels.Enumerator.ViewModels
                 this.viewModelNavigationService.ShowWaitMessage();
             else
             {
-                await this.viewModelNavigationService.NavigateToInterviewAsync(interviewId, navigationIdentity: null);
-                this.InterviewStarted?.Invoke(this, EventArgs.Empty);
+                if (await this.viewModelNavigationService.NavigateToInterviewAsync(interviewId, navigationIdentity: null))
+                    this.InterviewStarted?.Invoke(this, EventArgs.Empty);
             }
         }
     }

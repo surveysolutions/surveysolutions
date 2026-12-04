@@ -83,7 +83,7 @@ namespace WB.UI.Shared.Enumerator.Services
         public void CloseApplication() => JavaSystem.Exit(0);
         public abstract Task NavigateToCreateAndLoadInterview(int assignmentId);
 
-        public abstract Task NavigateToLoginAsync();
+        public abstract Task<bool> NavigateToLoginAsync();
         public abstract Task NavigateToFinishInstallationAsync();
 
         public abstract Task NavigateToMapsAsync();
@@ -133,15 +133,16 @@ namespace WB.UI.Shared.Enumerator.Services
         
         public abstract Task<bool> NavigateToDashboardAsync(string interviewId = null);
 
-        public async Task SignOutAndNavigateToLoginAsync()
+        public async Task<bool> SignOutAndNavigateToLoginAsync()
         {
             if (this.HasPendingOperations)
-                this.ShowWaitMessage();
-            else
             {
-                this.principal.SignOut();
-                await this.NavigateToLoginAsync();
+                this.ShowWaitMessage();
+                return false;
             }
+
+            this.principal.SignOut();
+            return await this.NavigateToLoginAsync();
         }
 
         public virtual void NavigateToSettings()

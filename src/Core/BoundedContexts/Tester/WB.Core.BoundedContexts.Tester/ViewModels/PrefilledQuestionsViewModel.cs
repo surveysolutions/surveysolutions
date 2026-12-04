@@ -92,8 +92,8 @@ namespace WB.Core.BoundedContexts.Tester.ViewModels
                 var interview = this.interviewRepository.Get(this.InterviewId);
                 if (interview == null)
                 {
-                    await this.ViewModelNavigationService.NavigateToDashboardAsync();
-                    this.Dispose();
+                    if (await this.ViewModelNavigationService.NavigateToDashboardAsync())
+                        this.Dispose();
                     return;
                 }
 
@@ -115,14 +115,14 @@ namespace WB.Core.BoundedContexts.Tester.ViewModels
 
         public IMvxCommand NavigateToDashboardCommand => new MvxAsyncCommand(async () =>
         {
-            await this.ViewModelNavigationService.NavigateToDashboardAsync();
-            this.Dispose();
+            if (await this.ViewModelNavigationService.NavigateToDashboardAsync())
+                this.Dispose();
         });
         public IMvxCommand NavigateToSettingsCommand => new MvxCommand(this.ViewModelNavigationService.NavigateToSettings);
         public IMvxCommand SignOutCommand => new MvxAsyncCommand(async () =>
         {
-            await this.ViewModelNavigationService.SignOutAndNavigateToLoginAsync();
-            this.Dispose();
+            if (await this.ViewModelNavigationService.SignOutAndNavigateToLoginAsync())
+                this.Dispose();
         });
     }
 }

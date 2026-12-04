@@ -100,6 +100,7 @@ namespace WB.Tests.Unit.BoundedContexts.Tester.ViewModels
             designer.Setup(x => x.GetReusableCategoriesAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync(Array.Empty<ReusableCategoriesDto>());
             var navigation = new Mock<IViewModelNavigationService>();
+            navigation.SetupSequence(x => x.NavigateToDashboardAsync(It.IsAny<string>())).ReturnsAsync(false).ReturnsAsync(true);
             if (replayFails)
             {
                 navigation.Setup(x => x.NavigateToPrefilledQuestionsAsync(It.IsAny<string>())).ReturnsAsync(false);
@@ -123,13 +124,23 @@ namespace WB.Tests.Unit.BoundedContexts.Tester.ViewModels
                 translations, Mock.Of<IPlainKeyValueStorage<QuestionnaireDocument>>());
             import.ImportQuestionnaire(original, Create.Entity.QuestionnaireDocumentWithOneChapter(), "assembly",
                 Array.Empty<TranslationDto>(), Array.Empty<ReusableCategoriesDto>());
-            import.RetainQuestionnaire(original);
             var translation = new TranslationInstance { Id = Guid.NewGuid().ToString(), QuestionnaireId = original.ToString() };
             translations.Store(translation);
             var viewModel = new QuestionnaireDownloadViewModel(principal.Object, designer.Object,
                 commandService.Object, import, navigation.Object, Mock.Of<IFriendlyErrorMessageService>(),
                 Mock.Of<IUserInteractionService>(), Mock.Of<ILogger>(), commands.Object,
                 Mock.Of<IAttachmentContentStorage>(), questionnaires.Object);
+            var interview = new Mock<IStatefulInterview>();
+            interview.SetupGet(x => x.QuestionnaireIdentity).Returns(original);
+            var repository = new Mock<IStatefulInterviewRepository>();
+            repository.Setup(x => x.Get(interviewId.ToString())).Returns(interview.Object);
+            var registry = Mock.Of<IViewModelEventRegistry>();
+            var screen = new TesterInterviewViewModel(principal.Object, questionnaires.Object, repository.Object,
+                new SideBarSectionsViewModel(null, null, null, registry, null), new BreadCrumbsViewModel(null, null),
+                Create.Other.NavigationState(), new AnswerNotifier(registry), navigation.Object, null, null, null,
+                Mock.Of<IInterviewViewModelFactory>(), Mock.Of<ICommandService>(), Create.ViewModel.VibrationViewModel(),
+                Mock.Of<IEnumeratorSettings>(), viewModel);
+            screen.Prepare(new InterviewViewModelArgs { InterviewId = interviewId.ToString() });
 
             var firstResult = await viewModel.ReloadQuestionnaireAsync(questionnaireId.ToString(), "title", interviewId,
                 new NavigationIdentity(), new Progress<string>(), CancellationToken.None);
@@ -138,6 +149,7 @@ namespace WB.Tests.Unit.BoundedContexts.Tester.ViewModels
             create.InterviewId.Should().Be(interviewId);
             create.QuestionnaireId.Should().Be(original);
             commands.Verify(x => x.Clear(interviewId), Times.Never);
+            await screen.NavigateBack();
             var secondResult = await viewModel.ReloadQuestionnaireAsync(questionnaireId.ToString(), "title", interviewId,
                 new NavigationIdentity(), new Progress<string>(), CancellationToken.None);
 
@@ -146,7 +158,7 @@ namespace WB.Tests.Unit.BoundedContexts.Tester.ViewModels
             assemblies.Verify(x => x.RemoveAssembly(questionnaireId, original.Version), Times.Never);
             translations.GetById(translation.Id).Should().NotBeNull();
             commands.Verify(x => x.Clear(interviewId), Times.Once);
-            import.ReleaseQuestionnaire(original);
+            await screen.NavigateBack();
             questionnaires.Verify(x => x.DeleteQuestionnaireDocument(questionnaireId, original.Version), Times.Once);
         }
 
@@ -201,6 +213,123 @@ namespace WB.Tests.Unit.BoundedContexts.Tester.ViewModels
             screen.Prepare(new InterviewViewModelArgs { InterviewId = interviewId });
 
             import.Verify(x => x.RetainQuestionnaire(identity), Times.Once);
+        }
+
+        [TestCase("back")]
+        [TestCase("fromInterview")]
+        [TestCase("dashboard")]
+        [TestCase("anonymous")]
+        [TestCase("login")]
+        [TestCase("signOut")]
+        [TestCase("missingInterview")]
+        public async Task when_interview_navigation_is_blocked_then_succeeds_should_release_only_after_success(string route)
+        {
+            var identity = new QuestionnaireIdentity(Guid.NewGuid(), 1);
+            var interviewId = Guid.NewGuid().ToString();
+            var interview = new Mock<IStatefulInterview>();
+            interview.SetupGet(x => x.QuestionnaireIdentity).Returns(identity);
+            var repository = new Mock<IStatefulInterviewRepository>();
+            repository.Setup(x => x.Get(interviewId)).Returns(interview.Object);
+            var import = new Mock<IQuestionnaireImportService>();
+            var navigation = new Mock<IViewModelNavigationService>();
+            navigation.SetupSequence(x => x.NavigateToDashboardAsync(It.IsAny<string>())).ReturnsAsync(false).ReturnsAsync(true);
+            navigation.SetupSequence(x => x.NavigateFromInterviewAsync(It.IsAny<string>())).ReturnsAsync(false).ReturnsAsync(true);
+            navigation.SetupSequence(x => x.NavigateToAsync<AnonymousQuestionnairesViewModel>(false)).ReturnsAsync(false).ReturnsAsync(true);
+            navigation.SetupSequence(x => x.NavigateToLoginAsync()).ReturnsAsync(false).ReturnsAsync(true);
+            navigation.SetupSequence(x => x.SignOutAndNavigateToLoginAsync()).ReturnsAsync(false).ReturnsAsync(true);
+            var principal = new Mock<ITesterPrincipal>();
+            principal.SetupGet(x => x.CurrentUserIdentity).Returns(Mock.Of<IUserIdentity>());
+            var downloader = new QuestionnaireDownloadViewModel(principal.Object, Mock.Of<IDesignerApiService>(),
+                Mock.Of<ICommandService>(), import.Object, navigation.Object, Mock.Of<IFriendlyErrorMessageService>(),
+                Mock.Of<IUserInteractionService>(), Mock.Of<ILogger>(), Mock.Of<IExecutedCommandsStorage>(),
+                Mock.Of<IAttachmentContentStorage>(), Mock.Of<IQuestionnaireStorage>());
+            var registry = Mock.Of<IViewModelEventRegistry>();
+            var screen = new TesterInterviewViewModel(principal.Object, Mock.Of<IQuestionnaireStorage>(), repository.Object,
+                new SideBarSectionsViewModel(null, null, null, registry, null), new BreadCrumbsViewModel(null, null),
+                Create.Other.NavigationState(), new AnswerNotifier(registry), navigation.Object, null, null, null,
+                Mock.Of<IInterviewViewModelFactory>(), Mock.Of<ICommandService>(), Create.ViewModel.VibrationViewModel(),
+                Mock.Of<IEnumeratorSettings>(), downloader);
+            screen.Prepare(new InterviewViewModelArgs { InterviewId = interviewId });
+            if (route == "missingInterview")
+                repository.Setup(x => x.Get(interviewId)).Returns((IStatefulInterview)null);
+
+            async Task Navigate()
+            {
+                switch (route)
+                {
+                    case "back": await screen.NavigateBack(); break;
+                    case "fromInterview": await screen.NavigateFromInterviewAsync.ExecuteAsync(); break;
+                    case "dashboard": await screen.NavigateToDashboardInterviewAsync.ExecuteAsync(); break;
+                    case "anonymous": await screen.NavigateToAnonymousQuestionnairesCommand.ExecuteAsync(); break;
+                    case "login": await ((MvvmCross.Commands.IMvxAsyncCommand)screen.NavigateToLoginCommand).ExecuteAsync(); break;
+                    case "signOut": await ((MvvmCross.Commands.IMvxAsyncCommand)screen.SignOutCommand).ExecuteAsync(); break;
+                    case "missingInterview": await screen.ReloadQuestionnaireCommand.ExecuteAsync(); break;
+                }
+            }
+
+            await Navigate();
+            import.Verify(x => x.ReleaseQuestionnaire(identity), Times.Never);
+            await Navigate();
+            import.Verify(x => x.ReleaseQuestionnaire(identity), Times.Once);
+        }
+
+        [TestCase("dashboard")]
+        [TestCase("signOut")]
+        [TestCase("missingInterview")]
+        public async Task when_prefilled_navigation_is_blocked_then_succeeds_should_release_only_after_success(string route)
+        {
+            var identity = new QuestionnaireIdentity(Guid.NewGuid(), 1);
+            var interviewId = Guid.NewGuid().ToString();
+            var interview = new Mock<IStatefulInterview>();
+            interview.SetupGet(x => x.QuestionnaireIdentity).Returns(identity);
+            var repository = new Mock<IStatefulInterviewRepository>();
+            repository.Setup(x => x.Get(interviewId)).Returns(interview.Object);
+            var import = new Mock<IQuestionnaireImportService>();
+            var navigation = new Mock<IViewModelNavigationService>();
+            navigation.SetupSequence(x => x.NavigateToDashboardAsync(It.IsAny<string>())).ReturnsAsync(false).ReturnsAsync(true);
+            navigation.SetupSequence(x => x.SignOutAndNavigateToLoginAsync()).ReturnsAsync(false).ReturnsAsync(true);
+            var downloader = new QuestionnaireDownloadViewModel(Mock.Of<ITesterPrincipal>(), Mock.Of<IDesignerApiService>(),
+                Mock.Of<ICommandService>(), import.Object, navigation.Object, Mock.Of<IFriendlyErrorMessageService>(),
+                Mock.Of<IUserInteractionService>(), Mock.Of<ILogger>(), Mock.Of<IExecutedCommandsStorage>(),
+                Mock.Of<IAttachmentContentStorage>(), Mock.Of<IQuestionnaireStorage>());
+            var screen = new PrefilledQuestionsViewModel(Mock.Of<IInterviewViewModelFactory>(), Mock.Of<IQuestionnaireStorage>(),
+                repository.Object, navigation.Object, Mock.Of<IEnumeratorSettings>(), Mock.Of<ILogger>(), Mock.Of<IPrincipal>(),
+                Mock.Of<ICommandService>(), Mock.Of<ICompositeCollectionInflationService>(), Create.ViewModel.VibrationViewModel(), downloader);
+            screen.PrefilledQuestions = new CompositeCollection<ICompositeEntity>();
+            screen.Prepare(new InterviewViewModelArgs { InterviewId = interviewId });
+            if (route == "missingInterview")
+                repository.Setup(x => x.Get(interviewId)).Returns((IStatefulInterview)null);
+
+            async Task Navigate()
+            {
+                switch (route)
+                {
+                    case "dashboard": await ((MvvmCross.Commands.IMvxAsyncCommand)screen.NavigateToDashboardCommand).ExecuteAsync(); break;
+                    case "signOut": await ((MvvmCross.Commands.IMvxAsyncCommand)screen.SignOutCommand).ExecuteAsync(); break;
+                    case "missingInterview": await screen.ReloadQuestionnaireCommand.ExecuteAsync(); break;
+                }
+            }
+
+            await Navigate();
+            import.Verify(x => x.ReleaseQuestionnaire(identity), Times.Never);
+            await Navigate();
+            import.Verify(x => x.ReleaseQuestionnaire(identity), Times.Once);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task when_starting_interview_should_raise_started_only_after_successful_navigation(bool navigationSucceeded)
+        {
+            var navigation = new Mock<IViewModelNavigationService>();
+            navigation.Setup(x => x.NavigateToInterviewAsync(It.IsAny<string>(), null)).ReturnsAsync(navigationSucceeded);
+            var start = new StartInterviewViewModel(navigation.Object);
+            start.Init(Guid.NewGuid().ToString());
+            var started = false;
+            start.InterviewStarted += (_, _) => started = true;
+
+            await start.StartInterviewCommand.ExecuteAsync();
+
+            started.Should().Be(navigationSucceeded);
         }
     }
 }
