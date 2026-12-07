@@ -62,7 +62,8 @@ export default {
 
     watch: {
         options(to) {
-            if (to[this.valueSelector] == null) {
+            if (to.length > 0 && !to.some(item => this.modelValue != null
+                && item[this.keySelector] === this.modelValue[this.keySelector])) {
                 this.select(to[0])
             }
         },
