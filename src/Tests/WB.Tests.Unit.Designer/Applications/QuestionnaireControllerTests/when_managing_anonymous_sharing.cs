@@ -5,11 +5,13 @@ using System.Threading.Tasks;
 using FluentAssertions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Moq;
 using NUnit.Framework;
 using WB.Core.BoundedContexts.Designer.AnonymousQuestionnaires;
 using WB.Core.BoundedContexts.Designer.Commands.Questionnaire;
 using WB.Core.BoundedContexts.Designer.DataAccess;
+using WB.Core.BoundedContexts.Designer.Implementation.Services.QuestionnairePostProcessors;
 using WB.Core.BoundedContexts.Designer.MembershipProvider;
 using WB.Core.BoundedContexts.Designer.MembershipProvider.Roles;
 using WB.Core.BoundedContexts.Designer.Views.Questionnaire.Edit;
@@ -25,6 +27,51 @@ namespace WB.Tests.Unit.Designer.Applications.QuestionnaireControllerTests
     {
         private static readonly Guid QuestionnaireId = Guid.Parse("11111111111111111111111111111111");
         private static readonly Guid UserId = Guid.Parse("22222222222222222222222222222222");
+
+        [TestCase(null, true)]
+        [TestCase(false, true)]
+        [TestCase(true, true)]
+        [TestCase(true, false)]
+        public async Task when_changing_sharing_should_save_only_the_requested_state(bool? initialState, bool isActive)
+        {
+            using var dbContext = Create.InMemoryDbContext();
+            if (initialState.HasValue)
+                AddRecord(dbContext, initialState.Value);
+
+            var postProcessor = new AnonymousSharingPostProcessor(dbContext);
+            var questionnaire = Create.Questionnaire(UserId,
+                Create.QuestionnaireDocument(QuestionnaireId, title: "Test questionnaire"));
+            var commandService = new Mock<ICommandService>();
+            commandService.Setup(x => x.Execute(It.IsAny<ICommand>(), It.IsAny<string>()))
+                .Callback<ICommand, string>((command, _) =>
+                {
+                    if (command is EnableAnonymousSharing enable)
+                        postProcessor.Process(questionnaire, enable);
+                    else if (command is DisableAnonymousSharing disable)
+                        postProcessor.Process(questionnaire, disable);
+                });
+            var postCommitActions = new Mock<IPostCommitActions>();
+            var controller = CreateController(commandService.Object, dbContext, postCommitActions: postCommitActions.Object);
+
+            var result = await controller.UpdateAnonymousQuestionnaireSettings(QuestionnaireId,
+                new QuestionnaireController.UpdateAnonymousQuestionnaireSettingsModel { IsActive = isActive });
+
+            var json = result.Should().BeOfType<JsonResult>().Subject;
+            dbContext.ChangeTracker.Clear();
+            var saved = await dbContext.AnonymousQuestionnaires.SingleAsync(a => a.QuestionnaireId == QuestionnaireId);
+            saved.IsActive.Should().Be(isActive);
+            json.Value.Should().BeEquivalentTo(new
+            {
+                saved.AnonymousQuestionnaireId,
+                IsActive = isActive,
+                saved.GeneratedAtUtc
+            });
+            commandService.Verify(x => x.Execute(It.IsAny<EnableAnonymousSharing>(), It.IsAny<string>()),
+                isActive ? Times.Once : Times.Never);
+            commandService.Verify(x => x.Execute(It.IsAny<DisableAnonymousSharing>(), It.IsAny<string>()),
+                isActive ? Times.Never : Times.Once);
+            postCommitActions.Verify(x => x.Enqueue(It.IsAny<Func<Task>>()), isActive ? Times.Once : Times.Never);
+        }
 
         [Test]
         public async Task when_enabling_not_shared_questionnaire_should_execute_enable_command()
