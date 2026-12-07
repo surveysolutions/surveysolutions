@@ -164,8 +164,9 @@ namespace WB.Core.BoundedContexts.Headquarters.PdfInterview
                 if (questionnaire.IsQuestion(node.Id))
                 {
                     var question = interview.GetQuestion(node);
-                    new QuestionPdfWriter(question, interview, questionnaire, imageFileStorage, googleMapsConfig, attachmentContentService)
-                        .Write(section.AddParagraph());
+                    var questionWriter = new QuestionPdfWriter(question, interview, questionnaire, imageFileStorage, googleMapsConfig, attachmentContentService);
+                    questionWriter.Write(section.AddParagraph());
+                    questionWriter.WriteCoordinates(() => section.AddParagraph());
                     if (question.FailedErrors != null && question.FailedErrors.Any())
                         new ErrorsPdfWriter(question).Write(section.AddParagraph());
                     if (question.FailedWarnings != null && question.FailedWarnings.Any())
@@ -215,7 +216,8 @@ namespace WB.Core.BoundedContexts.Headquarters.PdfInterview
                 {
                     if (questionnaire.GetQuestionScope(node.Id) != QuestionScope.Hidden)
                     {
-                        var row = table?.AddRow() ?? throw new ArgumentException("Table should be created before");
+                        var questionsTable = table ?? throw new ArgumentException("Table should be created before");
+                        var row = questionsTable.AddRow();
                         var question = interview.GetQuestion(node);
                         if (question.AnswerTime.HasValue)
                         {
@@ -225,16 +227,22 @@ namespace WB.Core.BoundedContexts.Headquarters.PdfInterview
                             prevDateTime = question.AnswerTime;
                         }
 
-                        new QuestionPdfWriter(question, interview, questionnaire, imageFileStorage, googleMapsConfig, attachmentContentService)
-                            .Write(row[contentColumn].AddParagraph());
+                        var answerCell = row[contentColumn];
+                        var questionWriter = new QuestionPdfWriter(question, interview, questionnaire, imageFileStorage, googleMapsConfig, attachmentContentService);
+                        questionWriter.Write(answerCell.AddParagraph());
+                        questionWriter.WriteCoordinates(() =>
+                            {
+                                answerCell = questionsTable.AddRow()[contentColumn];
+                                return answerCell.AddParagraph();
+                            });
 
                         if (question.FailedErrors != null && question.FailedErrors.Any())
-                            new ErrorsPdfWriter(question).Write(row[contentColumn].AddParagraph());
+                            new ErrorsPdfWriter(question).Write(answerCell.AddParagraph());
                         if (question.FailedWarnings != null && question.FailedWarnings.Any())
-                            new WarningsPdfWriter(question).Write(row[contentColumn].AddParagraph());
+                            new WarningsPdfWriter(question).Write(answerCell.AddParagraph());
                         if (question.AnswerComments != null && question.AnswerComments.Any())
-                            new CommentsPdfWriter(question).Write(row[contentColumn].AddParagraph());
-                        row[contentColumn].AddParagraph();
+                            new CommentsPdfWriter(question).Write(answerCell.AddParagraph());
+                        answerCell.AddParagraph();
                     }
 
                     continue;
