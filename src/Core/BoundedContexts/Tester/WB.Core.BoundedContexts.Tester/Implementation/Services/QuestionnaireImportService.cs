@@ -50,6 +50,37 @@ namespace WB.Core.BoundedContexts.Tester.Implementation.Services
             TranslationDto[] translations,
             ReusableCategoriesDto[] reusableCategories)
         {
+            try
+            {
+                this.StoreQuestionnaireResources(questionnaireIdentity, questionnaireDocument, supportingAssembly, translations, reusableCategories);
+            }
+            catch
+            {
+                this.RollbackFailedImport(questionnaireIdentity);
+                throw;
+            }
+
+            lock (this.importedVersions)
+            {
+                if (!this.importedVersions.TryGetValue(questionnaireIdentity.QuestionnaireId, out var versions))
+                {
+                    versions = new List<QuestionnaireIdentity>();
+                    this.importedVersions.Add(questionnaireIdentity.QuestionnaireId, versions);
+                }
+
+                if (!versions.Contains(questionnaireIdentity))
+                    versions.Add(questionnaireIdentity);
+
+                this.RemoveObsoleteVersions(questionnaireIdentity.QuestionnaireId);
+            }
+        }
+
+        private void StoreQuestionnaireResources(QuestionnaireIdentity questionnaireIdentity,
+            QuestionnaireDocument questionnaireDocument,
+            string supportingAssembly,
+            TranslationDto[] translations,
+            ReusableCategoriesDto[] reusableCategories)
+        {
             this.optionsRepository.RemoveOptionsForQuestionnaire(questionnaireIdentity);
 
             var questionsWithLongOptionsList = questionnaireDocument.Find<ICategoricalQuestion>(
@@ -96,19 +127,24 @@ namespace WB.Core.BoundedContexts.Tester.Implementation.Services
             this.questionnaireRepository.StoreQuestionnaire(questionnaireIdentity.QuestionnaireId, questionnaireIdentity.Version, questionnaireDocument);
 
             this.questionnaireAssemblyFileAccessor.StoreAssembly(questionnaireIdentity.QuestionnaireId, questionnaireIdentity.Version, supportingAssembly);
+        }
 
+        private void RollbackFailedImport(QuestionnaireIdentity questionnaireIdentity)
+        {
             lock (this.importedVersions)
             {
-                if (!this.importedVersions.TryGetValue(questionnaireIdentity.QuestionnaireId, out var versions))
-                {
-                    versions = new List<QuestionnaireIdentity>();
-                    this.importedVersions.Add(questionnaireIdentity.QuestionnaireId, versions);
-                }
+                if (this.importedVersions.TryGetValue(questionnaireIdentity.QuestionnaireId, out var versions)
+                    && versions.Contains(questionnaireIdentity))
+                    return;
+            }
 
-                if (!versions.Contains(questionnaireIdentity))
-                    versions.Add(questionnaireIdentity);
-
-                this.RemoveObsoleteVersions(questionnaireIdentity.QuestionnaireId);
+            try
+            {
+                this.RemoveQuestionnaire(questionnaireIdentity);
+            }
+            catch
+            {
+                //keep original import exception
             }
         }
 

@@ -115,6 +115,44 @@ namespace WB.Tests.Unit.BoundedContexts.Tester.Services
             translations.GetById(translation.Id).Should().BeNull();
         }
 
+        [Test]
+        public void when_assembly_store_fails_should_remove_resources_of_failed_import_and_keep_successful_versions()
+        {
+            var questionnaireId = Guid.NewGuid();
+            var first = new QuestionnaireIdentity(questionnaireId, 1);
+            var failed = new QuestionnaireIdentity(questionnaireId, 2);
+            var third = new QuestionnaireIdentity(questionnaireId, 3);
+            var fourth = new QuestionnaireIdentity(questionnaireId, 4);
+            var translations = Create.Storage.InMemorySqlitePlainStorage<TranslationInstance>();
+            var documents = new Mock<IPlainKeyValueStorage<QuestionnaireDocument>>();
+            var questionnaireStorage = new Mock<IQuestionnaireStorage>();
+            var options = new Mock<IOptionsRepository>();
+            var assemblies = new Mock<IQuestionnaireAssemblyAccessor>();
+            var storeException = new InvalidOperationException("disk full");
+            assemblies.Setup(x => x.StoreAssembly(questionnaireId, failed.Version, It.IsAny<string>())).Throws(storeException);
+            var service = CreateService(questionnaireStorage.Object, assemblies.Object, options.Object, translations, documents.Object);
+
+            Import(service, first);
+            var act = () => service.ImportQuestionnaire(failed, Create.Entity.QuestionnaireDocumentWithOneChapter(), "assembly",
+                new[] { new TranslationDto { TranslationId = Guid.NewGuid(), QuestionnaireEntityId = Guid.NewGuid(), Value = "t" } },
+                Array.Empty<ReusableCategoriesDto>());
+
+            act.Should().Throw<InvalidOperationException>().Which.Should().BeSameAs(storeException);
+            questionnaireStorage.Verify(x => x.DeleteQuestionnaireDocument(questionnaireId, failed.Version), Times.Once);
+            documents.Verify(x => x.Remove(failed.ToString()), Times.Once);
+            assemblies.Verify(x => x.RemoveAssembly(questionnaireId, failed.Version), Times.Once);
+            options.Verify(x => x.RemoveOptionsForQuestionnaire(failed), Times.Exactly(2));
+            var failedQuestionnaireId = failed.ToString();
+            translations.Where(x => x.QuestionnaireId == failedQuestionnaireId).Should().BeEmpty();
+
+            Import(service, third);
+            questionnaireStorage.Verify(x => x.DeleteQuestionnaireDocument(questionnaireId, first.Version), Times.Never);
+
+            Import(service, fourth);
+            questionnaireStorage.Verify(x => x.DeleteQuestionnaireDocument(questionnaireId, first.Version), Times.Once);
+            questionnaireStorage.Verify(x => x.DeleteQuestionnaireDocument(questionnaireId, third.Version), Times.Never);
+        }
+
         private static void Import(QuestionnaireImportService service, QuestionnaireIdentity identity)
             => service.ImportQuestionnaire(identity, Create.Entity.QuestionnaireDocumentWithOneChapter(),
                 "assembly", Array.Empty<TranslationDto>(), Array.Empty<ReusableCategoriesDto>());
