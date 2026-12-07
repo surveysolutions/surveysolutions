@@ -178,6 +178,10 @@ test('actual styles mirror desktop and mobile sidebar positions and retain numer
             }
             assert.deepEqual(declarations(root, 'html[dir=rtl] input[inputmode=decimal]', 'direction'), ['ltr'])
             assert.deepEqual(declarations(root, 'html[dir=rtl] input[type=number]', 'direction'), ['ltr'])
+            assert.deepEqual(declarations(root, 'html[dir=rtl] .web-interview-for-supervisor input[name=size]', 'text-align'), ['right'])
+            const createAssignment = readFileSync(new URL('src/hqapp/Views/HQ/Assignments/CreateNew.vue', frontend), 'utf8')
+            assert.match(createAssignment, /<Field\s+v-model="sizeQuestion\.answer"[\s\S]*?name="size"[^>]*inputmode="numeric"/)
+            assert.deepEqual(declarations(root, 'html[dir=rtl] input[inputmode=numeric]', 'direction'), ['ltr'])
             assert.deepEqual(declarations(root, 'html[dir=rtl] code', 'direction'), ['ltr'])
             assert.deepEqual(declarations(root, 'html[dir=rtl] .countDown', 'direction'), ['ltr'])
             assert.deepEqual(declarations(root, 'html[dir=rtl] .flatpickr-input', 'direction'), ['ltr'])

@@ -51,6 +51,10 @@ html[dir="rtl"] {
         unicode-bidi: isolate;
     }
 
+    .web-interview-for-supervisor input[name="size"] {
+        text-align: right;
+    }
+
     input::placeholder {
         direction: rtl;
         text-align: right;
