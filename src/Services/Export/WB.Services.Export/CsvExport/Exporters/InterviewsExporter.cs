@@ -242,7 +242,7 @@ namespace WB.Services.Export.CsvExport.Exporters
             InterviewExportedDataRecord exportedData = this.CreateInterviewExportedData(interviewDataExportView, interviewToExport);
             var dataFileSeparator = ExportFileSettings.DataFileSeparator.ToString();
             exportedData.Data[InterviewErrorsExporter.FileName] = errors.Select(x => string.Join(dataFileSeparator, x.Select(v => v?.Replace(dataFileSeparator, "")))).ToArray();
-            foreach (var itemsOrder in itemsOrderExporter.Export(questionnaire, interview, interviewToExport.Id, interviewToExport.Key))
+            foreach (var itemsOrder in itemsOrderExporter.Export(exportStructure, questionnaire, interview, interviewToExport.Id, interviewToExport.Key))
             {
                 exportedData.Data[itemsOrder.Key] = itemsOrder.Value.Select(x => string.Join(dataFileSeparator, x)).ToArray();
             }

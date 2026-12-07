@@ -7,9 +7,8 @@ namespace WB.Services.Export.CsvExport.Exporters
 {
     public interface IInterviewItemsOrderExporter
     {
-        Dictionary<Guid, string> GetFileNames(QuestionnaireDocument questionnaire);
-        string[] GetHeader(QuestionnaireExportStructure exportStructure, QuestionnaireDocument questionnaire, Guid groupId);
+        string[] GetHeader(QuestionnaireExportStructure exportStructure);
         void WriteHeaders(QuestionnaireExportStructure exportStructure, QuestionnaireDocument questionnaire, string basePath, string dataFileExtension);
-        Dictionary<string, List<string[]>> Export(QuestionnaireDocument questionnaire, List<InterviewEntity> interviewEntities, Guid interviewId, string interviewKey);
+        Dictionary<string, List<string[]>> Export(QuestionnaireExportStructure exportStructure, QuestionnaireDocument questionnaire, List<InterviewEntity> interviewEntities, Guid interviewId, string interviewKey);
     }
 }

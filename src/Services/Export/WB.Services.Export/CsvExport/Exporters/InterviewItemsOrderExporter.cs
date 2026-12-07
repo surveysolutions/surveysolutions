@@ -13,15 +13,11 @@ using WB.Services.Infrastructure.EventSourcing;
 namespace WB.Services.Export.CsvExport.Exporters
 {
     /// <summary>
-    /// Exports actual display order of questionnaire items marked with "Randomize order" for every questionnaire level
-    /// (section, sub-section or roster) that contains such items. Only members of randomized groups are exported,
-    /// items that are not randomized are skipped. Positions are numbered from 1 within every randomized group.
-    /// Rows are identified with the same key columns as rows of the data file of the corresponding roster level.
-    /// Display order of instances of a randomized roster is exported into the file of that roster.
+    /// Exports the display order of randomized items and roster instances across all questionnaire levels.
     /// </summary>
     public class InterviewItemsOrderExporter : IInterviewItemsOrderExporter
     {
-        public const string FileNameSuffix = "__order";
+        public const string FileName = "rnd__order";
 
         public const string ItemTypeQuestion = "Question";
         public const string ItemTypeStaticText = "StaticText";
@@ -33,9 +29,10 @@ namespace WB.Services.Export.CsvExport.Exporters
 
         public static readonly DoExportFileHeader[] ItemColumns =
         {
-            new DoExportFileHeader("randomization__group", "Number of the randomized group (consecutive items marked with 'Randomize order') within the parent, starting from 1. Empty for roster instances", ExportValueType.NumericInt),
-            new DoExportFileHeader("variable", "Variable name of the questionnaire item or its id if item has no variable name", ExportValueType.String),
-            new DoExportFileHeader("type", "Type of the questionnaire item: Question, StaticText, Section, Roster or RosterInstance", ExportValueType.String),
+            new DoExportFileHeader("parent__id", "Questionnaire entity containing the randomized items or roster instances", ExportValueType.String),
+            new DoExportFileHeader("rnd_group", "Number of the randomized group within the parent, starting from 1. Empty for roster instances", ExportValueType.NumericInt),
+            new DoExportFileHeader("entity__id", "Questionnaire entity identifier", ExportValueType.String),
+            new DoExportFileHeader("variable", "Variable name of the questionnaire entity, if assigned", ExportValueType.String),
             new DoExportFileHeader("order", "Displayed position of the item within its randomized group or of the roster instance among instances of the roster, starting from 1", ExportValueType.NumericInt)
         };
 
@@ -44,93 +41,44 @@ namespace WB.Services.Export.CsvExport.Exporters
             this.csvWriter = csvWriter ?? throw new ArgumentNullException(nameof(csvWriter));
         }
 
-        public Dictionary<Guid, string> GetFileNames(QuestionnaireDocument questionnaire)
-        {
-            var result = new Dictionary<Guid, string>();
-            var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-            var groups = new IQuestionnaireEntity[] { questionnaire }.TreeToEnumerable(x => x.Children)
+        private static IEnumerable<Group> GetRandomizedParents(QuestionnaireDocument questionnaire)
+            => new IQuestionnaireEntity[] { questionnaire }.TreeToEnumerable(x => x.Children)
                 .OfType<Group>()
                 .Where(group => RandomizedItemsOrder.HasRandomizedChildren(questionnaire, group) || IsRandomizedRoster(questionnaire, group));
 
-            foreach (var group in groups)
-            {
-                var levelName = group is QuestionnaireDocument
-                    ? GetQuestionnaireLevelName(questionnaire)
-                    : group.VariableName;
-
-                if (string.IsNullOrWhiteSpace(levelName) || !usedNames.Add(levelName))
-                {
-                    levelName = group.PublicKey.FormatGuid();
-                    usedNames.Add(levelName);
-                }
-
-                result.Add(group.PublicKey, levelName + FileNameSuffix);
-            }
-
-            return result;
-        }
-
-        private static string? GetQuestionnaireLevelName(QuestionnaireDocument questionnaire)
-            => string.IsNullOrWhiteSpace(questionnaire.VariableName)
-                ? questionnaire.Title.MakeStataCompatibleFileName()
-                : questionnaire.VariableName;
-
-        public string[] GetHeader(QuestionnaireExportStructure exportStructure, QuestionnaireDocument questionnaire, Guid groupId)
+        public string[] GetHeader(QuestionnaireExportStructure exportStructure)
         {
-            // questionnaire document itself is not stored in the entities cache
-            var rosterScope = groupId == questionnaire.PublicKey
-                ? new ValueVector<Guid>()
-                : new ValueVector<Guid>(questionnaire.GetRosterSizeSourcesForEntity(groupId));
-
-            var header = new List<string> { CommonHeaderItems.InterviewKey.Title };
-
-            if (rosterScope.Length == 0)
-            {
-                header.Add(CommonHeaderItems.InterviewId.Title);
-            }
-            else
-            {
-                header.AddRange(exportStructure.GetAllParentColumnNamesForLevel(rosterScope));
-                header.Add(exportStructure.HeaderToLevelMap.TryGetValue(rosterScope, out var level)
-                    ? level.LevelIdColumnName
-                    : string.Format(ServiceColumns.IdSuffixFormat, $"{ServiceColumns.ParentId}{rosterScope.Length}"));
-            }
-
+            var header = new List<string> { CommonHeaderItems.InterviewKey.Title, CommonHeaderItems.InterviewId.Title };
+            for (var i = 1; i <= exportStructure.MaxRosterDepth; i++)
+                header.Add($"id{i}");
             header.AddRange(ItemColumns.Select(x => x.Title));
             return header.ToArray();
         }
 
         public void WriteHeaders(QuestionnaireExportStructure exportStructure, QuestionnaireDocument questionnaire, string basePath, string dataFileExtension)
         {
-            foreach (var file in GetFileNames(questionnaire))
-            {
-                var filePath = Path.Combine(basePath, $"{file.Value}.{dataFileExtension}");
-                var header = GetHeader(exportStructure, questionnaire, file.Key);
-                this.csvWriter.WriteData(filePath, new[] { header }, ExportFileSettings.DataFileSeparator.ToString());
-            }
+            if (!GetRandomizedParents(questionnaire).Any()) return;
+            if (exportStructure.HeaderToLevelMap.Values.Any(level => string.Equals(level.LevelName, FileName, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"The data file name '{FileName}' is reserved for randomization order.");
+            var filePath = Path.Combine(basePath, $"{FileName}.{dataFileExtension}");
+            this.csvWriter.WriteData(filePath, new[] { GetHeader(exportStructure) }, ExportFileSettings.DataFileSeparator.ToString());
         }
 
-        public Dictionary<string, List<string[]>> Export(QuestionnaireDocument questionnaire,
+        public Dictionary<string, List<string[]>> Export(QuestionnaireExportStructure exportStructure, QuestionnaireDocument questionnaire,
             List<InterviewEntity> interviewEntities, Guid interviewId, string interviewKey)
         {
             var result = new Dictionary<string, List<string[]>>();
-            var fileNames = GetFileNames(questionnaire);
-            if (fileNames.Count == 0)
+            var parents = GetRandomizedParents(questionnaire).ToList();
+            if (parents.Count == 0)
                 return result;
 
             var state = new InterviewState(questionnaire, interviewEntities);
             var seed = interviewId.GetRandomDouble();
             var formattedInterviewId = interviewId.FormatGuid();
 
-            foreach (var level in fileNames)
+            var rows = new List<string[]>();
+            foreach (var parent in parents)
             {
-                var parent = level.Key == questionnaire.PublicKey
-                    ? questionnaire
-                    : questionnaire.Find<Group>(level.Key);
-                if (parent == null) continue;
-
-                var rows = new List<string[]>();
                 var contexts = state.GetVisibleContexts(parent).ToList();
                 var hasRandomizedChildren = RandomizedItemsOrder.HasRandomizedChildren(questionnaire, parent);
                 var instancePositions = IsRandomizedRoster(questionnaire, parent)
@@ -142,7 +90,7 @@ namespace WB.Services.Export.CsvExport.Exporters
                     if (instancePositions != null && instancePositions.TryGetValue(parentRosterVector, out var instancePosition))
                     {
                         rows.Add(CreateRow(interviewKey, formattedInterviewId, parentRosterVector,
-                            null, GetVariable(parent), ItemTypeRosterInstance, instancePosition));
+                            exportStructure.MaxRosterDepth, parent.PublicKey, null, parent, instancePosition));
                     }
 
                     if (!hasRandomizedChildren)
@@ -172,13 +120,13 @@ namespace WB.Services.Export.CsvExport.Exporters
 
                         position++;
                         rows.Add(CreateRow(interviewKey, formattedInterviewId, parentRosterVector,
-                            groupNumber, GetVariable(child), itemType, position));
+                            exportStructure.MaxRosterDepth, parent.PublicKey, groupNumber, child, position));
                     }
                 }
 
-                result[level.Value] = rows;
             }
 
+            result[FileName] = rows;
             return result;
         }
 
@@ -213,17 +161,19 @@ namespace WB.Services.Export.CsvExport.Exporters
                 _ => null
             };
 
-            return string.IsNullOrWhiteSpace(variable) ? entity.PublicKey.FormatGuid() : variable;
+            return string.IsNullOrWhiteSpace(variable) ? string.Empty : variable;
         }
 
         private static string[] CreateRow(string interviewKey, string interviewId, RosterVector rosterVector,
-            int? groupNumber, string variable, string itemType, int position)
+            int maxRosterDepth, Guid parentId, int? groupNumber, IQuestionnaireEntity entity, int position)
         {
             var row = new List<string> { interviewKey, interviewId };
-            row.AddRange(rosterVector.Coordinates.Select(x => x.ToString(CultureInfo.InvariantCulture)));
+            for (var i = 0; i < maxRosterDepth; i++)
+                row.Add(i < rosterVector.Length ? rosterVector[i].ToString(CultureInfo.InvariantCulture) : string.Empty);
+            row.Add(parentId.FormatGuid());
             row.Add(groupNumber?.ToString(CultureInfo.InvariantCulture) ?? string.Empty);
-            row.Add(variable);
-            row.Add(itemType);
+            row.Add(entity.PublicKey.FormatGuid());
+            row.Add(GetVariable(entity));
             row.Add(position.ToString(CultureInfo.InvariantCulture));
             return row.ToArray();
         }
