@@ -66,7 +66,7 @@ export default {
         this.tooltip = new bootstrap.Tooltip(this.$refs.tooltipBoundary, {
             title: this.tooltipMessage,
             container: 'body',
-            placement: mirrorPlacement(this.placement),
+            placement: this.placement,
             customClass: 'in',
             trigger: 'hover'
         })
