@@ -509,6 +509,9 @@ namespace WB.Core.BoundedContexts.Designer.ImportExport
                 .Select(c => c!)
                 .ToList();
 
+            foreach (var conditional in children.TreeToEnumerableDepthFirst(c => c.Children).OfType<Main.Core.Entities.SubEntities.IConditional>())
+                conditional.RandomizeOrder = false;
+
             var group = new Group(coverPage.Title, children)
             {
                 PublicKey = publicKey,
