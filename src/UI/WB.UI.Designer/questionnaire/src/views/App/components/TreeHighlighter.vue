@@ -1,5 +1,5 @@
 <template>
-    <span v-content-direction="text">
+    <span v-content-direction>
         <WordHighlighter :query="queryText" :htmlToHighlight="sanitizeText(text)" highlightClass="ui-match" />
     </span>
 </template>
