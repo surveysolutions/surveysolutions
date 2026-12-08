@@ -157,7 +157,7 @@ export default {
                         cellRendererParams: {
                             id: question.id,
                             question: question,
-                            value: question,
+                            value: { entityType: question.entityType },
                         },
                         valueFormatter: () => '',
                         cellDataType: false,
