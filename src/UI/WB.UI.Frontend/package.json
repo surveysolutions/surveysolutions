@@ -8,6 +8,7 @@
         "build": "vite build",
         "dev": "vite build --mode development",
         "hot": "vite",
+        "test": "node --experimental-vm-modules --test",
         "lint": "eslint --ext .js,.vue --fix src",
         "format": "prettier .  --write"
     },
