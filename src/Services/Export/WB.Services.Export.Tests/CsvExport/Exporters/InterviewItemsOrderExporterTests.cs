@@ -3,12 +3,14 @@ using System.Collections.Generic;
 using System.Linq;
 using FluentAssertions;
 using Moq;
+using Newtonsoft.Json;
 using NUnit.Framework;
 using WB.Services.Export.CsvExport.Exporters;
 using WB.Services.Export.Infrastructure;
 using WB.Services.Export.Interview;
 using WB.Services.Export.Interview.Entities;
 using WB.Services.Export.Questionnaire;
+using WB.Services.Export.Questionnaire.Services.Implementation;
 using WB.Services.Infrastructure;
 using WB.Services.Infrastructure.EventSourcing;
 
@@ -255,6 +257,159 @@ namespace WB.Services.Export.Tests.CsvExport.Exporters
             csvWriter.VerifyNoOtherCalls();
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void should_include_disabled_items_and_roster_instances_only_when_not_hidden(bool hideIfDisabled)
+        {
+            var question = Create.TextQuestion(Q1, variable: "q1");
+            question.RandomizeOrder = true;
+            question.HideIfDisabled = hideIfDisabled;
+            var text = Create.StaticText(StaticTextId);
+            text.RandomizeOrder = true;
+            text.HideIfDisabled = hideIfDisabled;
+            var nestedQuestion = Create.TextQuestion(Q2, variable: "q2");
+            nestedQuestion.RandomizeOrder = true;
+            var roster = Create.Roster(RosterId, "r", nestedQuestion);
+            roster.RandomizeOrder = true;
+            roster.HideIfDisabled = hideIfDisabled;
+            var section = Create.Group(SectionId, "s", question, text, roster);
+            section.RandomizeOrder = true;
+            section.HideIfDisabled = hideIfDisabled;
+            var questionnaire = Create.QuestionnaireDocument(variableName: "q", children: section);
+            var entities = new List<InterviewEntity>
+            {
+                Create.InterviewEntity(Id.gF, EntityType.Section, Create.Identity(SectionId), isEnabled: false),
+                Create.InterviewEntity(Id.gF, EntityType.Question, Create.Identity(Q1), isEnabled: false),
+                Create.InterviewEntity(Id.gF, EntityType.StaticText, Create.Identity(StaticTextId), isEnabled: false),
+                Create.InterviewEntity(Id.gF, EntityType.Section, Create.Identity(RosterId, 1), isEnabled: false),
+                Create.InterviewEntity(Id.gF, EntityType.Question, Create.Identity(Q2, 1), isEnabled: false)
+            };
+
+            var rows = new InterviewItemsOrderExporter(Mock.Of<ICsvWriter>())
+                .Export(Create.QuestionnaireExportStructure(questionnaire), questionnaire, entities, Id.gF, "key")["rnd__order"];
+
+            if (hideIfDisabled)
+                rows.Should().BeEmpty();
+            else
+            {
+                rows.Select(row => row[5]).Should().BeEquivalentTo(
+                    SectionId.FormatGuid(), Q1.FormatGuid(), StaticTextId.FormatGuid(),
+                    RosterId.FormatGuid(), RosterId.FormatGuid(), Q2.FormatGuid());
+                rows.Where(row => row[3] == SectionId.FormatGuid()).Select(row => row[7])
+                    .Should().Equal("1", "2", "3");
+            }
+        }
+
+        [Test]
+        public void should_apply_questionnaire_flat_roster_and_cascading_hide_rules()
+        {
+            var source = Create.TextQuestion(Q1, variable: "source");
+            source.HideIfDisabled = true;
+            var cascading = Create.TextQuestion(Q2, variable: "cascade");
+            cascading.RandomizeOrder = true;
+            cascading.CascadeFromQuestionId = Q1;
+            var flatQuestion = Create.TextQuestion(Q3, variable: "flat");
+            flatQuestion.RandomizeOrder = true;
+            var roster = Create.Roster(RosterId, "r", flatQuestion);
+            roster.DisplayMode = RosterDisplayMode.Flat;
+            roster.HideIfDisabled = true;
+            var questionnaire = Create.QuestionnaireDocument(variableName: "q",
+                children: Create.Group(SectionId, "s", source, cascading, roster));
+            var entities = new List<InterviewEntity>
+            {
+                Create.InterviewEntity(Id.gF, EntityType.Section, Create.Identity(SectionId)),
+                Create.InterviewEntity(Id.gF, EntityType.Question, Create.Identity(Q1)),
+                Create.InterviewEntity(Id.gF, EntityType.Question, Create.Identity(Q2), isEnabled: false),
+                Create.InterviewEntity(Id.gF, EntityType.Section, Create.Identity(RosterId, 1)),
+                Create.InterviewEntity(Id.gF, EntityType.Question, Create.Identity(Q3, 1), isEnabled: false)
+            };
+            var exporter = new InterviewItemsOrderExporter(Mock.Of<ICsvWriter>());
+            var structure = Create.QuestionnaireExportStructure(questionnaire);
+
+            exporter.Export(structure, questionnaire, entities, Id.gF, "key")["rnd__order"].Should().BeEmpty();
+
+            source.HideIfDisabled = false;
+            roster.HideIfDisabled = false;
+            exporter.Export(structure, questionnaire, entities, Id.gF, "key")["rnd__order"]
+                .Select(row => row[5]).Should().BeEquivalentTo(Q2.FormatGuid(), Q3.FormatGuid());
+
+            questionnaire.HideIfDisabled = true;
+            exporter.Export(structure, questionnaire, entities, Id.gF, "key")["rnd__order"].Should().BeEmpty();
+        }
+
+        [Test]
+        public void should_filter_individual_disabled_items_and_keep_enabled_items()
+        {
+            var questionnaire = CreateQuestionnaire();
+            var section = questionnaire.Find<Group>(SectionId)!;
+            var question = questionnaire.Find<Question>(Q1)!;
+            var text = questionnaire.Find<StaticText>(StaticTextId)!;
+            var roster = questionnaire.Find<Group>(RosterId)!;
+            question.HideIfDisabled = true;
+            text.HideIfDisabled = true;
+            roster.HideIfDisabled = true;
+            var entities = CreateInterviewEntities(Id.gF);
+            entities.Single(e => e.Identity.Equals(Create.Identity(Q1))).IsEnabled = false;
+            entities.Single(e => e.Identity.Equals(Create.Identity(StaticTextId))).IsEnabled = false;
+            entities.Single(e => e.Identity.Equals(Create.Identity(RosterId, 1))).IsEnabled = false;
+
+            var rows = new InterviewItemsOrderExporter(Mock.Of<ICsvWriter>())
+                .Export(Create.QuestionnaireExportStructure(questionnaire), questionnaire, entities, Id.gF, "key")["rnd__order"];
+
+            rows.Where(row => row[3] == section.PublicKey.FormatGuid())
+                .Select(row => row[5]).Should().BeEquivalentTo(Q3.FormatGuid(), RosterId.FormatGuid());
+            rows.Where(row => row[3] == RosterId.FormatGuid() && row[5] == RosterId.FormatGuid())
+                .Select(row => row[2]).Should().BeEquivalentTo("2", "3");
+            rows.Should().NotContain(row => row[3] == RosterId.FormatGuid() && row[2] == "1");
+        }
+
+        [Test]
+        public void should_infer_context_from_disabled_descendants_without_inventing_missing_sections()
+        {
+            var question = Create.TextQuestion(Q1, variable: "q1");
+            question.RandomizeOrder = true;
+            var section = Create.Group(SectionId, "s", Create.Group(Id.gD, "sub", question));
+            section.RandomizeOrder = true;
+            var absentSection = Create.Group(Id.gE, "absent", Create.TextQuestion(Q2));
+            absentSection.RandomizeOrder = true;
+            var questionnaire = Create.QuestionnaireDocument(variableName: "q", children: new[] { section, absentSection });
+            var entities = new List<InterviewEntity>
+            {
+                Create.InterviewEntity(Id.gF, EntityType.Question, Create.Identity(Q1), isEnabled: false)
+            };
+
+            var rows = new InterviewItemsOrderExporter(Mock.Of<ICsvWriter>())
+                .Export(Create.QuestionnaireExportStructure(questionnaire), questionnaire, entities, Id.gF, "key")["rnd__order"];
+
+            rows.Select(row => row[4]).Should().BeEquivalentTo(SectionId.FormatGuid(), Q1.FormatGuid());
+        }
+
+        [Test]
+        public void should_deserialize_visibility_settings_from_questionnaire_json()
+        {
+            var settings = new JsonSerializerSettings
+            {
+                SerializationBinder = new QuestionnaireDocumentSerializationBinder(),
+                TypeNameHandling = TypeNameHandling.Auto
+            };
+            var json = @"{ 'HideIfDisabled': true, 'Children': [
+                { '$type': 'Group', 'HideIfDisabled': true, 'DisplayMode': 1, 'Children': [
+                    { '$type': 'TextQuestion', 'HideIfDisabled': true, 'CascadeFromQuestionId': '11111111-1111-1111-1111-111111111111' },
+                    { '$type': 'StaticText', 'HideIfDisabled': true }
+                ] }
+            ] }";
+
+            var questionnaire = JsonConvert.DeserializeObject<QuestionnaireDocument>(json, settings)!;
+            var group = questionnaire.Children.OfType<Group>().Single();
+            questionnaire.HideIfDisabled.Should().BeTrue();
+            group.HideIfDisabled.Should().BeTrue();
+            group.DisplayMode.Should().Be(RosterDisplayMode.Flat);
+            group.Children.OfType<Question>().Single().HideIfDisabled.Should().BeTrue();
+            group.Children.OfType<Question>().Single().CascadeFromQuestionId.Should().Be(Guid.Parse("11111111-1111-1111-1111-111111111111"));
+            group.Children.OfType<Question>().Single().GetParent().Should().BeSameAs(group);
+            group.Children.OfType<StaticText>().Single().HideIfDisabled.Should().BeTrue();
+        }
+
         private static QuestionnaireDocument CreateQuestionnaire()
         {
             var q5 = Create.TextQuestion(Q5, variable: "q5"); q5.RandomizeOrder = true;
@@ -263,7 +418,7 @@ namespace WB.Services.Export.Tests.CsvExport.Exporters
             roster.RandomizeOrder = true;
 
             var q1 = Create.TextQuestion(Q1, variable: "q1"); q1.RandomizeOrder = true;
-            var q2 = Create.TextQuestion(Q2, variable: "q2"); q2.RandomizeOrder = true;
+            var q2 = Create.TextQuestion(Q2, variable: "q2"); q2.RandomizeOrder = true; q2.HideIfDisabled = true;
             var q3 = Create.TextQuestion(Q3, variable: "q3"); q3.RandomizeOrder = true;
             var staticText = Create.StaticText(StaticTextId); staticText.RandomizeOrder = true;
             var q4 = Create.TextQuestion(Q4, variable: "q4");

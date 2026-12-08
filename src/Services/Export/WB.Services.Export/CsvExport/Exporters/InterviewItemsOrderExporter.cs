@@ -183,6 +183,7 @@ namespace WB.Services.Export.CsvExport.Exporters
             private readonly QuestionnaireDocument questionnaire;
             private readonly Dictionary<Identity, InterviewEntity> entities = new Dictionary<Identity, InterviewEntity>();
             private readonly HashSet<Identity> groupsWithEnabledDescendants = new HashSet<Identity>();
+            private readonly HashSet<Identity> knownGroupContexts = new HashSet<Identity>();
             private readonly Dictionary<Guid, List<RosterVector>> groupContexts = new Dictionary<Guid, List<RosterVector>>();
             private readonly Dictionary<Guid, int> rosterLevelDepth = new Dictionary<Guid, int>();
 
@@ -195,13 +196,7 @@ namespace WB.Services.Export.CsvExport.Exporters
                     entities[entity.Identity] = entity;
 
                     if (entity.EntityType == EntityType.Section)
-                    {
-                        if (!groupContexts.TryGetValue(entity.Identity.Id, out var contexts))
-                            groupContexts[entity.Identity.Id] = contexts = new List<RosterVector>();
-                        contexts.Add(entity.Identity.RosterVector);
-                    }
-
-                    if (!entity.IsEnabled) continue;
+                        AddGroupContext(entity.Identity);
 
                     var questionnaireEntity = questionnaire.Find<IQuestionnaireEntity>(entity.Identity.Id);
                     var ancestor = questionnaireEntity?.GetParent();
@@ -211,16 +206,23 @@ namespace WB.Services.Export.CsvExport.Exporters
                         if (depth > entity.Identity.RosterVector.Length) break;
 
                         var identity = new Identity(group.PublicKey, entity.Identity.RosterVector.Take(depth));
-                        if (groupsWithEnabledDescendants.Add(identity) && !entities.ContainsKey(identity))
-                        {
-                            if (!groupContexts.TryGetValue(group.PublicKey, out var contexts))
-                                groupContexts[group.PublicKey] = contexts = new List<RosterVector>();
-                            contexts.Add(identity.RosterVector);
-                        }
+                        if (entity.IsEnabled)
+                            groupsWithEnabledDescendants.Add(identity);
+
+                        AddGroupContext(identity);
 
                         ancestor = group.GetParent();
                     }
                 }
+            }
+
+            private void AddGroupContext(Identity identity)
+            {
+                if (!knownGroupContexts.Add(identity))
+                    return;
+                if (!groupContexts.TryGetValue(identity.Id, out var contexts))
+                    groupContexts[identity.Id] = contexts = new List<RosterVector>();
+                contexts.Add(identity.RosterVector);
             }
 
             public IEnumerable<RosterVector> GetVisibleContexts(Group group)
@@ -245,9 +247,9 @@ namespace WB.Services.Export.CsvExport.Exporters
                     case Question question:
                         if (question.QuestionScope != QuestionScope.Interviewer || question.Featured)
                             return null;
-                        return IsEnabled(question.PublicKey, parentRosterVector) ? ItemTypeQuestion : null;
+                        return IsVisible(question, parentRosterVector) ? ItemTypeQuestion : null;
                     case StaticText staticText:
-                        return IsEnabled(staticText.PublicKey, parentRosterVector) ? ItemTypeStaticText : null;
+                        return IsVisible(staticText, parentRosterVector) ? ItemTypeStaticText : null;
                     case Group { IsRoster: true } roster:
                         return GetVisibleRosterInstances(roster, parentRosterVector).Any() ? ItemTypeRoster : null;
                     case Group group:
@@ -271,18 +273,40 @@ namespace WB.Services.Export.CsvExport.Exporters
                     .ToList();
             }
 
-            private bool IsEnabled(Guid entityId, RosterVector rosterVector)
-                => entities.TryGetValue(new Identity(entityId, rosterVector), out var entity) && entity.IsEnabled;
+            private bool IsVisible(IQuestionnaireEntity item, RosterVector rosterVector)
+                => entities.TryGetValue(new Identity(item.PublicKey, rosterVector), out var entity)
+                   && (entity.IsEnabled || !ShouldBeHiddenIfDisabled(item));
+
+            private bool ShouldBeHiddenIfDisabled(IQuestionnaireEntity item)
+            {
+                if (questionnaire.HideIfDisabled)
+                    return true;
+
+                if (item is Question { CascadeFromQuestionId: { } sourceId })
+                    return ShouldBeHiddenIfDisabled(questionnaire.Find<Question>(sourceId)!);
+
+                var hide = item switch
+                {
+                    Question question => question.HideIfDisabled,
+                    StaticText text => text.HideIfDisabled,
+                    Group group => group.HideIfDisabled,
+                    _ => false
+                };
+                return hide || item.GetParent() is Group { DisplayMode: RosterDisplayMode.Flat, HideIfDisabled: true };
+            }
 
             private bool IsGroupVisible(Group group, RosterVector rosterVector)
             {
                 var identity = new Identity(group.PublicKey, rosterVector);
-                if (entities.TryGetValue(identity, out var entity))
-                    return entity.IsEnabled;
+                var visible = entities.TryGetValue(identity, out var entity)
+                    ? entity.IsEnabled || !ShouldBeHiddenIfDisabled(group)
+                    : knownGroupContexts.Contains(identity)
+                      && (groupsWithEnabledDescendants.Contains(identity) || !ShouldBeHiddenIfDisabled(group));
+                if (!visible)
+                    return false;
 
-                // groups without own enablement data (containing only sub-sections or rosters) are visible
-                // when at least one of their descendants is enabled
-                return groupsWithEnabledDescendants.Contains(identity);
+                return group.GetParent() is not Group parent || parent is QuestionnaireDocument
+                    || IsGroupVisible(parent, rosterVector.Take(GetRosterLevelDepth(parent)));
             }
 
             private int GetRosterLevelDepth(Group group)

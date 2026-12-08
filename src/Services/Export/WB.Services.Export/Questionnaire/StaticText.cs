@@ -31,6 +31,8 @@ namespace WB.Services.Export.Questionnaire
 
         public bool RandomizeOrder { get; set; }
 
+        public bool HideIfDisabled { get; set; }
+
         private string? columnName;
         public string ColumnName
         {

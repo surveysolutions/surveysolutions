@@ -21,6 +21,10 @@ namespace WB.Services.Export.Questionnaire
 
         public bool RandomizeOrder { get; set; }
 
+        public bool HideIfDisabled { get; set; }
+
+        public Guid? CascadeFromQuestionId { get; set; }
+
         public string VariableName { get; set;  } = String.Empty;
 
         public string VariableLabel { get; set;  } = String.Empty; 
