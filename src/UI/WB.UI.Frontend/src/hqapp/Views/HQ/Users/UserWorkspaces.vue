@@ -38,7 +38,6 @@
                     v-bind:disabled="userInfo.isObserving || userInfo.isRestricted || inProgress">{{ $t('Pages.Update')
                     }}</button>
                 <span class="text-success marl" v-if="updated">{{ $t('Workspaces.WorkspacesUpdated') }}</span>
-                <span class="text-danger marl" v-if="errorMessage">{{ errorMessage }}</span>
             </div>
         </div>
 
@@ -46,6 +45,8 @@
 </template>
 
 <script>
+import * as toastr from 'toastr'
+
 export default {
     data() {
         return {
@@ -53,7 +54,6 @@ export default {
             userWorkspaces: [],
             inProgress: false,
             updated: false,
-            errorMessage: null,
         }
     },
     mounted() {
@@ -88,7 +88,6 @@ export default {
         async save() {
             this.inProgress = true
             this.updated = false
-            this.errorMessage = null
             try {
                 const response = await this.$hq.Workspaces.Assign([this.userInfo.userId],
                     this.allWorkspaces.filter(w => w.Assigned === true)
@@ -98,18 +97,18 @@ export default {
                     this.updated = true
                 }
             } catch (error) {
-                const errors = error?.response?.data?.Errors
+                const data = error?.response?.data
+                const errors = data?.Errors
+                const messages = []
                 if (errors) {
-                    const messages = []
                     Object.values(errors).forEach(fieldErrors => {
                         if (Array.isArray(fieldErrors)) {
                             messages.push(...fieldErrors)
                         }
                     })
-                    this.errorMessage = messages.join('; ')
-                } else {
-                    this.errorMessage = error?.response?.data?.Title || error?.message
                 }
+                toastr.error(messages.join('\r\n') || data?.Title || error?.message,
+                    messages.length ? data?.Title : undefined)
                 await this.loadWorkspaces()
             } finally {
                 this.inProgress = false
