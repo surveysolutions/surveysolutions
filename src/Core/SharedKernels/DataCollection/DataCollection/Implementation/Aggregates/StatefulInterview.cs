@@ -665,6 +665,9 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
             return this.Tree.GetAllNodesInEnumeratorOrder();
         }
 
+        public IEnumerable<IInterviewTreeNode> GetAllInterviewNodesInDisplayOrder()
+            => this.GetAllNodesInDisplayOrder(this.Tree.Sections);
+
         public Guid CurrentResponsibleId
         {
             get

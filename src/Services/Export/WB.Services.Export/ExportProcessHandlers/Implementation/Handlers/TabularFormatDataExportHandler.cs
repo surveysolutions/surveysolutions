@@ -1,9 +1,7 @@
 using System;
-using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using WB.Services.Export.CsvExport;
-using WB.Services.Export.CsvExport.Exporters;
 using WB.Services.Export.Infrastructure;
 using WB.Services.Export.Interview;
 using WB.Services.Export.Questionnaire;
@@ -17,18 +15,15 @@ namespace WB.Services.Export.ExportProcessHandlers.Implementation.Handlers
         private readonly ITabularFormatExportService tabularFormatExportService;
         private readonly IEnvironmentContentService environmentContentService;
         private readonly IQuestionnaireExportStructureFactory questionnaireExportStructureStorage;
-        private readonly IFileSystemAccessor fileSystemAccessor;
 
         public TabularFormatDataExportHandler(
             ITabularFormatExportService tabularFormatExportService,
             IEnvironmentContentService environmentContentService,
-            IQuestionnaireExportStructureFactory questionnaireExportStructureStorage,
-            IFileSystemAccessor fileSystemAccessor)
+            IQuestionnaireExportStructureFactory questionnaireExportStructureStorage)
         {
             this.tabularFormatExportService = tabularFormatExportService;
             this.environmentContentService = environmentContentService;
             this.questionnaireExportStructureStorage = questionnaireExportStructureStorage;
-            this.fileSystemAccessor = fileSystemAccessor;
         }
 
         public DataExportFormat Format => DataExportFormat.Tabular;
@@ -43,9 +38,6 @@ namespace WB.Services.Export.ExportProcessHandlers.Implementation.Handlers
                 ExportFileSettings.TabDataFileExtension, cancellationToken);
             await this.tabularFormatExportService.ExportInterviewsInTabularFormatAsync(settings, tempDir,
                 state.Progress, cancellationToken);
-            var orderTab = Path.Combine(tempDir, InterviewItemsOrderExporter.FileName + ExportFileSettings.TabDataFileExtension);
-            if (this.fileSystemAccessor.IsFileExists(orderTab))
-                this.fileSystemAccessor.MoveFile(orderTab, Path.ChangeExtension(orderTab, ".txt"));
             await this.CreateDoFilesForQuestionnaireAsync(settings.Tenant, settings.QuestionnaireId, tempDir,
                 settings.Translation,
                 cancellationToken);

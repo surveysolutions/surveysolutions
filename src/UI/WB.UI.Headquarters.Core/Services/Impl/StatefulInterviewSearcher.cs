@@ -192,7 +192,7 @@ namespace WB.UI.Headquarters.Services.Impl
                 new HashSet<Identity>(flagged), 
                 FilteringRule, questionnaire);
 
-            var nodes = interview.GetAllInterviewNodes()
+            var nodes = interview.GetAllInterviewNodesInDisplayOrder()
                 .Where(n => n is InterviewTreeQuestion || n is InterviewTreeStaticText);
 
             var flagsSet = new HashSet<FilterOption>(flags);

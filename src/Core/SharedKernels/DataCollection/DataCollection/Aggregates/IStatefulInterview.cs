@@ -196,6 +196,8 @@ namespace WB.Core.SharedKernels.DataCollection.Aggregates
 
         IEnumerable<IInterviewTreeNode> GetAllInterviewNodes();
 
+        IEnumerable<IInterviewTreeNode> GetAllInterviewNodesInDisplayOrder();
+
         IEnumerable<Identity> GetAllIdentitiesForEntityId(Guid id);
         IEnumerable<Identity> FindEntity(Guid id);
 

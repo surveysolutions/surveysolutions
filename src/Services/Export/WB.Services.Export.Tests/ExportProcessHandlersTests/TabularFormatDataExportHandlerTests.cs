@@ -18,25 +18,35 @@ namespace WB.Services.Export.Tests.ExportProcessHandlersTests
     [TestOf(typeof(TabularFormatDataExportHandler))]
     public class TabularFormatDataExportHandlerTests
     {
-        [TestCase(true)]
-        [TestCase(false)]
-        public async Task should_rename_order_file_only_when_it_exists(bool exists)
+        [Test]
+        public async Task should_keep_order_file_with_tab_extension()
         {
-            var fileSystem = new Mock<IFileSystemAccessor>();
-            var tabPath = Path.Combine("base", "rnd__order.tab");
-            fileSystem.Setup(x => x.IsFileExists(tabPath)).Returns(exists);
-            var handler = new TabularFormatDataExportHandler(Mock.Of<ITabularFormatExportService>(),
-                Mock.Of<IEnvironmentContentService>(), Mock.Of<IQuestionnaireExportStructureFactory>(), fileSystem.Object);
+            var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(directory);
+            var tabPath = Path.Combine(directory, "rnd__order.tab");
+            var tabularExport = new Mock<ITabularFormatExportService>();
+            tabularExport.Setup(x => x.ExportInterviewsInTabularFormatAsync(
+                    It.IsAny<ExportSettings>(), It.IsAny<string>(), It.IsAny<ExportProgress>(), It.IsAny<CancellationToken>()))
+                .Callback(() => File.WriteAllText(tabPath, "header"))
+                .Returns(Task.CompletedTask);
+            var handler = new TabularFormatDataExportHandler(tabularExport.Object,
+                Mock.Of<IEnvironmentContentService>(), Mock.Of<IQuestionnaireExportStructureFactory>());
             var state = new ExportState(new DataExportProcessArgs(new ExportSettings(
                 DataExportFormat.Tabular, new QuestionnaireId(Guid.Empty.ToString()), new TenantInfo("http://test", ""))))
             {
-                ExportTempFolder = "base"
+                ExportTempFolder = directory
             };
 
-            await handler.ExportDataAsync(state, CancellationToken.None);
-
-            fileSystem.Verify(x => x.MoveFile(tabPath, Path.Combine("base", "rnd__order.txt")),
-                exists ? Times.Once() : Times.Never());
+            try
+            {
+                await handler.ExportDataAsync(state, CancellationToken.None);
+                Assert.That(File.Exists(tabPath), Is.True);
+                Assert.That(File.Exists(Path.ChangeExtension(tabPath, ".txt")), Is.False);
+            }
+            finally
+            {
+                Directory.Delete(directory, true);
+            }
         }
     }
 }
