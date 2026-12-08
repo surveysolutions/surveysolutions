@@ -2,7 +2,7 @@
     <div class="translations">
         <perfect-scrollbar class="scroller">
             <h3>{{ $t('QuestionnaireEditor.SideBarTranslationsCounter', { count: translations.length + 1 }) }}</h3>
-            <div class="button-holder" v-if="!isReadOnlyForUser">
+            <div class="button-holder top-actions" v-if="!isReadOnlyForUser">
                 <p>
                     <input type="button" :value="$t('QuestionnaireEditor.SideBarTranslationsUploadNew')"
                         @click.stop="openFileDialog()" class="btn lighter-hover"

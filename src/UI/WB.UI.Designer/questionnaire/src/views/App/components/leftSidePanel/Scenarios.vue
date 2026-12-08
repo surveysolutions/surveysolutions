@@ -4,7 +4,7 @@
             <h3>
                 <span>{{ $t('QuestionnaireEditor.SideBarScenarioCounter', { count: scenarios.length }) }}</span>
             </h3>
-            <div class="button-holder" v-if="!isReadOnlyForUser">
+            <div class="button-holder top-actions" v-if="!isReadOnlyForUser">
                 <input type="button" class="btn lighter-hover"
                     :value="$t('QuestionnaireEditor.SideBarScenarioRecordNew')" @click="recordNewScenario()">
             </div>

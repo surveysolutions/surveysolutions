@@ -4,7 +4,7 @@
 
         <perfect-scrollbar class="scroller">
             <h3>{{ $t('QuestionnaireEditor.SideBarCategoriesCounter', { count: categoriesList.length }) }}</h3>
-            <div class="button-holder" v-if="!isReadOnlyForUser">
+            <div class="button-holder top-actions" v-if="!isReadOnlyForUser">
                 <p>
                     <input type="button" :value="$t('QuestionnaireEditor.SideBarCategoriesAddNew')"
                         class="btn lighter-hover" @click.stop="addNewCategory()" />

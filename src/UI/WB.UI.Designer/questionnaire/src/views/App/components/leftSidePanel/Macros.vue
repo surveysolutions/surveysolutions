@@ -8,7 +8,7 @@
                     }) }}
                 </span>
             </h3>
-            <div class="button-holder" v-if="!isReadOnlyForUser">
+            <div class="button-holder top-actions" v-if="!isReadOnlyForUser">
                 <input type="button" class="btn lighter-hover"
                     :value="$t('QuestionnaireEditor.SideBarAddMacro')" @click="addNewMacro()">
             </div>
