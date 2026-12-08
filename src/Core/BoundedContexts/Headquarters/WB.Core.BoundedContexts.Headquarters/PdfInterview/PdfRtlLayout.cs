@@ -229,17 +229,35 @@ namespace WB.Core.BoundedContexts.Headquarters.PdfInterview
         {
             foreach (var (text, owner) in PdfRtlText.ToVisualOrder(pieces))
             {
-                if (owner == null)
+                var textParts = text.Split('\t');
+                for (var i = 0; i < textParts.Length; i++)
                 {
-                    result.Add(new Text(text));
-                    continue;
-                }
+                    if (textParts[i].Length > 0)
+                    {
+                        if (owner == null)
+                        {
+                            result.Add(new Text(textParts[i]));
+                        }
+                        else
+                        {
+                            var formattedText = owner.Clone();
+                            formattedText.Elements.Clear();
+                            formattedText.AddText(textParts[i]);
+                            result.Add(formattedText);
+                        }
+                    }
 
-                var formattedText = owner.Clone();
-                formattedText.Elements.Clear();
-                formattedText.AddText(text);
-                result.Add(formattedText);
+                    if (i < textParts.Length - 1)
+                        result.Add(CreateTab());
+                }
             }
+        }
+
+        private static Character CreateTab()
+        {
+            var paragraph = new Paragraph();
+            paragraph.AddTab();
+            return (Character)paragraph.Elements.OfType<Character>().Single().Clone();
         }
 
         private static bool HasSameFormat(FormattedText left, FormattedText right) =>
@@ -257,6 +275,7 @@ namespace WB.Core.BoundedContexts.Headquarters.PdfInterview
             Text text => text.Content,
             Character { SymbolName: SymbolName.Blank } character =>
                 new string(' ', Math.Max(1, character.Count)),
+            Character { SymbolName: SymbolName.Tab } => "\t",
             _ => null
         };
 

@@ -150,6 +150,23 @@ public class PdfRtlLayoutTests
     }
 
     [Test]
+    public void when_applying_visual_order_should_reorder_text_around_tabs_and_preserve_tab_stops()
+    {
+        var document = CreateDocument(out var section);
+        var paragraph = section.AddParagraph();
+        paragraph.Format.AddTabStop(MigraDoc.DocumentObjectModel.Unit.FromPoint(70), TabAlignment.Left);
+        paragraph.AddText("المساحة");
+        paragraph.AddTab();
+        paragraph.AddText("123");
+
+        PdfRtlLayout.ApplyVisualOrder(document);
+
+        Assert.That(GetLines(paragraph), Is.EqualTo(new[] { "123\tالمساحة" }));
+        Assert.That(paragraph.Elements.OfType<Character>().Single().SymbolName, Is.EqualTo(SymbolName.Tab));
+        Assert.That(paragraph.Format.TabStops[0].Position.Point, Is.EqualTo(70));
+    }
+
+    [Test]
     public void when_applying_visual_order_should_keep_bookmark_of_section_title()
     {
         var document = CreateDocument(out var section);
@@ -201,6 +218,9 @@ public class PdfRtlLayoutTests
             {
                 case Character { SymbolName: SymbolName.LineBreak }:
                     lines.Add("");
+                    break;
+                case Character { SymbolName: SymbolName.Tab }:
+                    lines[^1] += "\t";
                     break;
                 case Text text:
                     lines[^1] += text.Content;
