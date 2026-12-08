@@ -147,7 +147,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: |
-            dotnet build src/Tests/WB.Tests.Android.Instrumentation -c Release -t:Install -f net10.0-android
+            dotnet build src/Tests/WB.Tests.Android.Instrumentation -c Release -t:Install -f net10.0-android -p:BuildForAndroidInstrumentation=true
             adb logcat -c
             adb shell am instrument -w wb.tests.android.instrumentation/wb.tests.android.instrumentation.NUnitInstrumentation | tee instrumentation-output.txt
             grep -q "shortMsg=Process crashed" instrumentation-output.txt && { echo "::error::Instrumentation process crashed, see logcat below"; adb logcat -d | tail -n 300; exit 1; } || true
@@ -328,8 +328,10 @@ jobs:
           path: src/UI/WB.UI.Frontend/node_modules
           key: frontend-cache-node-modules-${{ hashFiles('src/UI/WB.UI.Frontend/package-lock.json') }}
 
-      - name: Build Headquarters
-        run: ./.build.ps1 PackageHqOffline -BuildNumber ${{ needs.prepare.outputs.build_number }}
+      - name: Build Headquarters installer and Azure packages
+        env:
+          MOBILE_APPS_PATH: ${{ steps.download.outputs.download-path }}
+        run: ./.build.ps1 PackageHqWindows -BuildNumber ${{ needs.prepare.outputs.build_number }} -apkFolder $env:MOBILE_APPS_PATH
 
       - name: Extract HQ Package
         run: |
@@ -364,20 +366,6 @@ jobs:
             /tr http://timestamp.sectigo.com /td sha256 /fd sha256 `
             ${{ steps.build-installer.outputs.filename }}
 
-      - name: Add mobile apps to the Azure Web App package
-        env:
-          MOBILE_APPS_PATH: ${{ steps.download.outputs.download-path }}
-        run: |
-          New-Item -Path HQsources/Client -ItemType Directory | Out-Null
-          foreach ($apk in 'WBCapi.apk', 'WBCapi.Ext.apk', 'Supervisor.apk') {
-            Copy-Item -LiteralPath (Join-Path $env:MOBILE_APPS_PATH $apk) -Destination HQsources/Client -ErrorAction Stop
-          }
-          $settingsPath = 'HQsources/appsettings.ini'
-          $settings = Get-Content -LiteralPath $settingsPath -Raw
-          $settings.Replace('ClientApkPath=${ClientApkPath}', 'ClientApkPath=Client') |
-            Set-Content -LiteralPath $settingsPath -NoNewline
-          Compress-Archive -Path HQsources/* -DestinationPath artifacts/WB.UI.Headquarters.Offline.zip -Force
-
       - name: Create draft release
         if: ${{ needs.prepare.outputs.environment == 'release' }}
         run: |
@@ -390,7 +378,7 @@ jobs:
           --notes '""' `
           --repo ${{ github.repository }} `
           "${{ steps.build-installer.outputs.filename }}" `
-          "artifacts/WB.UI.Headquarters.Offline.zip"
+          "artifacts/WB.UI.Headquarters.Azure.zip"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -405,7 +393,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: Azure Web App Package
-          path: artifacts/WB.UI.Headquarters.Offline.zip
+          path: artifacts/WB.UI.Headquarters.Azure.zip
           if-no-files-found: error
           overwrite: true
           compression-level: 0
