@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using Ncqrs.Eventing;
 using WB.Core.GenericSubdomains.Portable;
 using WB.Core.SharedKernels.DataCollection.Aggregates;
@@ -151,7 +152,7 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
 
         private InterviewTree sourceInterview;
         private readonly HashSet<Identity> questionsChangedSinceLastRejection = new HashSet<Identity>();
-        private readonly object reviewStateLock = new object();
+        private readonly Lock reviewStateLock = new Lock();
         private bool hasRejection;
 
         public DateTimeOffset? StartedDate => this.properties.StartedDate;
@@ -185,7 +186,7 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
 
         public override void InitializeFromHistory(Guid eventSourceId, IEnumerable<CommittedEvent> history)
         {
-            if (history == null) throw new ArgumentNullException(nameof(history));
+            ArgumentNullException.ThrowIfNull(history);
             base.InitializeFromHistory(eventSourceId, TrackReviewHistory(history));
         }
 

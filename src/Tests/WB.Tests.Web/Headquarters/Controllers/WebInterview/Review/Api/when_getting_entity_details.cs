@@ -265,13 +265,13 @@ namespace WB.Tests.Unit.Applications.Headquarters.WebInterview.Review.Api
             interview.Reject(supervisorId, "first reject", t0.AddMinutes(2));
             interview.AnswerTextQuestion(interviewerId, commentedQuestionId, RosterVector.Empty, t0, "after first reject");
             interview.Complete(interviewerId, "", t0.AddMinutes(4), null);
-            var eventCountAfterFirstAnswer = interview.GetUnCommittedChanges().Count();
+            var eventCountAfterFirstAnswer = interview.GetUnCommittedChanges().Count;
             var questionIdentity = Identity.Create(commentedQuestionId, RosterVector.Empty);
 
             Assert.That(interview.IsQuestionChangedSinceLastRejection(questionIdentity), Is.True);
 
             interview.Reject(supervisorId, "second reject", t0.AddMinutes(5));
-            var eventCountAfterSecondReject = interview.GetUnCommittedChanges().Count();
+            var eventCountAfterSecondReject = interview.GetUnCommittedChanges().Count;
 
             Assert.That(interview.IsQuestionChangedSinceLastRejection(questionIdentity), Is.False);
 
