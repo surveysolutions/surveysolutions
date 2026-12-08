@@ -5,7 +5,7 @@
     "private": true,
     "description": "Designer Editor",
     "directories": {
-        "test": "test"
+        "test": "tests"
     },
     "devDependencies": {
         "@vitejs/plugin-vue": "^6.0.7",
@@ -25,7 +25,7 @@
         "serve": "vite preview",
         "hot": "vite build --mode development --watch --emptyOutDir",
         "hot2": "vite",
-        "test": "node --test questionnaire/test/*.test.js && node questionnaire/tools/check-logical-css.js"
+        "test": "node --test questionnaire/tests/*.test.js && node questionnaire/tools/check-logical-css.js"
     },
     "author": "",
     "dependencies": {
