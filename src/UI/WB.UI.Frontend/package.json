@@ -9,6 +9,7 @@
         "dev": "vite build --mode development",
         "hot": "vite",
         "test:rtl": "node --test tests/unit/webinterview-rtl.spec.js",
+        "tests": "npm run test:rtl && node --experimental-vm-modules --test",
         "lint": "eslint --ext .js,.vue --fix src",
         "format": "prettier .  --write"
     },
