@@ -30,9 +30,6 @@
     <AndroidResgenFile>Resources\Resource.Designer.cs</AndroidResgenFile>
     <GenerateSerializationAssemblies>Off</GenerateSerializationAssemblies>
     <RuntimeIdentifiers>android-arm;android-arm64</RuntimeIdentifiers>
-    <RuntimeIdentifiers Condition="'$(BuildForAndroidInstrumentation)' == 'true'">
-      android-arm;android-arm64;android-x64
-    </RuntimeIdentifiers>
     <ApplicationManifest>Properties\AndroidManifest.xml</ApplicationManifest>
     <AndroidStoreUncompressedFileExtensions />
     <MandroidI18n>CJK,Mideast,Rare,West,Other</MandroidI18n>

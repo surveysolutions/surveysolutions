@@ -26,7 +26,8 @@
     <Optimize>false</Optimize>
     <OutputPath>bin\$(Configuration)\</OutputPath>
     <DefineConstants>DEBUG;TRACE</DefineConstants>
-    <RuntimeIdentifiers>android-arm;android-arm64;android-x64</RuntimeIdentifiers>
+    <RuntimeIdentifiers Condition="'$(BuildForAndroidInstrumentation)' != 'true'">android-arm;android-arm64;android-x64</RuntimeIdentifiers>
+    <RuntimeIdentifiers Condition="'$(BuildForAndroidInstrumentation)' == 'true'">android-x64</RuntimeIdentifiers>
   </PropertyGroup>
 
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
@@ -34,7 +35,8 @@
     <Optimize>true</Optimize>
     <OutputPath>bin\Release\</OutputPath>
     <DefineConstants>TRACE</DefineConstants>
-    <RuntimeIdentifiers>android-arm;android-arm64;android-x64</RuntimeIdentifiers>
+    <RuntimeIdentifiers Condition="'$(BuildForAndroidInstrumentation)' != 'true'">android-arm;android-arm64;android-x64</RuntimeIdentifiers>
+    <RuntimeIdentifiers Condition="'$(BuildForAndroidInstrumentation)' == 'true'">android-x64</RuntimeIdentifiers>
   </PropertyGroup>
 
   <ItemGroup>
@@ -44,7 +46,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\UI\Interviewer\WB.UI.Interviewer\WB.UI.Interviewer.csproj" />
+    <ProjectReference Include="..\..\UI\Interviewer\WB.UI.Interviewer\WB.UI.Interviewer.csproj">
+      <GlobalPropertiesToRemove>RuntimeIdentifier</GlobalPropertiesToRemove>
+      <AdditionalProperties>GenerateRuntimeConfigurationFiles=false</AdditionalProperties>
+    </ProjectReference>
     <ProjectReference Include="..\..\Core\SharedKernels\Enumerator\Enumerator\WB.Core.SharedKernels.Enumerator.csproj" />
   </ItemGroup>
 
@@ -55,4 +60,3 @@
     <PackageReference Include="NUnitLite" Version="5.0.0" />
   </ItemGroup>
 </Project>
-
