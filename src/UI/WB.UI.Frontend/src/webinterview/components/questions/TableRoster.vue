@@ -4,7 +4,8 @@
         v-if="rowData.length > 0">
         <ag-grid-vue ref="tableRoster"
             class="ag-theme-customStyles roster-table"
-            domLayout="autoHeight"
+            :domLayout="countOfInstances > 20 ? 'normal' : 'autoHeight'"
+            :style="{ height: countOfInstances > 20 ? '1024px' : '' }"
             :rowHeight="40"
             :headerHeight="50"
             :defaultColDef="defaultColDef"
@@ -73,6 +74,15 @@ export default {
     },
 
     watch: {
+        countOfInstances(count, previousCount) {
+            if ((count > 20) !== (previousCount > 20) && this.stopStickingHeader) {
+                this.$nextTick(() => {
+                    if (!this.stopStickingHeader) return
+                    this.stopStickingHeader()
+                    this.stopStickingHeader = stickGridHeaderToPage(() => this.$refs.tableRoster?.$el)
+                })
+            }
+        },
         ['$store.getters.scrollState']() {
             this.scroll()
         },
@@ -91,6 +101,7 @@ export default {
 
     beforeUnmount() {
         this.stopStickingHeader?.()
+        this.stopStickingHeader = null
     },
 
     computed: {
