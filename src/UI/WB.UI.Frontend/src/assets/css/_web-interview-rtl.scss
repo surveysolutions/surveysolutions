@@ -51,6 +51,15 @@ html[dir="rtl"] {
         unicode-bidi: isolate;
     }
 
+    .numeric-question input {
+        text-align: right;
+    }
+
+    .combo-box .interviewer::before,
+    .combo-box .supervisor::before {
+        margin-inline-end: 10px;
+    }
+
     .web-interview-for-supervisor input[name="size"] {
         text-align: right;
     }
