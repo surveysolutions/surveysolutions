@@ -17,7 +17,7 @@
         "xmldoc": "^1.3.0"
     },
     "scripts": {
-        "build": "vite build --emptyOutDir",
+        "build": "npm test && vite build --emptyOutDir",
         "dev": "vite build --mode development --emptyOutDir",
         "devb": "vite build --mode development",
         "preproduction": "bower install --force",
