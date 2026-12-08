@@ -1640,6 +1640,36 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
             Assert.That(page.Items[0].InvitationId, Is.EqualTo(3));
         }
 
+        [Test]
+        public async Task when_getting_a_page_then_claims_before_the_offset_are_not_fetched()
+        {
+            var identity = Create.Entity.QuestionnaireIdentity(Id.g1, 1);
+            var index = new ReminderEmailUnresolvedDeliveryIndex { Count = 5, ChunkCount = 1 };
+            var chunk = new ReminderEmailUnresolvedDeliveryChunk
+            {
+                InvitationIds = new List<int> { 1, 2, 3, 4, 5 }
+            };
+            var indexes = new TestInMemoryKeyValueStorage<ReminderEmailUnresolvedDeliveryIndex>();
+            indexes.Store(index, ReminderEmailUnresolvedDeliveryIndex.GetStorageKey(identity));
+            var chunks = new TestInMemoryKeyValueStorage<ReminderEmailUnresolvedDeliveryChunk>();
+            chunks.Store(chunk, ReminderEmailUnresolvedDeliveryChunk.GetStorageKey(identity, 0));
+            var requestedDeliveryKeys = new List<string>();
+            var deliveries = new Mock<IPlainKeyValueStorage<ReminderEmailUnresolvedDelivery>>();
+            deliveries.Setup(x => x.GetByIdUncached(It.IsAny<string>()))
+                .Callback<string>(requestedDeliveryKeys.Add)
+                .Returns(new ReminderEmailUnresolvedDelivery());
+            var service = CreateService(deliveries.Object, indexes, chunks, Mock.Of<IInvitationService>());
+
+            var page = await service.GetUnresolvedAsync(identity, 2, 1);
+
+            Assert.That(page.Items, Has.Count.EqualTo(1));
+            Assert.That(page.Items[0].InvitationId, Is.EqualTo(3));
+            Assert.That(requestedDeliveryKeys, Is.EqualTo(new[]
+            {
+                ReminderEmailUnresolvedDelivery.GetStorageKey(identity, 3)
+            }));
+        }
+
         [TestCase(EmailTextTemplateType.Reminder_NoResponse, false)]
         [TestCase(EmailTextTemplateType.Reminder_NoResponse, true)]
         [TestCase(EmailTextTemplateType.RejectEmail, true)]

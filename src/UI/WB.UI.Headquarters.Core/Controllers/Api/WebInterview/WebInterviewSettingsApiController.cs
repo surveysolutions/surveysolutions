@@ -346,6 +346,7 @@ namespace WB.UI.Headquarters.Controllers.Api.WebInterview
         }
 
         [Authorize(Roles = "Administrator")]
+        [ObservingNotAllowed]
         [ValidateAntiForgeryToken]
         [Route(@"{id}/unresolvedReminderDeliveries/{invitationId:int}")]
         [HttpPost]

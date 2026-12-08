@@ -81,12 +81,12 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
             var skipped = 0;
             foreach (var invitationId in GetInvitationIds(questionnaireIdentity, index))
             {
+                if (skipped++ < offset)
+                    continue;
+
                 var delivery = deliveries.GetByIdUncached(
                     ReminderEmailUnresolvedDelivery.GetStorageKey(questionnaireIdentity, invitationId));
                 if (delivery == null)
-                    continue;
-
-                if (skipped++ < offset)
                     continue;
 
                 page.Items.Add(new ReminderEmailUnresolvedDeliveryView

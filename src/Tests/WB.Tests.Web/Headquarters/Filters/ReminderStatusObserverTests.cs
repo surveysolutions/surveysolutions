@@ -17,9 +17,11 @@ namespace WB.Tests.Web.Headquarters.Filters
     [TestFixture]
     public class ReminderStatusObserverTests
     {
-        [TestCase(true)]
-        [TestCase(false)]
-        public void when_checking_reminder_status_observers_are_blocked(bool isObserving)
+        [TestCase(nameof(WebInterviewSettingsApiController.SendRemindersNowStatus), true)]
+        [TestCase(nameof(WebInterviewSettingsApiController.SendRemindersNowStatus), false)]
+        [TestCase(nameof(WebInterviewSettingsApiController.ReconcileUnresolvedReminderDelivery), true)]
+        [TestCase(nameof(WebInterviewSettingsApiController.ReconcileUnresolvedReminderDelivery), false)]
+        public void when_checking_reminder_actions_observers_are_blocked(string actionName, bool isObserving)
         {
             var user = new Mock<IAuthorizedUser>();
             user.Setup(x => x.IsObserving).Returns(isObserving);
@@ -27,8 +29,7 @@ namespace WB.Tests.Web.Headquarters.Filters
             var http = new DefaultHttpContext { RequestServices = services };
             var descriptor = new ControllerActionDescriptor
             {
-                MethodInfo = typeof(WebInterviewSettingsApiController).GetMethod(
-                    nameof(WebInterviewSettingsApiController.SendRemindersNowStatus))
+                MethodInfo = typeof(WebInterviewSettingsApiController).GetMethod(actionName)
             };
             var context = new ActionExecutingContext(new ActionContext(http, new RouteData(), descriptor),
                 Array.Empty<IFilterMetadata>(), new Dictionary<string, object>(), new object());
