@@ -1,5 +1,6 @@
 ﻿#nullable enable
 using System;
+using System.Collections.Generic;
 using System.Data;
 using Humanizer;
 using WB.Core.Infrastructure.PlainStorage;
@@ -21,6 +22,9 @@ namespace WB.Infrastructure.Native.Storage.Postgre.Implementation
         protected static readonly string TableName;
 
         // ReSharper disable once StaticMemberInGenericType
+        protected static readonly string QuotedTableName;
+
+        // ReSharper disable once StaticMemberInGenericType
         protected static readonly bool AllowReadFallback = false;
         
         public PostgresKeyValueStorage(IUnitOfWork unitOfWork, IEntitySerializer<TEntity> serializer)
@@ -35,6 +39,8 @@ namespace WB.Infrastructure.Native.Storage.Postgre.Implementation
             TableName = type.GetInterfaces().Contains(typeof(IStorableEntity))
                     ? type.BaseType?.Name.Pluralize() ?? type.UnderlyingSystemType.Name.Pluralize()
                     : type.Name.Pluralize();
+            // PostgreSQL folds unquoted identifiers to lowercase; relation names cannot be SQL parameters.
+            QuotedTableName = new NpgsqlCommandBuilder().QuoteIdentifier(TableName.ToLowerInvariant());
 
             var appSetting = type.GetCustomAttribute<AppSettingAttribute>();
 
@@ -47,21 +53,26 @@ namespace WB.Infrastructure.Native.Storage.Postgre.Implementation
         private IDbConnection Connection => this.unitOfWork.Session.Connection;
 
         public virtual TEntity? GetById(string id)
+            => GetByIdUncached(id);
+
+        public TEntity? GetByIdUncached(string id)
         {
             var connectionBuilder = new NpgsqlConnectionStringBuilder(Connection.ConnectionString);
 
             if (AllowReadFallback)
             { 
                 // this will allow PG to read from default schema. LOCAL - scope set to transaction
-                Connection.Execute($"SET LOCAL search_path = {connectionBuilder.SearchPath},{WorkspaceContext.Default.SchemaName}");
+                Connection.Execute("SELECT set_config('search_path', @searchPath, true)",
+                    new { searchPath = $"{connectionBuilder.SearchPath},{WorkspaceContext.Default.SchemaName}" });
             }
 
             string? queryResult = Connection.QueryFirstOrDefault<string>(
-                $"SELECT value FROM {TableName} WHERE id = @id", new { id });
+                $"SELECT value FROM {QuotedTableName} WHERE id = @id", new { id });
 
             if (AllowReadFallback)
             {
-                Connection.Execute($"SET LOCAL search_path = {connectionBuilder.SearchPath}");
+                Connection.Execute("SELECT set_config('search_path', @searchPath, true)",
+                    new { searchPath = connectionBuilder.SearchPath });
             }
 
             return queryResult != null ? this.serializer.Deserialize(queryResult) : null;
@@ -69,7 +80,7 @@ namespace WB.Infrastructure.Native.Storage.Postgre.Implementation
 
         public virtual void Remove(string id)
         {
-            int queryResult = Connection.Execute($"DELETE FROM {TableName} WHERE id = @id", new { id });
+            int queryResult = Connection.Execute($"DELETE FROM {QuotedTableName} WHERE id = @id", new { id });
 
             if (queryResult > 1)
             {
@@ -78,18 +89,25 @@ namespace WB.Infrastructure.Native.Storage.Postgre.Implementation
             }
         }
 
+        public virtual void Remove(IEnumerable<string> ids)
+        {
+            var keys = ids.ToArray();
+            if (keys.Length > 0)
+                Connection.Execute($"DELETE FROM {QuotedTableName} WHERE id = ANY(@ids)", new { ids = keys });
+        }
+
         public virtual void Store(TEntity view, string id)
         {
             var serializedValue = this.serializer.Serialize(view);
             Connection.Execute($@"
-                INSERT into {TableName} (id, value) Values (@id, @value::jsonb)
+                INSERT into {QuotedTableName} (id, value) Values (@id, @value::jsonb)
                 ON CONFLICT (id) DO UPDATE SET value = @value::jsonb", new { id, value = serializedValue });
         }
 
         public bool HasNotEmptyValue(string id)
         {
             return Connection.QuerySingle<bool>(
-                $"SELECT exists(select 1 from {TableName} where id = @id and value is not null)",
+                $"SELECT exists(select 1 from {QuotedTableName} where id = @id and value is not null)",
                 new { id });
         }
 

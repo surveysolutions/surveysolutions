@@ -165,6 +165,15 @@
   <data name="CustomizeEmailsText" xml:space="preserve">
     <value>Přizpůsobit text e-mailů</value>
   </data>
+  <data name="CustomizeAndSendEmailsText" xml:space="preserve">
+    <value>Přizpůsobit text e-mailů a odeslat je</value>
+  </data>
+  <data name="SendNow" xml:space="preserve">
+    <value>ODESLAT NYNÍ</value>
+  </data>
+  <data name="SendNowTooltip" xml:space="preserve">
+    <value>Připomínky typu {{reminderType}} pro všechna zadání a rozhovory budou odeslány ihned, bez čekací doby.</value>
+  </data>
   <data name="Description" xml:space="preserve">
     <value>Popis:</value>
   </data>
@@ -306,4 +315,8 @@
   <data name="AddressDescription" xml:space="preserve">
       <value>Zde se zobrazí adresa vaší organizace, jak je uvedena ve vašem účtu na serveru pro hromadné rozesílání.</value>
   </data>
+  <data name="ReminderDeliveryFailed" xml:space="preserve"><value>E-maily s připomenutím se nepodařilo odeslat.</value></data>
+  <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>Doručení některých e-mailů s připomenutím se nepodařilo potvrdit; nebyly znovu odeslány.</value></data>
+  <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>Právě se odesílá jiná dávka e-mailů s připomenutím.</value></data>
+  <data name="ReminderSchedulingFailed" xml:space="preserve"><value>Odeslání e-mailů s připomenutím se nepodařilo naplánovat.</value></data>
 </root>
