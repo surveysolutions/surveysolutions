@@ -20,6 +20,7 @@ namespace WB.Core.BoundedContexts.Headquarters.PdfInterview
         // fonts are measured approximately (sizes of table formats are not taken into account), keep a reserve
         private const double FitRatio = 0.9;
         private static readonly double DefaultCellPadding = Unit.FromMillimeter(1.2).Point;
+        private static readonly double DefaultTabStop = Unit.FromCentimeter(1.25).Point;
 
         private readonly Document document;
         private readonly XGraphics measureContext =
@@ -154,7 +155,7 @@ namespace WB.Core.BoundedContexts.Headquarters.PdfInterview
         private List<DocumentObject>? ReorderLine(Paragraph paragraph, List<DocumentObject> line, double width)
         {
             var leading = new List<DocumentObject>();
-            var pieces = new List<(string Text, FormattedText? Owner)>();
+            var pieces = new List<(string Text, FormattedText? Owner, Character? Tab)>();
             foreach (var element in line)
             {
                 switch (element)
@@ -162,23 +163,32 @@ namespace WB.Core.BoundedContexts.Headquarters.PdfInterview
                     case BookmarkField:
                         leading.Add(element);
                         break;
+                    case Character tab when IsTab(tab):
+                        pieces.Add(("\t", null, tab));
+                        break;
                     case FormattedText formattedText:
                         // chunks of one text are added as separate formatted texts with the same formatting
                         var owner = pieces.Select(piece => piece.Owner)
                             .FirstOrDefault(other => other != null && HasSameFormat(other, formattedText)) ?? formattedText;
                         foreach (var child in formattedText.Elements.OfType<DocumentObject>())
                         {
+                            if (child is Character childTab && IsTab(childTab))
+                            {
+                                pieces.Add(("\t", null, childTab));
+                                continue;
+                            }
+
                             var text = GetText(child);
                             if (text == null)
                                 return null;
-                            pieces.Add((text, owner));
+                            pieces.Add((text, owner, null));
                         }
                         break;
                     default:
                         var plainText = GetText(element);
                         if (plainText == null)
                             return null;
-                        pieces.Add((plainText, null));
+                        pieces.Add((plainText, null, null));
                         break;
                 }
             }
@@ -192,6 +202,16 @@ namespace WB.Core.BoundedContexts.Headquarters.PdfInterview
             var maxLineWidth = width * FitRatio;
             foreach (var piece in pieces)
             {
+                if (piece.Tab != null)
+                {
+                    // tab stops are fixed positions, so text between tabs is reordered separately and tabs keep their places
+                    AddVisualLine(result, renderedLine);
+                    renderedLine.Clear();
+                    result.Add((DocumentObject)piece.Tab.Clone());
+                    renderedLineWidth = GetNextTabStop(paragraph, renderedLineWidth);
+                    continue;
+                }
+
                 var chunks = measureContext.MeasureString(piece.Text, GetFont(paragraph, piece.Owner)).Width > maxLineWidth
                     ? PdfRtlText.SplitForWrapping(piece.Text, 1)
                     : new[] { piece.Text };
@@ -199,7 +219,7 @@ namespace WB.Core.BoundedContexts.Headquarters.PdfInterview
                 foreach (var chunk in chunks)
                 {
                     var chunkWidth = measureContext.MeasureString(chunk, GetFont(paragraph, piece.Owner)).Width;
-                    if (renderedLine.Count > 0 && renderedLineWidth + chunkWidth > maxLineWidth)
+                    if (renderedLineWidth > 0 && renderedLineWidth + chunkWidth > maxLineWidth)
                     {
                         AddVisualLine(result, renderedLine);
                         result.Add(CreateLineBreak());
@@ -281,6 +301,31 @@ namespace WB.Core.BoundedContexts.Headquarters.PdfInterview
 
         private static bool IsLineBreak(DocumentObject element) =>
             element is Character { SymbolName: SymbolName.LineBreak };
+
+        private static bool IsTab(Character character) => character.SymbolName == SymbolName.Tab;
+
+        private double GetNextTabStop(Paragraph paragraph, double position)
+        {
+            var tabStops = new List<TabStops?> { paragraph.Values.Format?.Values.TabStops };
+            var style = document.Styles[string.IsNullOrEmpty(paragraph.Style) ? StyleNames.Normal : paragraph.Style];
+            while (style != null)
+            {
+                tabStops.Add(style.ParagraphFormat.Values.TabStops);
+                style = string.IsNullOrEmpty(style.BaseStyle) ? null : document.Styles[style.BaseStyle];
+            }
+
+            var nextTabStop = tabStops.Where(stops => stops != null)
+                .SelectMany(stops => stops!.OfType<TabStop>())
+                .Select(tabStop => tabStop.Position.Point)
+                .Where(tabStopPosition => tabStopPosition > position)
+                .DefaultIfEmpty(double.NaN)
+                .Min();
+            if (!double.IsNaN(nextTabStop))
+                return nextTabStop;
+
+            var defaultTabStop = document.DefaultTabStop.IsEmpty ? DefaultTabStop : document.DefaultTabStop.Point;
+            return (Math.Floor(position / defaultTabStop) + 1) * defaultTabStop;
+        }
 
         private static double Padding(Unit columnPadding, Unit tablePadding) =>
             !columnPadding.IsEmpty ? columnPadding.Point : !tablePadding.IsEmpty ? tablePadding.Point : DefaultCellPadding;

@@ -181,6 +181,29 @@ public class PdfRtlLayoutTests
     }
 
     [Test]
+    public void when_applying_visual_order_should_reorder_text_between_tabs_and_keep_tabs()
+    {
+        var document = CreateDocument(out var section);
+        var paragraph = section.AddParagraph();
+        paragraph.Format.AddTabStop(70, TabAlignment.Left);
+        paragraph.AddWrapFormattedText("الطول 2", PdfStyles.QuestionTitle);
+        paragraph.AddTab();
+        paragraph.AddWrapFormattedText("12.5", PdfStyles.QuestionAnswer);
+        paragraph.AddWrapFormattedText(" متر", PdfStyles.QuestionTitle);
+        paragraph.AddLineBreak();
+        paragraph.AddWrapFormattedText(" ", PdfStyles.QuestionTitle);
+        paragraph.AddTab();
+        paragraph.AddWrapFormattedText("خط العرض", PdfStyles.QuestionTitle);
+        paragraph.AddTab();
+        paragraph.AddWrapFormattedText("خط الطول", PdfStyles.QuestionTitle);
+
+        PdfRtlLayout.ApplyVisualOrder(document);
+
+        Assert.That(GetLines(paragraph), Is.EqualTo(new[] { "2 الطول\tمتر 12.5", " \tخط العرض\tخط الطول" }));
+        Assert.That(paragraph.Format.TabStops.Count, Is.EqualTo(1));
+    }
+
+    [Test]
     public void when_using_upright_font_should_reset_italic_only_for_right_to_left_text()
     {
         var document = CreateDocument(out var section);
