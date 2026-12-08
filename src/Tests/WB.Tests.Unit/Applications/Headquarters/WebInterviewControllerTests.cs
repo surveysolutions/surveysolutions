@@ -27,6 +27,7 @@ using WB.Core.Infrastructure.Domain;
 using WB.Core.Infrastructure.PlainStorage;
 using WB.Core.Infrastructure.Services;
 using WB.Core.SharedKernels.DataCollection.Aggregates;
+using Identity = WB.Core.SharedKernels.DataCollection.Identity;
 using WB.Core.SharedKernels.DataCollection.Implementation.Aggregates.InterviewEntities;
 using WB.Core.SharedKernels.DataCollection.Implementation.Entities;
 using WB.Core.SharedKernels.DataCollection.Repositories;
@@ -46,6 +47,45 @@ namespace WB.Tests.Unit.Applications.Headquarters
     [TestOf(typeof(WebInterviewController))]
     public class WebInterviewControllerTests
     {
+        [TestCase(true, true)]
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        [TestCase(false, false)]
+        public void when_cover_is_empty_should_redirect_to_first_displayed_section_or_completion(bool hasEnabledSection, bool useCoverRoute)
+        {
+            const string interviewId = "11111111111111111111111111111111";
+            var cover = Guid.NewGuid();
+            var first = Guid.NewGuid();
+            var second = Guid.NewGuid();
+            var questionnaire = new Mock<IQuestionnaire>();
+            questionnaire.Setup(q => q.IsCoverPageSupported).Returns(true);
+            questionnaire.Setup(q => q.GetFirstSectionId()).Returns(first);
+            questionnaire.Setup(q => q.IsCoverPage(cover)).Returns(true);
+            questionnaire.Setup(q => q.GetAllSections()).Returns(new[] { cover, first, second });
+            questionnaire.Setup(q => q.GetPrefilledEntities()).Returns(new List<Guid>().AsReadOnly());
+            var interview = new Mock<IStatefulInterview>();
+            interview.Setup(i => i.IsEnabled(It.IsAny<Identity>())).Returns(hasEnabledSection);
+            interview.Setup(i => i.IsEnabled(It.Is<Identity>(identity => identity.Id == cover))).Returns(true);
+            interview.Setup(i => i.OrderForDisplay(null, It.IsAny<IEnumerable<Identity>>()))
+                .Returns((Identity parent, IEnumerable<Identity> items) => items.Reverse().ToArray());
+            var repository = Mock.Of<IStatefulInterviewRepository>(r => r.Get(interviewId) == interview.Object);
+            var controller = CreateControllerForCaptchaTest(CaptchaProviderType.None, "", repository, questionnaire.Object);
+            UrlActionContext target = null;
+            var url = new Mock<IUrlHelper>();
+            url.Setup(u => u.Action(It.IsAny<UrlActionContext>()))
+                .Callback<UrlActionContext>(context => target = context).Returns("url");
+            controller.Url = url.Object;
+
+            var result = useCoverRoute
+                ? controller.Cover(interviewId)
+                : controller.Section(interviewId, cover.ToString("N"));
+
+            Assert.That(result, Is.InstanceOf<RedirectResult>());
+            Assert.That(target.Action, Is.EqualTo(hasEnabledSection ? "Section" : "Complete"));
+            if (hasEnabledSection)
+                Assert.That(target.Values.ToString(), Does.Contain(second.ToString("N")));
+        }
+
         [TestCase(1, "11111111111111111111111111111111")]
         [TestCase(100, "11111111111111111111111111111111")]
         public void when_start_interview_should_save_info_in_session(int quantity, string interviewId)
@@ -280,7 +320,8 @@ namespace WB.Tests.Unit.Applications.Headquarters
         private WebInterviewController CreateControllerForCaptchaTest(
             CaptchaProviderType captchaType,
             string siteKey,
-            IStatefulInterviewRepository statefulInterviewRepository = null)
+            IStatefulInterviewRepository statefulInterviewRepository = null,
+            IQuestionnaire questionnaireOverride = null)
         {
             var assignment = Mock.Of<Assignment>(a =>
                 a.Id == 999
@@ -298,13 +339,14 @@ namespace WB.Tests.Unit.Applications.Headquarters
             memoryCache.Setup(m => m.TryGetValue(It.IsAny<object>(), out o)).Returns(true);
 
             // UseCaptcha = true causes the Start action to show the form (not redirect)
-            var webInterviewConfig = new WebInterviewConfig { Started = true, UseCaptcha = true };
+            var webInterviewConfig = new WebInterviewConfig { Started = true, UseCaptcha = captchaType != CaptchaProviderType.None };
             var configProvider = Mock.Of<IWebInterviewConfigProvider>(c =>
                 c.Get(It.IsAny<QuestionnaireIdentity>()) == webInterviewConfig);
 
-            var questionnaire = Mock.Of<IQuestionnaire>(q => q.Title == "Test Questionnaire");
+            var questionnaire = questionnaireOverride ?? Mock.Of<IQuestionnaire>(q => q.Title == "Test Questionnaire");
             var questionnaireStorage = Mock.Of<IQuestionnaireStorage>(s =>
-                s.GetQuestionnaire(It.IsAny<QuestionnaireIdentity>(), It.IsAny<string>()) == questionnaire);
+                s.GetQuestionnaire(It.IsAny<QuestionnaireIdentity>(), It.IsAny<string>()) == questionnaire
+                && s.GetQuestionnaireOrThrow(It.IsAny<QuestionnaireIdentity>(), It.IsAny<string>()) == questionnaire);
 
             var recaptchaSettings = Options.Create(new RecaptchaSettings { SiteKey = siteKey });
             var captchaConfig = Options.Create(new CaptchaConfig { CaptchaType = captchaType });

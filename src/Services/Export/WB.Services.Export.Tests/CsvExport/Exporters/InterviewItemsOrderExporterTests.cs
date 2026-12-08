@@ -385,6 +385,30 @@ namespace WB.Services.Export.Tests.CsvExport.Exporters
         }
 
         [Test]
+        public void should_use_container_enablement_even_when_all_descendants_are_disabled()
+        {
+            var child = Create.Group(Id.gD, "child", Create.TextQuestion(Q1, variable: "q1"));
+            child.HideIfDisabled = true;
+            var section = Create.Group(SectionId, "s", child);
+            section.RandomizeOrder = true;
+            section.HideIfDisabled = true;
+            var questionnaire = Create.QuestionnaireDocument(variableName: "q", children: section);
+            var entities = new List<InterviewEntity>
+            {
+                Create.InterviewEntity(Id.gF, EntityType.Section, Create.Identity(SectionId)),
+                Create.InterviewEntity(Id.gF, EntityType.Section, Create.Identity(Id.gD), isEnabled: false),
+                Create.InterviewEntity(Id.gF, EntityType.Question, Create.Identity(Q1), isEnabled: false)
+            };
+            var exporter = new InterviewItemsOrderExporter(Mock.Of<ICsvWriter>());
+            var structure = Create.QuestionnaireExportStructure(questionnaire);
+
+            exporter.Export(structure, questionnaire, entities, Id.gF, "key")["rnd__order"]
+                .Select(row => row[4]).Should().Equal(SectionId.FormatGuid());
+            entities[0].IsEnabled = false;
+            exporter.Export(structure, questionnaire, entities, Id.gF, "key")["rnd__order"].Should().BeEmpty();
+        }
+
+        [Test]
         public void should_deserialize_visibility_settings_from_questionnaire_json()
         {
             var settings = new JsonSerializerSettings
