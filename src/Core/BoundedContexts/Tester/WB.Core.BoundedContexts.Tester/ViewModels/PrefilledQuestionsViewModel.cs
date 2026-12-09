@@ -47,7 +47,16 @@ namespace WB.Core.BoundedContexts.Tester.ViewModels
             this.questionnaireDownloader = questionnaireDownloader;
         }
 
-        public override IMvxCommand ReloadCommand => new MvxAsyncCommand(async () => await this.ViewModelNavigationService.NavigateToPrefilledQuestionsAsync(this.InterviewId));
+        public override IMvxCommand ReloadCommand => new MvxAsyncCommand(async () =>
+        {
+            if (await this.ViewModelNavigationService.NavigateToAsync<TesterInterviewViewModel, InterviewViewModelArgs>(
+                new InterviewViewModelArgs
+                {
+                    InterviewId = this.InterviewId,
+                    NavigationIdentity = NavigationIdentity.CreateForCoverScreen()
+                }, finishActivityOnSuccess: true))
+                this.Dispose();
+        });
 
         public override void Prepare(InterviewViewModelArgs parameter)
         {

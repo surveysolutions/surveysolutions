@@ -83,9 +83,16 @@ namespace WB.Core.BoundedContexts.Tester.ViewModels
             this.retainedQuestionnaire = null;
         }
         
-        public override IMvxCommand ReloadCommand => new MvxAsyncCommand(async () => 
-            await this.ViewModelNavigationService.NavigateToInterviewAsync(this.InterviewId, 
-                this.NavigationState.CurrentNavigationIdentity));
+        public override IMvxCommand ReloadCommand => new MvxAsyncCommand(async () =>
+        {
+            if (await this.ViewModelNavigationService.NavigateToAsync<TesterInterviewViewModel, InterviewViewModelArgs>(
+                new InterviewViewModelArgs
+                {
+                    InterviewId = this.InterviewId,
+                    NavigationIdentity = this.NavigationState.CurrentNavigationIdentity
+                }, finishActivityOnSuccess: true))
+                this.Dispose();
+        });
 
         public IMvxAsyncCommand ReloadQuestionnaireCommand => new MvxAsyncCommand(this.ReloadQuestionnaire, () => !this.IsInProgress);
 

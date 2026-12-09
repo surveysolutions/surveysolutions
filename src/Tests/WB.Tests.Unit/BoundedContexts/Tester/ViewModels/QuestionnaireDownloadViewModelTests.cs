@@ -222,6 +222,7 @@ namespace WB.Tests.Unit.BoundedContexts.Tester.ViewModels
         [TestCase("login")]
         [TestCase("signOut")]
         [TestCase("missingInterview")]
+        [TestCase("reload")]
         public async Task when_interview_navigation_is_blocked_then_succeeds_should_release_only_after_success(string route)
         {
             var identity = new QuestionnaireIdentity(Guid.NewGuid(), 1);
@@ -237,6 +238,8 @@ namespace WB.Tests.Unit.BoundedContexts.Tester.ViewModels
             navigation.SetupSequence(x => x.NavigateToAsync<AnonymousQuestionnairesViewModel>(false)).ReturnsAsync(false).ReturnsAsync(true);
             navigation.SetupSequence(x => x.NavigateToLoginAsync()).ReturnsAsync(false).ReturnsAsync(true);
             navigation.SetupSequence(x => x.SignOutAndNavigateToLoginAsync()).ReturnsAsync(false).ReturnsAsync(true);
+            navigation.SetupSequence(x => x.NavigateToAsync<TesterInterviewViewModel, InterviewViewModelArgs>(
+                It.IsAny<InterviewViewModelArgs>(), true)).ReturnsAsync(false).ReturnsAsync(true);
             var principal = new Mock<ITesterPrincipal>();
             principal.SetupGet(x => x.CurrentUserIdentity).Returns(Mock.Of<IUserIdentity>());
             var downloader = new QuestionnaireDownloadViewModel(principal.Object, Mock.Of<IDesignerApiService>(),
@@ -264,6 +267,7 @@ namespace WB.Tests.Unit.BoundedContexts.Tester.ViewModels
                     case "login": await ((MvvmCross.Commands.IMvxAsyncCommand)screen.NavigateToLoginCommand).ExecuteAsync(); break;
                     case "signOut": await ((MvvmCross.Commands.IMvxAsyncCommand)screen.SignOutCommand).ExecuteAsync(); break;
                     case "missingInterview": await screen.ReloadQuestionnaireCommand.ExecuteAsync(); break;
+                    case "reload": await ((MvvmCross.Commands.IMvxAsyncCommand)screen.ReloadCommand).ExecuteAsync(); break;
                 }
             }
 
@@ -271,11 +275,16 @@ namespace WB.Tests.Unit.BoundedContexts.Tester.ViewModels
             import.Verify(x => x.ReleaseQuestionnaire(identity), Times.Never);
             await Navigate();
             import.Verify(x => x.ReleaseQuestionnaire(identity), Times.Once);
+            if (route == "reload")
+                navigation.Verify(x => x.NavigateToAsync<TesterInterviewViewModel, InterviewViewModelArgs>(
+                    It.Is<InterviewViewModelArgs>(args => args.InterviewId == interviewId &&
+                        args.NavigationIdentity.Equals(screen.NavigationState.CurrentNavigationIdentity)), true), Times.Exactly(2));
         }
 
         [TestCase("dashboard")]
         [TestCase("signOut")]
         [TestCase("missingInterview")]
+        [TestCase("reload")]
         public async Task when_prefilled_navigation_is_blocked_then_succeeds_should_release_only_after_success(string route)
         {
             var identity = new QuestionnaireIdentity(Guid.NewGuid(), 1);
@@ -288,6 +297,8 @@ namespace WB.Tests.Unit.BoundedContexts.Tester.ViewModels
             var navigation = new Mock<IViewModelNavigationService>();
             navigation.SetupSequence(x => x.NavigateToDashboardAsync(It.IsAny<string>())).ReturnsAsync(false).ReturnsAsync(true);
             navigation.SetupSequence(x => x.SignOutAndNavigateToLoginAsync()).ReturnsAsync(false).ReturnsAsync(true);
+            navigation.SetupSequence(x => x.NavigateToAsync<TesterInterviewViewModel, InterviewViewModelArgs>(
+                It.IsAny<InterviewViewModelArgs>(), true)).ReturnsAsync(false).ReturnsAsync(true);
             var downloader = new QuestionnaireDownloadViewModel(Mock.Of<ITesterPrincipal>(), Mock.Of<IDesignerApiService>(),
                 Mock.Of<ICommandService>(), import.Object, navigation.Object, Mock.Of<IFriendlyErrorMessageService>(),
                 Mock.Of<IUserInteractionService>(), Mock.Of<ILogger>(), Mock.Of<IExecutedCommandsStorage>(),
@@ -307,6 +318,7 @@ namespace WB.Tests.Unit.BoundedContexts.Tester.ViewModels
                     case "dashboard": await ((MvvmCross.Commands.IMvxAsyncCommand)screen.NavigateToDashboardCommand).ExecuteAsync(); break;
                     case "signOut": await ((MvvmCross.Commands.IMvxAsyncCommand)screen.SignOutCommand).ExecuteAsync(); break;
                     case "missingInterview": await screen.ReloadQuestionnaireCommand.ExecuteAsync(); break;
+                    case "reload": await ((MvvmCross.Commands.IMvxAsyncCommand)screen.ReloadCommand).ExecuteAsync(); break;
                 }
             }
 
@@ -314,6 +326,10 @@ namespace WB.Tests.Unit.BoundedContexts.Tester.ViewModels
             import.Verify(x => x.ReleaseQuestionnaire(identity), Times.Never);
             await Navigate();
             import.Verify(x => x.ReleaseQuestionnaire(identity), Times.Once);
+            if (route == "reload")
+                navigation.Verify(x => x.NavigateToAsync<TesterInterviewViewModel, InterviewViewModelArgs>(
+                    It.Is<InterviewViewModelArgs>(args => args.InterviewId == interviewId &&
+                        args.NavigationIdentity.TargetScreen == ScreenType.Cover), true), Times.Exactly(2));
         }
 
         [TestCase(false)]
