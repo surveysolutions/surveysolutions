@@ -29,6 +29,7 @@
     <PackageReference Include="HtmlSanitizer" Version="11.0.16" />
     <PackageReference Include="Humanizer.Core" Version="2.14.1" />
     <PackageReference Include="Iesi.Collections" Version="4.1.1" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="6.0.2" />
     <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.11" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.11" />
