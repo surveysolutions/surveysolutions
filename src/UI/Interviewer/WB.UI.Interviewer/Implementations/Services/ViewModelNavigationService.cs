@@ -97,7 +97,7 @@ namespace WB.UI.Interviewer.Implementations.Services
                 }, true);
         }
 
-        public override Task NavigateToLoginAsync()
+        public override Task<bool> NavigateToLoginAsync()
         {
             this.log.Trace("Navigating to login");
             return this.NavigateToAsync<LoginViewModel>();

@@ -29,7 +29,7 @@ namespace WB.Tests.Unit.BoundedContexts.Tester.ViewModels.PrefilledQuestionsView
             await viewModel.Initialize();
             
             // Assert
-            interviewRepositoryMock.Verify(ns => ns.Get(notExistedInterviewId), Times.Once());
+            interviewRepositoryMock.Verify(ns => ns.Get(notExistedInterviewId), Times.Exactly(2));
             loggerMock.Verify(ns => ns.Error(Moq.It.IsAny<string>(), null), Times.Once());
             navigationServiceMock.Verify(ns => ns.NavigateToDashboardAsync(null), Times.Once());
         }

@@ -94,8 +94,8 @@ namespace WB.Core.SharedKernels.Enumerator.ViewModels.InterviewDetails
 
             if (interview == null)
             {
-                await this.ViewModelNavigationService.NavigateToDashboardAsync(this.InterviewId).ConfigureAwait(false);
-                this.Dispose();
+                if (await this.ViewModelNavigationService.NavigateToDashboardAsync(this.InterviewId).ConfigureAwait(false))
+                    this.Dispose();
                 return;
             }
 
@@ -424,26 +424,26 @@ namespace WB.Core.SharedKernels.Enumerator.ViewModels.InterviewDetails
 
         public IMvxAsyncCommand NavigateFromInterviewAsync => new MvxAsyncCommand(async () =>
         {
-            await this.ViewModelNavigationService.NavigateFromInterviewAsync(this.InterviewId);
-            this.Dispose();
+            if (await this.ViewModelNavigationService.NavigateFromInterviewAsync(this.InterviewId))
+                this.Dispose();
         });
 
         public IMvxAsyncCommand NavigateToDashboardInterviewAsync => new MvxAsyncCommand(async () =>
         {
-            await this.ViewModelNavigationService.NavigateToDashboardAsync(this.InterviewId);
-            this.Dispose();
+            if (await this.ViewModelNavigationService.NavigateToDashboardAsync(this.InterviewId))
+                this.Dispose();
         });
 
         public IMvxCommand NavigateToLoginCommand => new MvxAsyncCommand(async () =>
         {
-            await this.ViewModelNavigationService.NavigateToLoginAsync();
-            this.Dispose();
+            if (await this.ViewModelNavigationService.NavigateToLoginAsync())
+                this.Dispose();
         });
         
         public IMvxCommand SignOutCommand => new MvxAsyncCommand(async () =>
         {
-            await this.ViewModelNavigationService.SignOutAndNavigateToLoginAsync();
-            this.Dispose();
+            if (await this.ViewModelNavigationService.SignOutAndNavigateToLoginAsync())
+                this.Dispose();
         });
         
         public IMvxCommand NavigateToSettingsCommand => new MvxCommand(this.ViewModelNavigationService.NavigateToSettings);
