@@ -3,6 +3,7 @@ using Ncqrs.Eventing.Storage;
 using WB.Core.BoundedContexts.Designer.CodeGenerationV2;
 using WB.Core.BoundedContexts.Designer.Commands.Questionnaire;
 using WB.Core.BoundedContexts.Designer.Commands.Questionnaire.Attachments;
+using WB.Core.BoundedContexts.Designer.DataAccess;
 using WB.Core.BoundedContexts.Designer.Commands.Questionnaire.Base;
 using WB.Core.BoundedContexts.Designer.Commands.Questionnaire.Categories;
 using WB.Core.BoundedContexts.Designer.Commands.Questionnaire.CriticalRules;
@@ -101,12 +102,16 @@ namespace WB.Core.BoundedContexts.Designer
             registry.Bind<IQuestionnaireCodeGenerationPackageFactory, QuestionnaireCodeGenerationPackageFactory>();
             registry.Bind(typeof(ITopologicalSorter<>), typeof(TopologicalSorter<>));
             
+            registry.BindAsSingleton<IKeyValueCacheEvictionTokens, KeyValueCacheEvictionTokens>();
+            registry.BindAsScoped<ITransactionalMemoryCacheInvalidation, TransactionalMemoryCacheInvalidation>();
+            registry.BindAsScoped<ITransactionRollbackState, TransactionRollbackState>();
             registry.Bind(typeof(IPlainKeyValueStorage<>), typeof(DesignerKeyValueStorage<>));
             registry.Bind(typeof(IEntitySerializer<>), typeof(EntitySerializer<>));
             registry.Bind(typeof(IPlainAggregateRootRepository), typeof(QuestionnaireRepository));
             registry.Bind<Questionnaire, Questionnaire>();
             registry.Bind<ListViewPostProcessor, ListViewPostProcessor>();
             registry.Bind<HistoryPostProcessor, HistoryPostProcessor>();
+            registry.Bind<AnonymousSharingPostProcessor, AnonymousSharingPostProcessor>();
             registry.Bind<SearchPostProcessors, SearchPostProcessors>();
             registry.Bind<ResourcesPreProcessor, ResourcesPreProcessor>();
             registry.Bind<ResourcesPostProcessor, ResourcesPostProcessor>();
@@ -208,7 +213,20 @@ namespace WB.Core.BoundedContexts.Designer
 
                 .Handles<PassOwnershipFromQuestionnaire>(
                     (command, aggregate) => aggregate.TransferOwnership(command.ResponsibleId, command.NewOwnerId, command.OwnerEmail, command.NewOwnerEmail),
-                    config => config.PostProcessBy<ListViewPostProcessor>().PostProcessBy<HistoryPostProcessor>());
+                    config => config.PostProcessBy<ListViewPostProcessor>().PostProcessBy<HistoryPostProcessor>())
+
+                // Anonymous sharing
+                .Handles<EnableAnonymousSharing>(
+                    (command, aggregate) => aggregate.EnableAnonymousSharing(command),
+                    config => config.PostProcessBy<HistoryPostProcessor>().PostProcessBy<AnonymousSharingPostProcessor>())
+
+                .Handles<DisableAnonymousSharing>(
+                    (command, aggregate) => aggregate.DisableAnonymousSharing(command),
+                    config => config.PostProcessBy<HistoryPostProcessor>().PostProcessBy<AnonymousSharingPostProcessor>())
+
+                .Handles<RegenerateAnonymousSharingLink>(
+                    (command, aggregate) => aggregate.RegenerateAnonymousSharingLink(command),
+                    config => config.PostProcessBy<HistoryPostProcessor>().PostProcessBy<AnonymousSharingPostProcessor>());
 
             return Task.CompletedTask;
         }        

@@ -205,7 +205,7 @@
     <value>Розпочато інтерв'ю</value>
   </data>
   <data name="SurveySolutions" xml:space="preserve">
-    <value>Рішення для опитувань</value>
+    <value>Survey Solutions</value>
   </data>
   <data name="TableOfContent" xml:space="preserve">
     <value>Зміст</value>
@@ -239,5 +239,14 @@
   </data>
   <data name="YesNo" xml:space="preserve">
     <value>Так / Ні</value>
+  </data>
+  <data name="AreaQestion_Coordinates" xml:space="preserve">
+    <value>Координати</value>
+  </data>
+  <data name="AreaQestion_Latitude" xml:space="preserve">
+    <value>Широта</value>
+  </data>
+  <data name="AreaQestion_Longitude" xml:space="preserve">
+    <value>Довгота</value>
   </data>
 </root>

@@ -175,7 +175,7 @@
     <value>en {0}</value>
   </data>
   <data name="SurveySolutions" xml:space="preserve">
-    <value>Soluciones para encuestas</value>
+    <value>Survey Solutions</value>
   </data>
   <data name="InterviewTranscript" xml:space="preserve">
     <value>Transcripción de la entrevista</value>
@@ -239,5 +239,14 @@
   </data>
   <data name="AreaQestion_AreaMeter" xml:space="preserve">
     <value>metros</value>
+  </data>
+  <data name="AreaQestion_Coordinates" xml:space="preserve">
+    <value>Coordenadas</value>
+  </data>
+  <data name="AreaQestion_Latitude" xml:space="preserve">
+    <value>Latitud</value>
+  </data>
+  <data name="AreaQestion_Longitude" xml:space="preserve">
+    <value>Longitud</value>
   </data>
 </root>

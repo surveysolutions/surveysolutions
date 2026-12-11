@@ -15,25 +15,20 @@ using NUnit.Framework;
 using WB.Core.BoundedContexts.Headquarters;
 using WB.Core.BoundedContexts.Headquarters.AssignmentImport;
 using WB.Core.BoundedContexts.Headquarters.Assignments;
-using WB.Core.BoundedContexts.Headquarters.CalendarEvents;
 using WB.Core.BoundedContexts.Headquarters.Commands;
 using WB.Core.BoundedContexts.Headquarters.DataExport;
 using WB.Core.BoundedContexts.Headquarters.Implementation.Repositories;
 using WB.Core.BoundedContexts.Headquarters.Implementation.Services;
 using WB.Core.BoundedContexts.Headquarters.Implementation.Services.DeleteQuestionnaireTemplate;
 using WB.Core.BoundedContexts.Headquarters.Invitations;
-using WB.Core.BoundedContexts.Headquarters.Mappings;
 using WB.Core.BoundedContexts.Headquarters.Repositories;
 using WB.Core.BoundedContexts.Headquarters.Services;
 using WB.Core.BoundedContexts.Headquarters.Services.DeleteQuestionnaireTemplate;
 using WB.Core.BoundedContexts.Headquarters.Users;
-using WB.Core.BoundedContexts.Headquarters.Users.Providers;
 using WB.Core.BoundedContexts.Headquarters.Views;
 using WB.Core.BoundedContexts.Headquarters.Views.Interview;
 using WB.Core.BoundedContexts.Headquarters.Views.Questionnaire;
 using WB.Core.BoundedContexts.Headquarters.Views.User;
-using WB.Core.BoundedContexts.Headquarters.Workspaces;
-using WB.Core.BoundedContexts.Headquarters.Workspaces.Mappings;
 using WB.Core.Infrastructure.Aggregates;
 using WB.Core.Infrastructure.CommandBus;
 using WB.Core.Infrastructure.HttpServices.Services;
@@ -43,7 +38,6 @@ using WB.Core.SharedKernels.DataCollection;
 using WB.Core.SharedKernels.DataCollection.Events.Interview;
 using WB.Core.SharedKernels.DataCollection.Implementation.Aggregates.InterviewEntities.Answers;
 using WB.Core.SharedKernels.DataCollection.Implementation.Entities;
-using WB.Core.SharedKernels.DataCollection.Implementation.Repositories;
 using WB.Core.SharedKernels.DataCollection.Repositories;
 using WB.Core.SharedKernels.DataCollection.Services;
 using WB.Core.SharedKernels.DataCollection.ValueObjects.Interview;
@@ -163,6 +157,55 @@ namespace WB.Tests.Integration.DeleteQuestionnaireServiceTests
 
             await interviewsToDeleteFactory.RemoveAllInterviewsDataAsync(questionnaireIdentity);
 
+            imageFileStorage.Verify(x => x.RemoveAllBinaryDataForInterviewsAsync(It.Is<List<Guid>>(ids =>
+                ids.Count == 1 && ids[0] == brokenOnlyInterviewId)), Times.Once);
+            audioAuditFileStorage.Verify(x => x.RemoveAllBinaryDataForInterviewsAsync(It.Is<List<Guid>>(ids =>
+                ids.Count == 1 && ids[0] == brokenOnlyInterviewId)), Times.Once);
+            brokenImageFileStorage.Verify(x => x.RemoveAllBinaryDataForInterviewsAsync(It.Is<List<Guid>>(ids =>
+                ids.Count == 1 && ids[0] == brokenOnlyInterviewId)), Times.Once);
+            brokenAudioFileStorage.Verify(x => x.RemoveAllBinaryDataForInterviewsAsync(It.Is<List<Guid>>(ids =>
+                ids.Count == 1 && ids[0] == brokenOnlyInterviewId)), Times.Once);
+            brokenAudioAuditFileStorage.Verify(x => x.RemoveAllBinaryDataForInterviewsAsync(It.Is<List<Guid>>(ids =>
+                ids.Count == 1 && ids[0] == brokenOnlyInterviewId)), Times.Once);
+        }
+
+        [Test]
+        public async Task when_remove_questionnaire_binary_data_and_storage_fails_then_should_propagate_exception_after_starting_all_deletions()
+        {
+            var questionnaireIdentity = new QuestionnaireIdentity(Guid.NewGuid(), 5);
+            var brokenOnlyInterviewId = Guid.NewGuid();
+            CreateBrokenInterviewPackage(questionnaireIdentity, brokenOnlyInterviewId);
+
+            using var unitOfWork = IntegrationCreate.UnitOfWork(factory);
+            var imageFileStorage = new Mock<IImageFileStorage>();
+            var audioAuditFileStorage = new Mock<IAudioAuditFileStorage>();
+            var brokenImageFileStorage = new Mock<IBrokenImageFileStorage>();
+            var brokenAudioFileStorage = new Mock<IBrokenAudioFileStorage>();
+            var brokenAudioAuditFileStorage = new Mock<IBrokenAudioAuditFileStorage>();
+
+            var expectedException = new InvalidOperationException("storage failed");
+
+            imageFileStorage.Setup(x => x.RemoveAllBinaryDataForInterviewsAsync(It.IsAny<List<Guid>>())).Returns(Task.CompletedTask);
+            audioAuditFileStorage.Setup(x => x.RemoveAllBinaryDataForInterviewsAsync(It.IsAny<List<Guid>>())).Returns(Task.FromException(expectedException));
+            brokenImageFileStorage.Setup(x => x.RemoveAllBinaryDataForInterviewsAsync(It.IsAny<List<Guid>>())).Returns(Task.CompletedTask);
+            brokenAudioFileStorage.Setup(x => x.RemoveAllBinaryDataForInterviewsAsync(It.IsAny<List<Guid>>())).Returns(Task.CompletedTask);
+            brokenAudioAuditFileStorage.Setup(x => x.RemoveAllBinaryDataForInterviewsAsync(It.IsAny<List<Guid>>())).Returns(Task.CompletedTask);
+
+            var interviewsReader = new PostgreReadSideStorage<InterviewSummary>(unitOfWork, memoryCache);
+            var interviewsToDeleteFactory = new InterviewsToDeleteFactory(
+                unitOfWork,
+                imageFileStorage.Object,
+                audioAuditFileStorage.Object,
+                brokenImageFileStorage.Object,
+                brokenAudioFileStorage.Object,
+                brokenAudioAuditFileStorage.Object,
+                interviewsReader,
+                Mock.Of<ILogger<InterviewsToDeleteFactory>>());
+
+            var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                interviewsToDeleteFactory.RemoveAllInterviewsDataAsync(questionnaireIdentity));
+
+            Assert.That(exception, Is.SameAs(expectedException));
             imageFileStorage.Verify(x => x.RemoveAllBinaryDataForInterviewsAsync(It.Is<List<Guid>>(ids =>
                 ids.Count == 1 && ids[0] == brokenOnlyInterviewId)), Times.Once);
             audioAuditFileStorage.Verify(x => x.RemoveAllBinaryDataForInterviewsAsync(It.Is<List<Guid>>(ids =>
@@ -335,14 +378,17 @@ namespace WB.Tests.Integration.DeleteQuestionnaireServiceTests
         private IDeleteQuestionnaireService CreateDeleteQuestionnaireService(IUnitOfWork unitOfWork, 
             QuestionnaireDocument questionnaire, QuestionnaireIdentity questionnaireIdentity)
         {
+            var audioAuditFileStorage = new AudioAuditFileStorage(
+                new PostgresPlainStorageRepository<AudioAuditFile>(unitOfWork), unitOfWork);
+            var interviewsReader = new PostgreReadSideStorage<InterviewSummary>(unitOfWork, memoryCache);
+
             var interviewsToDeleteFactory = new InterviewsToDeleteFactory(unitOfWork,
                 Mock.Of<IImageFileStorage>(),
-                Mock.Of<IAudioAuditFileStorage>(),
+                audioAuditFileStorage,
                 Mock.Of<IBrokenImageFileStorage>(),
                 Mock.Of<IBrokenAudioFileStorage>(),
                 Mock.Of<IBrokenAudioAuditFileStorage>(),
-                Mock.Of<IQueryableReadSideRepositoryReader<InterviewSummary>>(r =>
-                    r.Query(It.IsAny<Func<IQueryable<InterviewSummary>, List<Guid>>>()) == new List<Guid>()),
+                interviewsReader,
                 Mock.Of<ILogger<InterviewsToDeleteFactory>>());
 
             IPlainStorageAccessor<TranslationInstance> translations =

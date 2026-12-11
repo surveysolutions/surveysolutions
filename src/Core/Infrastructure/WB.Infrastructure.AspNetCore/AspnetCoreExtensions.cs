@@ -10,6 +10,7 @@ using Serilog;
 using Serilog.Events;
 using Serilog.Exceptions;
 using Serilog.Formatting.Compact;
+using Serilog.Settings.Configuration;
 using Microsoft.AspNetCore.Server.HttpSys;
 
 namespace WB.Infrastructure.AspNetCore
@@ -40,7 +41,6 @@ namespace WB.Infrastructure.AspNetCore
                 .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Error)
                 .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
                 .MinimumLevel.Override("Quartz", LogEventLevel.Warning)
-                .MinimumLevel.Override("Anemonis.AspNetCore", LogEventLevel.Warning)
                 
                 .MinimumLevel.Override("WB.UI.Designer.Code.Attributes.BasicAuthenticationHandler", LogEventLevel.Warning)
 #if !DEBUG
@@ -54,7 +54,10 @@ namespace WB.Infrastructure.AspNetCore
                 .WriteTo
                     .File(new RenderedCompactJsonFormatter(), Path.GetFullPath(verboseLog), LogEventLevel.Verbose,
                         retainedFileCountLimit: 3, rollingInterval: RollingInterval.Day)
-                .ReadFrom.Configuration(host.Configuration, "Logging")
+                .ReadFrom.Configuration(host.Configuration, new ConfigurationReaderOptions
+                {
+                    SectionName = "Logging"
+                })
                 ;    
         }
 

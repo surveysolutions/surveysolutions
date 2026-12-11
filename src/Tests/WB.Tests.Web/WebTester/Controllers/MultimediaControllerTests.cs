@@ -85,8 +85,7 @@ public class MultimediaControllerTests
             statefulInterviewRepository.Object,
             webInterviewNotificationService.Object,
             mediaStorage.Object,
-            Mock.Of<IAudioProcessingService>(),
-            Mock.Of<IImageProcessingService>());
+            Mock.Of<IAudioProcessingService>());
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "audio.aac")
@@ -159,8 +158,7 @@ public class MultimediaControllerTests
             statefulInterviewRepository.Object,
             webInterviewNotificationService.Object,
             mediaStorage.Object,
-            Mock.Of<IAudioProcessingService>(),
-            Mock.Of<IImageProcessingService>());
+            Mock.Of<IAudioProcessingService>());
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "newphoto.png")
@@ -228,8 +226,7 @@ public class MultimediaControllerTests
             statefulInterviewRepository.Object,
             webInterviewNotificationService.Object,
             mediaStorage.Object,
-            Mock.Of<IAudioProcessingService>(),
-            Mock.Of<IImageProcessingService>());
+            Mock.Of<IAudioProcessingService>());
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "newphoto.png")

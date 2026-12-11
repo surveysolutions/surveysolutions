@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections.ObjectModel;
 using System.Threading;
 using System.Threading.Tasks;
 using Main.Core.Entities.SubEntities;
@@ -27,10 +26,10 @@ public class UserToDeviceServiceTests
             r.FindByIdAsync(Id.g1, It.IsAny<CancellationToken>()) == Task.FromResult(user));
         var service = CreateService(userRepository);
 
-        var exception = Assert.CatchAsync(async () => await service.LinkDeviceToUserAsync(Id.g1, "deviceId"));
+        var exception = await Assert.CatchAsync(() => service.LinkDeviceToUserAsync(Id.g1, "deviceId"));
 
         Assert.That(exception, Is.Not.Null);
-        Assert.That(exception.GetType(), Is.EqualTo(typeof(InvalidOperationException)));
+        Assert.That(exception!.GetType(), Is.EqualTo(typeof(InvalidOperationException)));
         Assert.That(exception.Message, Is.EqualTo("You must have approval from supervisor or headquarters to relink device"));
     }
 
