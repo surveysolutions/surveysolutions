@@ -193,7 +193,7 @@
                                     </div>
                                     <hr />
                                     <div
-                                        v-if="isQuestionnaireOwner || questionnaire.hasViewerAdminRights || (isQuestionnaireEditor && questionnaire.isAnonymouslyShared)">
+                                        v-if="!questionnaire.isReadOnlyForUser || questionnaire.hasViewerAdminRights">
                                         <h2>
                                             {{ $t('QuestionnaireEditor.AnonymousQuestionnaireSettings') }}
                                         </h2>
@@ -207,7 +207,7 @@
                                                 : $t('QuestionnaireEditor.SettingsStatusDontAllowAnonymousAccess')
                                             }}
                                         </span>
-                                        <button v-if="isQuestionnaireOwner" class="btn btn-link answer"
+                                        <button v-if="!questionnaire.isReadOnlyForUser" class="btn btn-link answer"
                                             @click="updateAnonymousQuestionnaireSettings()">
                                             {{ questionnaire.isAnonymouslyShared
                                                 ? $t('QuestionnaireEditor.SettingsTurnOffAnonymousAccess')
@@ -236,10 +236,10 @@
                                                     @click="copyAnonymousQuestionnaireLink()">
                                                     {{ $t('QuestionnaireEditor.CopyLink') }}
                                                 </button>
-                                                <span v-if="isQuestionnaireOwner">
+                                                <span v-if="!questionnaire.isReadOnlyForUser">
                                                     |
                                                 </span>
-                                                <button v-if="isQuestionnaireOwner" class="btn btn-link answer"
+                                                <button v-if="!questionnaire.isReadOnlyForUser" class="btn btn-link answer"
                                                     @click="regenerateAnonymousQuestionnaireLink()">
                                                     {{ $t('QuestionnaireEditor.RegenerateQuestionnaireSharingLink') }}
                                                 </button>
@@ -362,9 +362,6 @@ export default {
             const userEmail = this.currentUser.email;
             var user = this.questionnaire.sharedPersons.find(item => item.email == userEmail);
             return user && user.isOwner;
-        },
-        isQuestionnaireEditor() {
-            return !this.questionnaire.isReadOnlyForUser && !this.isQuestionnaireOwner && !this.questionnaire.hasViewerAdminRights;
         },
         getAnonymousQuestionnaireLink() {
             return (
