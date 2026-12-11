@@ -37,8 +37,7 @@
                     @click="save"
                     v-bind:disabled="userInfo.isObserving || userInfo.isRestricted || inProgress">{{ $t('Pages.Update')
                     }}</button>
-                <span class="text-success marl"
-                    v-if="updated">{{ $t('Workspaces.WorkspacesUpdated') }}</span>
+                <span class="text-success marl" v-if="updated">{{ $t('Workspaces.WorkspacesUpdated') }}</span>
             </div>
         </div>
 
@@ -46,7 +45,8 @@
 </template>
 
 <script>
-import AssignmentsVue from '../../Interviewer/Assignments.vue'
+import * as toastr from 'toastr'
+
 export default {
     data() {
         return {
@@ -57,26 +57,7 @@ export default {
         }
     },
     mounted() {
-        this.$hq.Workspaces.List(null, true).then((data) => {
-            this.allWorkspaces = data.Workspaces.map(w => {
-                return {
-                    ...w,
-                    Assigned: false,
-                }
-            })
-
-            this.$hq.Workspaces.List(this.userInfo.userId, true).then((data) => {
-                this.userWorkspaces = data.Workspaces
-                this.allWorkspaces.forEach(w => {
-                    if (this.userWorkspaces.findIndex(uw => uw.Name === w.Name) >= 0) {
-                        w.Assigned = true
-                    }
-                    else {
-                        w.Assigned = false
-                    }
-                })
-            })
-        })
+        this.loadWorkspaces()
     },
     computed: {
         currentTab() {
@@ -90,8 +71,23 @@ export default {
         },
     },
     methods: {
+        async loadWorkspaces() {
+            const allData = await this.$hq.Workspaces.List(null, true)
+            const userData = await this.$hq.Workspaces.List(this.userInfo.userId, true)
+            const userWorkspaces = userData.Workspaces
+            const allWorkspaces = allData.Workspaces.map(w => {
+                return {
+                    ...w,
+                    Assigned: userWorkspaces.findIndex(uw => uw.Name === w.Name) >= 0,
+                }
+            })
+
+            this.allWorkspaces = allWorkspaces
+            this.userWorkspaces = userWorkspaces
+        },
         async save() {
             this.inProgress = true
+            this.updated = false
             try {
                 const response = await this.$hq.Workspaces.Assign([this.userInfo.userId],
                     this.allWorkspaces.filter(w => w.Assigned === true)
@@ -100,12 +96,24 @@ export default {
                 if (response.status === 204) {
                     this.updated = true
                 }
-            }
-            finally {
+            } catch (error) {
+                const data = error?.response?.data
+                const errors = data?.Errors
+                const messages = []
+                if (errors) {
+                    Object.values(errors).forEach(fieldErrors => {
+                        if (Array.isArray(fieldErrors)) {
+                            messages.push(...fieldErrors)
+                        }
+                    })
+                }
+                toastr.error(messages.join('\r\n') || data?.Title || error?.message,
+                    messages.length ? data?.Title : undefined)
+                await this.loadWorkspaces()
+            } finally {
                 this.inProgress = false
             }
         },
     },
 }
 </script>
->
