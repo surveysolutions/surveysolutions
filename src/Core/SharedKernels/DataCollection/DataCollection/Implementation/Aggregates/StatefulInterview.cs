@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using Ncqrs.Eventing;
 using WB.Core.GenericSubdomains.Portable;
 using WB.Core.SharedKernels.DataCollection.Aggregates;
@@ -150,6 +151,9 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
         #endregion
 
         private InterviewTree sourceInterview;
+        private readonly HashSet<Identity> questionsChangedSinceLastRejection = new HashSet<Identity>();
+        private readonly Lock reviewStateLock = new Lock();
+        private bool hasRejection;
 
         public DateTimeOffset? StartedDate => this.properties.StartedDate;
         public DateTimeOffset? CompletedDate => this.properties.CompletedDate;
@@ -174,13 +178,77 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
             return variable.GetValueAsString();
         }
 
+        public bool IsQuestionChangedSinceLastRejection(Identity identity)
+        {
+            lock (this.reviewStateLock)
+                return this.questionsChangedSinceLastRejection.Contains(identity);
+        }
+
+        public override void InitializeFromHistory(Guid eventSourceId, IEnumerable<CommittedEvent> history)
+        {
+            ArgumentNullException.ThrowIfNull(history);
+            base.InitializeFromHistory(eventSourceId, TrackReviewHistory(history));
+        }
+
+        private IEnumerable<CommittedEvent> TrackReviewHistory(IEnumerable<CommittedEvent> history)
+        {
+            foreach (var historicalEvent in history)
+            {
+                yield return historicalEvent;
+                this.UpdateReviewState(historicalEvent.Payload);
+            }
+        }
+
         protected override void OnEventApplied(UncommittedEvent appliedEvent)
         {
+            this.UpdateReviewState(appliedEvent.Payload);
             base.OnEventApplied(appliedEvent);
             if (appliedEvent.Payload is QuestionAnswered questionAnswered)
             {
                 this.properties.LastAnswerDate = questionAnswered.OriginDate;
             }
+        }
+
+        private void UpdateReviewState(object payload)
+        {
+            lock (this.reviewStateLock)
+            {
+                switch (payload)
+                {
+                    case InterviewRejected:
+                    case InterviewRejectedByHQ:
+                        this.questionsChangedSinceLastRejection.Clear();
+                        this.hasRejection = true;
+                        break;
+                    case QuestionAnswered questionAnswered:
+                    {
+                        var identity = Identity.Create(questionAnswered.QuestionId, questionAnswered.RosterVector);
+                        this.questionsChangedSinceLastRejection.Remove(identity);
+                        this.MarkQuestionChangedSinceLastRejection(identity);
+                        break;
+                    }
+                    case AnswerRemoved answerRemoved:
+                    {
+                        var identity = Identity.Create(answerRemoved.QuestionId, answerRemoved.RosterVector);
+                        this.questionsChangedSinceLastRejection.Remove(identity);
+                        this.MarkQuestionChangedSinceLastRejection(identity);
+                        break;
+                    }
+                    case AnswersRemoved answersRemoved:
+                        foreach (var identity in answersRemoved.Questions)
+                        {
+                            this.questionsChangedSinceLastRejection.Remove(identity);
+                            this.MarkQuestionChangedSinceLastRejection(identity);
+                        }
+                        break;
+                }
+            }
+        }
+
+        private void MarkQuestionChangedSinceLastRejection(Identity identity)
+        {
+            if (this.hasRejection)
+                this.questionsChangedSinceLastRejection.Add(identity);
         }
 
         public bool HasErrors { get; private set; }
