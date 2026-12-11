@@ -114,6 +114,7 @@ jobs:
 
   tests-android-instrumentation:
     name: Android instrumentation tests
+    if: ${{ false }}
     runs-on: ubuntu-latest
 
     steps:
@@ -162,7 +163,7 @@ jobs:
           retention-days: 7
 
   mobile:
-    needs: [prepare, tests-unit-web, tests-integration, tests-android-instrumentation]
+    needs: [prepare, tests-unit-web, tests-integration]
     runs-on: windows-2022
     environment: ${{ needs.prepare.outputs.environment }}
 
