@@ -32,11 +32,11 @@
                 </div>
             </template>
         </popover>
-        <div class="cell-bordered d-flex"
+        <div class="cell-bordered"
             style="align-items:center;width:180px !important;max-width:180px;"
-            v-for="option in editorParams.question.options"
+            v-for="option in editorParams.value.options || editorParams.question.options"
             :key="$me.id + '_' + option.value"
-            v-bind:class="{ 'unavailable-option locked-option': isProtected(option.value) }">
+            v-bind:class="{ 'd-flex': !editorParams.question.randomizeAnswerOptions, 'unavailable-option locked-option': isProtected(option.value) }">
             <div class="field"
                 style="width:180px;">
                 <input class="wb-checkbox"
@@ -54,8 +54,14 @@
                 <label :for="$me.id + '_' + option.value"
                     style="padding-top:10px;padding-bottom: 10px;">
                     <span class="tick"></span>
+                    <template v-if="editorParams.question.randomizeAnswerOptions">
+                        {{ option.title }}
+                    </template>
                 </label>
             </div>
+            <wb-attachment v-if="editorParams.question.randomizeAnswerOptions && option.attachmentName"
+                :attachmentName="option.attachmentName"
+                :interviewId="$route.params.interviewId" />
         </div>
     </div>
 </template>

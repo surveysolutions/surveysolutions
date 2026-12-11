@@ -42,6 +42,7 @@ namespace WB.Services.Export.Interview
         public static string GetInterviewsQuery(Group group)
         {
             StringBuilder query = new StringBuilder($"select ");// data.{InterviewDatabaseConstants.InterviewId} as data__interview_id ");
+            var includeEnablement = group.DoesSupportEnablementTable || (!group.DoesSupportDataTable && !group.DoesSupportValidityTable);
             if (group.DoesSupportDataTable)
             {
                 query.AppendFormat("data.{0} as data__{0} ", InterviewDatabaseConstants.InterviewId);
@@ -61,7 +62,7 @@ namespace WB.Services.Export.Interview
                 }
             }
 
-            if (group.DoesSupportEnablementTable)
+            if (includeEnablement)
             {
                 if (group.DoesSupportDataTable)
                 {
@@ -115,7 +116,7 @@ namespace WB.Services.Export.Interview
                 query.Append($"\"{group.TableName}\" data {Environment.NewLine}");
             }
 
-            if (group.DoesSupportEnablementTable)
+            if (includeEnablement)
             {
                 wherePrefix = "enablement";
 

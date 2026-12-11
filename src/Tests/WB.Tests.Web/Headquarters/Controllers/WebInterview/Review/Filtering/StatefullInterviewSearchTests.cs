@@ -8,6 +8,7 @@ using WB.Core.BoundedContexts.Headquarters.Views.Interview;
 using WB.Core.SharedKernels.DataCollection;
 using WB.Core.SharedKernels.DataCollection.Aggregates;
 using WB.Core.SharedKernels.DataCollection.Implementation.Aggregates;
+using WB.Core.SharedKernels.QuestionnaireEntities;
 using WB.Enumerator.Native.WebInterview;
 using WB.Tests.Abc;
 
@@ -176,6 +177,51 @@ namespace WB.Tests.Unit.Applications.Headquarters.WebInterview.Review.Filtering
             {
                 Assert.That(map[result.Id], Is.EqualTo(result.SectionId));
             }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ShouldReturnRandomizedQuestionsInDisplayOrder(bool criticalOnly)
+        {
+            var sections = Enumerable.Range(1, 4).Select(sectionIndex =>
+            {
+                var questions = Enumerable.Range(1, 4).Select(questionIndex =>
+                {
+                    var question = Create.Entity.TextQuestion(
+                        Guid.Parse($"00000000-0000-0000-0001-{sectionIndex * 10 + questionIndex:D12}"));
+                    question.RandomizeOrder = true;
+                    question.Properties = new QuestionProperties(false, false) { IsCritical = questionIndex % 2 == 0 };
+                    return (IComposite)question;
+                }).ToArray();
+                var section = Create.Entity.Group(
+                    Guid.Parse($"00000000-0000-0000-0000-{sectionIndex:D12}"), children: questions);
+                section.RandomizeOrder = true;
+                return section;
+            }).ToArray();
+            var document = Create.Entity.QuestionnaireDocument(children: sections);
+            var questionnaire = Create.Entity.PlainQuestionnaire(document);
+            var interview = Create.AggregateRoot.StatefulInterview(
+                Guid.Parse("10000000-0000-0000-0000-000000000001"), questionnaire: document);
+            var sectionOrder = interview.OrderForDisplay(null, sections.Select(section => Create.Identity(section.PublicKey))).ToArray();
+            var expected = sectionOrder.SelectMany(section =>
+                interview.OrderForDisplay(section, interview.GetGroup(section).Children
+                    .Where(node => !criticalOnly || questionnaire.IsQuestionCritical(node.Identity.Id))
+                    .Select(node => node.Identity))).ToArray();
+            var original = sections.SelectMany(section => section.Children
+                .Where(child => !criticalOnly || questionnaire.IsQuestionCritical(child.PublicKey))
+                .Select(child => Create.Identity(child.PublicKey))).ToArray();
+            Assert.That(expected, Is.Not.EqualTo(original));
+
+            var flags = criticalOnly ? new[] { FilterOption.CriticalQuestions } : Array.Empty<FilterOption>();
+            var searcher = new StatefulInterviewSearcher(
+                Mock.Of<IInterviewFactory>(factory => factory.GetFlaggedQuestionIds(interview.Id) == Array.Empty<Identity>()),
+                Mock.Of<IWebInterviewInterviewEntityFactory>());
+            var results = searcher.Search(interview, questionnaire, flags, 0, 100);
+            AssertSearchReturnFollowingIds(results, expected);
+
+            var page = searcher.Search(interview, questionnaire, flags, 2, 3);
+            AssertSearchReturnFollowingIds(page, expected.Skip(2).Take(3).ToArray());
+            Assert.That(page.TotalCount, Is.EqualTo(expected.Length));
         }
 
         private void AssertSearchReturnFollowingIds(SearchResults search, params Identity[] ids)

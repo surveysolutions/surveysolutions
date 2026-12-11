@@ -2,7 +2,7 @@ namespace WB.Core.SharedKernels.SurveySolutions.Api.Designer
 {
     public static class ApiVersion
     {
-        public const int CurrentTesterProtocolVersion = 61; // 26.04 release
-        public const int MaxQuestionnaireVersion = 37;
+        public const int CurrentTesterProtocolVersion = 62;
+        public const int MaxQuestionnaireVersion = 38;
     }
 }

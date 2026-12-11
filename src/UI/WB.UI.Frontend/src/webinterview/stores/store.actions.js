@@ -228,13 +228,9 @@ export default {
         if (isPrefilledSection) {
             const prefilledPageData = await api.get('getPrefilledEntities')
             if (!prefilledPageData.hasAnyQuestions) {
-                const loc = {
-                    name: 'section',
-                    params: {
-                        //interviewId: interviewId,
-                        sectionId: prefilledPageData.firstSectionId,
-                    },
-                }
+                const loc = prefilledPageData.firstSectionId
+                    ? { name: 'section', params: { sectionId: prefilledPageData.firstSectionId } }
+                    : { name: 'complete' }
 
                 dispatch('navigeToRoute', loc)
             } else {
@@ -279,13 +275,9 @@ export default {
             const isEnabled = await api.get('isEnabled', { id: sectionId })
             if (!isEnabled) {
                 const firstSectionId = state.firstSectionId
-                const firstSectionLocation = {
-                    name: 'section',
-                    params: {
-                        interviewId: interviewId,
-                        sectionId: firstSectionId,
-                    },
-                }
+                const firstSectionLocation = firstSectionId
+                    ? { name: 'section', params: { interviewId, sectionId: firstSectionId } }
+                    : { name: 'complete', params: { interviewId } }
 
                 dispatch('navigeToRoute', firstSectionLocation)
             }
