@@ -4,15 +4,17 @@
         <span class="sr-only"
             v-if="question.isChangedSinceReject">{{ $t('WebInterviewUI.AnswerChangedSinceLastRejection') }}</span>
         <popover trigger="hover-focus"
+            :placement="popoverPlacement"
             append-to="body"
             :enable="!question.isDisabled && (question.validity.messages.length > 0 || question.validity.warnings.length > 0)"
             v-if="!question.isDisabled">
             <a class="cell-content has-tooltip"
                 type="primary"
                 data-role="trigger">
-                <span v-if="(questionType == 'Integer' || questionType == 'Double') && question.useFormatting">
-                    {{ formattedAnswer }}
-                </span>
+                <bdi v-if="isNumeric"
+                    dir="ltr">
+                    {{ question.useFormatting ? formattedAnswer : question.answer }}
+                </bdi>
                 <span v-else>{{ question.answer }}</span>
             </a>
 
@@ -50,6 +52,7 @@ export default {
 
     data() {
         return {
+            popoverPlacement: typeof document !== 'undefined' && document.documentElement.dir === 'rtl' ? 'bottom' : 'top',
             questionId: null,
             questionType: null,
             question: null,
@@ -65,6 +68,9 @@ export default {
         },
     },
     computed: {
+        isNumeric() {
+            return this.questionType === 'Integer' || this.questionType === 'Double'
+        },
         $watchedQuestion() {
             return this.$store.state.webinterview.entityDetails[this.questionId]
         },

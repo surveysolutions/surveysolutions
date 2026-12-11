@@ -12,6 +12,7 @@
 import * as bootstrap from 'bootstrap';
 
 import { i18n } from '../../../plugins/localization';
+import { mirrorPlacement } from '../../../plugins/uiLocale';
 const $t = i18n.t
 
 const helpMap = {

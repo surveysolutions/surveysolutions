@@ -32,7 +32,8 @@
                         </div>
                         <p></p>
                         <p>
-                        <pre v-if="isGenerating || generateStatusMessage">{{ generateStatusMessage }}</pre>
+                        <pre v-if="isGenerating || generateStatusMessage" class="content-direction-auto"
+                            v-content-direction="generateStatusMessage">{{ generateStatusMessage }}</pre>
                         </p>
                     </div>
 
@@ -45,7 +46,7 @@
                             v-if="canRetryGenerate">
                             {{ $t('QuestionnaireEditor.RetryExportPDF') }}
                         </button>
-                        <button type="button" class="btn btn-lg pull-right" @click="cancel()">
+                        <button type="button" class="btn btn-lg float-end" @click="cancel()">
                             {{ $t('QuestionnaireEditor.Cancel') }}
                         </button>
                     </div>
