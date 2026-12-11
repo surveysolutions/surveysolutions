@@ -150,18 +150,18 @@ public class PdfRtlLayoutTests
     }
 
     [Test]
-    public void when_applying_visual_order_should_reorder_text_around_tabs_and_preserve_tab_stops()
+    public void when_applying_visual_order_should_reorder_text_within_tab_columns_and_preserve_tab_stops()
     {
         var document = CreateDocument(out var section);
         var paragraph = section.AddParagraph();
         paragraph.Format.AddTabStop(MigraDoc.DocumentObjectModel.Unit.FromPoint(70), TabAlignment.Left);
-        paragraph.AddText("المساحة");
+        paragraph.AddText("المساحة 2");
         paragraph.AddTab();
-        paragraph.AddText("123");
+        paragraph.AddText("123 متر");
 
         PdfRtlLayout.ApplyVisualOrder(document);
 
-        Assert.That(GetLines(paragraph), Is.EqualTo(new[] { "123\tالمساحة" }));
+        Assert.That(GetLines(paragraph), Is.EqualTo(new[] { "2 المساحة\tمتر 123" }));
         Assert.That(paragraph.Elements.OfType<Character>().Single().SymbolName, Is.EqualTo(SymbolName.Tab));
         Assert.That(paragraph.Format.TabStops[0].Position.Point, Is.EqualTo(70));
     }
