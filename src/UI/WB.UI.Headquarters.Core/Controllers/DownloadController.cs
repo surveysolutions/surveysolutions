@@ -9,6 +9,7 @@ using WB.UI.Shared.Web.Services;
 namespace WB.UI.Headquarters.Controllers
 {
     [AllowPrimaryWorkspaceFallback]
+    [AllowAdministrationWorkspace]
     public class DownloadController : Controller
     {
         private readonly IQRCodeHelper qRCodeHelper;
