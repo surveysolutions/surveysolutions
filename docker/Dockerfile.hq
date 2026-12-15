@@ -82,7 +82,7 @@ RUN dotnet publish src/Services/Export/WB.Services.Export.Host \
     -c Release -o /export -p:Version="${VERSION}" -p:InformationalVersion="${INFO_VERSION}"
 
 # Building HQ 
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:${DOTNET_VERSION}- AS builder
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:${DOTNET_VERSION}-alpine3.25 AS builder
 ARG VERSION
 ARG INFO_VERSION
 ARG TARGETARCH
