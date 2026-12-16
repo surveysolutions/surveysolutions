@@ -102,9 +102,9 @@ namespace WB.Tests.Android.Instrumentation.CustomServices
             var y = bitmap.Height * verticalPosition / 6;
             var actual = bitmap.GetPixel(x, y);
 
-            Assert.That(Math.Abs(actual.R - expected.R), Is.LessThan(60));
-            Assert.That(Math.Abs(actual.G - expected.G), Is.LessThan(60));
-            Assert.That(Math.Abs(actual.B - expected.B), Is.LessThan(60));
+            Assert.That(Math.Abs(((actual >> 16) & 0xff) - expected.R), Is.LessThan(60));
+            Assert.That(Math.Abs(((actual >> 8) & 0xff) - expected.G), Is.LessThan(60));
+            Assert.That(Math.Abs((actual & 0xff) - expected.B), Is.LessThan(60));
         }
     }
 }
