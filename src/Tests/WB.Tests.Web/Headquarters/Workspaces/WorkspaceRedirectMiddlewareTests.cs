@@ -452,6 +452,73 @@ namespace WB.Tests.Web.Headquarters.Workspaces
                 storage => storage.GetById(AppSetting.ExportServiceStorageKey), Times.Never);
         }
 
+        [Test]
+        public async Task when_tenant_token_requests_incompatible_administration_page_should_render_404_without_authentication()
+        {
+            var exportServiceSettings = new Mock<IPlainKeyValueStorage<ExportServiceSettings>>();
+            var services = new ServiceCollection();
+            services.AddLogging();
+            services.AddRouting();
+            services.AddSingleton<DiagnosticListener>(new DiagnosticListener("test"));
+            services.AddSingleton<DiagnosticSource>(s => s.GetRequiredService<DiagnosticListener>());
+            services.AddAuthentication(AuthType.TenantToken)
+                .AddScheme<AuthenticationSchemeOptions, TenantTokenAuthenticationHandler>(
+                    AuthType.TenantToken, _ => { });
+            services.AddAuthorization();
+            services.AddSingleton(exportServiceSettings.Object);
+            services.AddSingleton(Mock.Of<IWorkspaceContextAccessor>(x =>
+                x.CurrentWorkspace() == new WorkspaceContext(
+                    WorkspaceConstants.WorkspaceNames.AdminWorkspaceName, "", null)));
+            using var provider = services.BuildServiceProvider();
+            var app = new ApplicationBuilder(provider);
+            app.UseStatusCodePagesWithReExecute("/error/{0}");
+            app.UseRouting();
+            app.UseAdministrationWorkspaceCompatibility();
+            app.UseWorkspaceAuthentication();
+            app.UseAuthorization();
+            app.UseEndpoints(endpoints =>
+            {
+                endpoints.MapGet("/Reports", () => Results.Ok());
+                endpoints.MapGet("/Workspaces", () => Results.Ok())
+                    .WithMetadata(new AllowAdministrationWorkspaceAttribute());
+                endpoints.MapGet("/error/404", async context =>
+                {
+                    context.Response.ContentType = "text/html";
+                    await context.Response.WriteAsync("Not found");
+                }).WithMetadata(new AllowAdministrationWorkspaceAttribute());
+            });
+
+            using var body = new MemoryStream();
+            var context = new DefaultHttpContext { RequestServices = provider };
+            context.Response.Body = body;
+            context.Request.PathBase = "/administration";
+            context.Request.Path = "/Reports";
+            context.Request.Method = "GET";
+            context.Request.Headers[HeaderNames.Authorization] = "TenantToken invalid";
+
+            await app.Build()(context);
+
+            context.Response.StatusCode.Should().Be(StatusCodes.Status404NotFound);
+            context.Response.ContentType.Should().Be("text/html");
+            Encoding.UTF8.GetString(body.ToArray()).Should().Be("Not found");
+            exportServiceSettings.Verify(
+                storage => storage.GetById(AppSetting.ExportServiceStorageKey), Times.Never);
+
+            foreach (var path in new[] { "/error/404", "/Workspaces" })
+            {
+                var allowedContext = new DefaultHttpContext { RequestServices = provider };
+                allowedContext.Request.PathBase = "/administration";
+                allowedContext.Request.Path = path;
+                allowedContext.Request.Method = "GET";
+                allowedContext.Request.Headers[HeaderNames.Authorization] = "TenantToken invalid";
+
+                Func<Task> execute = () => app.Build()(allowedContext);
+                await execute.Should().ThrowAsync<System.Configuration.ConfigurationErrorsException>();
+            }
+            exportServiceSettings.Verify(
+                storage => storage.GetById(AppSetting.ExportServiceStorageKey), Times.Exactly(2));
+        }
+
         class EndpointFeature : IEndpointFeature
         {
             public Endpoint Endpoint { get; set; }

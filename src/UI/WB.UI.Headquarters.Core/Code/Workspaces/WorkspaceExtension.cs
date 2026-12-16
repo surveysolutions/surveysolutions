@@ -33,6 +33,12 @@ namespace WB.UI.Headquarters.Code.Workspaces
             app.UseMiddleware<AdministrationWorkspaceCompatibilityMiddleware>();
         }
 
+        public static void UseWorkspaceAuthentication(this IApplicationBuilder app)
+        {
+            app.UseWhen(context => !AdministrationWorkspaceCompatibilityMiddleware.IsRejectedRequestErrorPage(context),
+                branch => branch.UseAuthentication());
+        }
+
         public static void AddWorkspaceAwareHttpClient<TApi, TConfigurator, THandler>(
             this IServiceCollection services,
             RefitSettings? refitSettings = null,

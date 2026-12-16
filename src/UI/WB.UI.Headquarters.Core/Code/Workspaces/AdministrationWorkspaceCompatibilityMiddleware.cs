@@ -10,7 +10,13 @@ namespace WB.UI.Headquarters.Code.Workspaces
 {
     public class AdministrationWorkspaceCompatibilityMiddleware
     {
+        private static readonly object RejectedRequestKey = new object();
         private readonly RequestDelegate next;
+
+        public static bool IsRejectedRequestErrorPage(HttpContext context) =>
+            context.Items.ContainsKey(RejectedRequestKey)
+            && context.Features.Get<IStatusCodeReExecuteFeature>() != null
+            && context.Request.Path == "/error/404";
 
         public AdministrationWorkspaceCompatibilityMiddleware(RequestDelegate next)
         {
@@ -37,6 +43,7 @@ namespace WB.UI.Headquarters.Code.Workspaces
 
             if (context.GetEndpoint()?.Metadata.GetMetadata<AllowAdministrationWorkspaceAttribute>() == null)
             {
+                context.Items[RejectedRequestKey] = true;
                 context.Response.StatusCode = StatusCodes.Status404NotFound;
                 return;
             }

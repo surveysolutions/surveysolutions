@@ -551,7 +551,7 @@ namespace WB.UI.Headquarters
             app.UseCors();
 
             app.UseCookiePolicy();
-            app.UseAuthentication();
+            app.UseWorkspaceAuthentication();
 
             app.UseResetPasswordRedirect();
             app.UseRedirectIntoWorkspace();
