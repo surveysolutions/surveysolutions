@@ -178,6 +178,26 @@ namespace WB.Tests.Unit.SharedKernels.DataCollection
             Assert.That(interview.CountInvalidEntitiesInInterview(), Is.EqualTo(questionIds.Length));
         }
 
+        [Test]
+        public void interview_should_return_supervisor_errors_in_display_order()
+        {
+            var questionIds = Enumerable.Range(1, 8).Select(i => Guid.NewGuid()).ToArray();
+            var staticTextId = Guid.NewGuid();
+            var children = questionIds.Select((id, index) => (IComposite)Randomized(Create.Entity.TextQuestion(id,
+                scope: index % 2 == 0 ? QuestionScope.Interviewer : QuestionScope.Supervisor)))
+                .Append(Create.Entity.StaticText(staticTextId)).ToArray();
+            var document = Create.Entity.QuestionnaireDocumentWithOneChapter(ChapterId, children);
+            var interview = SetUp.StatefulInterview(document);
+            interview.Apply(Create.Event.AnswersDeclaredInvalid(questionIds.Select(id => Create.Identity(id)).ToArray()));
+            interview.Apply(Create.Event.StaticTextsDeclaredInvalid(Create.Identity(staticTextId)));
+
+            var expected = RandomizedItemsOrder.GetChildrenOrder(Create.Entity.PlainQuestionnaire(document),
+                new InterviewProperties(interview.Id).IRnd(), ChapterId, RosterVector.Empty);
+
+            Assert.That(interview.GetInvalidEntitiesInInterviewForSupervisor().Select(x => x.Id), Is.EqualTo(expected));
+            Assert.That(interview.CountInvalidEntitiesInInterviewForSupervisor(), Is.EqualTo(questionIds.Length + 1));
+        }
+
         private static T Randomized<T>(T entity) where T : IConditional
         {
             entity.RandomizeOrder = true;

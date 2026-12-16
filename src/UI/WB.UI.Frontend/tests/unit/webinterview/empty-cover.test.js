@@ -2,13 +2,16 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import { SourceTextModule, SyntheticModule } from 'node:vm'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { createStore } from 'vuex'
 
 const source = await readFile(new URL('../../../src/webinterview/stores/store.actions.js', import.meta.url), 'utf8')
+const routerSource = await readFile(new URL('../../../src/webinterview/router/index.js', import.meta.url), 'utf8')
 
-async function setup(firstSectionId) {
+async function setup(firstSectionId, isEnabled = false, details = () => ({ firstSectionId })) {
     const api = { get: async name => name === 'getPrefilledEntities'
         ? { hasAnyQuestions: false, firstSectionId }
-        : false }
+        : name === 'getInterviewDetails' ? details() : isEnabled }
     const dependencies = {
         'lodash-es': { map: () => {}, debounce: fn => fn, uniq: () => {}, forEach: () => {} },
         '../helpers': { batchedAction: fn => fn },
@@ -26,26 +29,73 @@ async function setup(firstSectionId) {
         })
     })
     await module.evaluate()
-    return module.namespace.default
+
+    const store = createStore({
+        state: { route: { params: {} }, webinterview: { firstSectionId: 'stale' } },
+        mutations: { SET_ROUTE: (state, route) => { state.route = route } },
+        actions: module.namespace.default,
+    })
+    const routeModule = new SourceTextModule(routerSource, {
+        importModuleDynamically: async () => {
+            const component = new SyntheticModule(['default'], function () { this.setExport('default', {}) })
+            await component.link(() => {})
+            await component.evaluate()
+            return component
+        },
+    })
+    await routeModule.link(specifier => {
+        const values = specifier === 'vue-router'
+            ? { createRouter, createWebHistory: createMemoryHistory }
+            : { config: { coverPageId: null } }
+        return new SyntheticModule(Object.keys(values), function () {
+            for (const [key, value] of Object.entries(values)) this.setExport(key, value)
+        })
+    })
+    await routeModule.evaluate()
+    const router = routeModule.namespace.default(store)
+    let navigation
+    const replace = router.replace.bind(router)
+    router.replace = location => navigation = replace(location)
+    return { store, router, navigation: () => navigation }
 }
+
+globalThis.document = { getElementById: () => null }
 
 for (const firstSectionId of ['first', null]) {
     test(`empty cover and disabled section redirect with first section ${firstSectionId}`, async () => {
-        const actions = await setup(firstSectionId)
-        const routes = []
-        const dispatch = (name, route) => routes.push(JSON.parse(JSON.stringify(route)))
-        await actions.fetchSectionEntities({ dispatch, rootState: { route: { params: {} } } })
-        assert.deepEqual(routes.pop(), firstSectionId
-            ? { name: 'section', params: { sectionId: firstSectionId } }
-            : { name: 'complete' })
+        const { store, router, navigation } = await setup(firstSectionId)
+        await router.push('/interview/Cover')
+        await store.dispatch('fetchSectionEntities')
+        await navigation()
+        assert.equal(router.currentRoute.value.name, firstSectionId ? 'section' : 'complete')
+        assert.equal(router.currentRoute.value.params.sectionId, firstSectionId || undefined)
 
-        await actions.fetchSectionEnabledStatus({
-            dispatch,
-            state: { firstSectionId },
-            rootState: { route: { params: { interviewId: 'interview', sectionId: 'disabled' } } },
-        })
-        assert.deepEqual(routes.pop(), firstSectionId
-            ? { name: 'section', params: { interviewId: 'interview', sectionId: firstSectionId } }
-            : { name: 'complete', params: { interviewId: 'interview' } })
+        await router.push('/interview/Section/disabled')
+        await store.dispatch('fetchSectionEnabledStatus')
+        await navigation()
+        assert.equal(router.currentRoute.value.name, firstSectionId ? 'section' : 'complete')
+        assert.equal(router.currentRoute.value.params.sectionId, firstSectionId || undefined)
+        assert.equal(router.currentRoute.value.params.interviewId, 'interview')
     })
 }
+
+test('an enabled section does not redirect', async () => {
+    const { store, router, navigation } = await setup('first', true)
+    await router.push('/interview/Section/current')
+    await store.dispatch('fetchSectionEnabledStatus')
+    assert.equal(navigation(), undefined)
+    assert.equal(router.currentRoute.value.params.sectionId, 'current')
+})
+
+test('a pending disabled-section redirect does not override later navigation', async () => {
+    let resolveDetails
+    const details = new Promise(resolve => { resolveDetails = resolve })
+    const { store, router, navigation } = await setup('first', false, () => details)
+    await router.push('/interview/Section/disabled')
+    const checking = store.dispatch('fetchSectionEnabledStatus')
+    await router.push('/interview/Section/other')
+    resolveDetails({ firstSectionId: 'first' })
+    await checking
+    assert.equal(navigation(), undefined)
+    assert.equal(router.currentRoute.value.params.sectionId, 'other')
+})

@@ -564,7 +564,7 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
         public int CountActiveQuestionsInInterviewForSupervisor() =>
             this.GetEnabledQuestionsForSupervisor().Count();
 
-        public int CountInvalidEntitiesInInterviewForSupervisor() => this.GetInvalidEntitiesInInterviewForSupervisor().Count();
+        public int CountInvalidEntitiesInInterviewForSupervisor() => this.GetInvalidSupervisorEntities().Count();
 
         public int CountAllEnabledAnsweredQuestions()
             => this.GetEnabledNotHiddenQuestions().Count(question => question.IsAnswered());
@@ -601,6 +601,9 @@ namespace WB.Core.SharedKernels.DataCollection.Implementation.Aggregates
         }
 
         public IEnumerable<Identity> GetInvalidEntitiesInInterviewForSupervisor()
+            => this.SortInDisplayOrder(this.GetInvalidSupervisorEntities());
+
+        private IEnumerable<Identity> GetInvalidSupervisorEntities()
             => this.GetEnabledInvalidStaticTexts()
                 .Concat(this.GetEnabledInvalidQuestions().Where(question => question.IsInterviewer || question.IsSupervisors)
                     .Select(question => question.Identity));
