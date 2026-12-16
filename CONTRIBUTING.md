@@ -57,3 +57,15 @@ msbuild src/UI/Tester/WB.UI.Tester/WB.UI.Tester.csproj /restore /p:XamarinBuildD
 ```
 
 in the log there will be the location of compiled apks. However, in order to go to production you may need to create your own signature to [sign apks](https://docs.microsoft.com/en-us/xamarin/android/deploy-test/signing/).
+
+## Headquarters on Windows App Service
+
+Deploy `WB.UI.Headquarters.Azure.zip` from the GitHub release or the **Azure Web App Package** workflow artifact, not the offline installer ZIP. The Azure ZIP contains the full `win-x64` publish output, embedded Export Service files, and the three mobile APKs under `Client/`.
+
+Use a 64-bit Windows App Service with the .NET 10 ASP.NET Core runtime. Configure `HQ_ConnectionStrings__DefaultConnection`, `HQ_Headquarters__BaseUrl`, and `HQ_Headquarters__TenantName` in App Service settings. Use a Key Vault reference for the connection string and set `HQ_FileStorage__AppData`, `HQ_FileStorage__TempData`, and `HQ_ExportSettings__DirectoryPath` to writable directories outside `wwwroot`. Use extracted ZIP Deploy first; only enable read-only run-from-package after verifying all runtime writes go elsewhere.
+
+To build only the Azure ZIP locally with the three signed APKs available:
+
+```pwsh
+./.build.ps1 PackageHqAzure -apkFolder ./path/to/apks
+```
