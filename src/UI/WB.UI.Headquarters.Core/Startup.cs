@@ -546,6 +546,7 @@ namespace WB.UI.Headquarters
             
             app.UseAppMetrics(Configuration);
             app.UseRouting();
+            app.UseAdministrationWorkspaceCompatibility();
             app.UseRequestDecompression();
             app.UseCors();
 

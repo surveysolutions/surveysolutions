@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Main.Core.Entities.SubEntities;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
@@ -19,7 +20,10 @@ using Microsoft.Net.Http.Headers;
 using Moq;
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
+using WB.Core.BoundedContexts.Headquarters.DataExport;
+using WB.Core.BoundedContexts.Headquarters.Views;
 using WB.Core.BoundedContexts.Headquarters.Services;
+using WB.Core.Infrastructure.PlainStorage;
 using WB.Infrastructure.Native.Workspaces;
 using WB.UI.Headquarters.Code.Authentication;
 using WB.UI.Headquarters.Code.Workspaces;
@@ -212,7 +216,8 @@ namespace WB.Tests.Web.Headquarters.Workspaces
                 authenticationType: authenticationType, role: role);
             context.SetEndpoint(new Endpoint(_ => Task.CompletedTask,
                 new EndpointMetadataCollection(new AllowAnonymousAttribute()), null));
-            var middleware = CreateMiddleware(_ => throw new AssertionException("The endpoint must not execute."));
+            var middleware = CreateCompatibilityMiddleware(_ =>
+                throw new AssertionException("The endpoint must not execute."));
 
             await middleware.Invoke(context);
 
@@ -230,7 +235,8 @@ namespace WB.Tests.Web.Headquarters.Workspaces
                 currentWorkspace: WorkspaceConstants.WorkspaceNames.AdminWorkspaceName,
                 authenticationType: role.HasValue ? "Cookie" : null, role: role,
                 applicationPathBase: applicationPathBase);
-            var middleware = CreateMiddleware(_ => throw new AssertionException("The home page must not execute."));
+            var middleware = CreateCompatibilityMiddleware(_ =>
+                throw new AssertionException("The home page must not execute."));
 
             await middleware.Invoke(context);
 
@@ -261,7 +267,7 @@ namespace WB.Tests.Web.Headquarters.Workspaces
             metadata.Should().Contain(m => m is AllowAdministrationWorkspaceAttribute);
             context.SetEndpoint(new Endpoint(_ => Task.CompletedTask, new EndpointMetadataCollection(metadata), null));
             var nextCalled = false;
-            var middleware = CreateMiddleware(_ =>
+            var middleware = CreateCompatibilityMiddleware(_ =>
             {
                 nextCalled = true;
                 return Task.CompletedTask;
@@ -315,10 +321,10 @@ namespace WB.Tests.Web.Headquarters.Workspaces
             var services = new ServiceCollection();
             services.AddLogging();
             services.AddRouting();
-            services.AddSingleton(Mock.Of<IWebHostEnvironment>());
-            services.AddSingleton(Mock.Of<IHostApplicationLifetime>());
             services.AddSingleton<DiagnosticListener>(new DiagnosticListener("test"));
             services.AddSingleton<DiagnosticSource>(s => s.GetRequiredService<DiagnosticListener>());
+            services.AddSingleton(Mock.Of<IWebHostEnvironment>());
+            services.AddSingleton(Mock.Of<IHostApplicationLifetime>());
             services.AddControllersWithViews().AddApplicationPart(typeof(WorkspacesController).Assembly);
             services.AddSignalR();
             services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie();
@@ -333,6 +339,7 @@ namespace WB.Tests.Web.Headquarters.Workspaces
                 context.GetEndpoint().Should().NotBeNull();
                 await next(context);
             });
+            app.Use(next => CreateCompatibilityMiddleware(next).Invoke);
             app.Use(next => CreateMiddleware(next).Invoke);
             app.UseAuthorization();
             app.Use((HttpContext context, RequestDelegate next) =>
@@ -391,7 +398,7 @@ namespace WB.Tests.Web.Headquarters.Workspaces
             using var services = new ServiceCollection().AddLogging().BuildServiceProvider();
             var app = new ApplicationBuilder(services);
             app.UseStatusCodePagesWithReExecute("/error/{0}");
-            app.Use(next => CreateMiddleware(next).Invoke);
+            app.Use(next => CreateCompatibilityMiddleware(next).Invoke);
             app.Run(async httpContext =>
             {
                 httpContext.Request.Path.Value.Should().Be("/error/404");
@@ -404,6 +411,45 @@ namespace WB.Tests.Web.Headquarters.Workspaces
             Encoding.UTF8.GetString(body.ToArray()).Should().Be("Not found");
             context.Response.StatusCode.Should().Be(StatusCodes.Status404NotFound);
             context.Response.Headers.Should().NotContainKey(HeaderNames.Location);
+        }
+
+        [Test]
+        public async Task when_tenant_token_requests_incompatible_administration_endpoint_should_not_authenticate()
+        {
+            var exportServiceSettings = new Mock<IPlainKeyValueStorage<ExportServiceSettings>>();
+            var services = new ServiceCollection();
+            services.AddLogging();
+            services.AddRouting();
+            services.AddSingleton<DiagnosticListener>(new DiagnosticListener("test"));
+            services.AddSingleton<DiagnosticSource>(s => s.GetRequiredService<DiagnosticListener>());
+            services.AddAuthentication(AuthType.TenantToken)
+                .AddScheme<AuthenticationSchemeOptions, TenantTokenAuthenticationHandler>(
+                    AuthType.TenantToken, _ => { });
+            services.AddSingleton(exportServiceSettings.Object);
+            services.AddSingleton(Mock.Of<IWorkspaceContextAccessor>(x =>
+                x.CurrentWorkspace() == new WorkspaceContext(
+                    WorkspaceConstants.WorkspaceNames.AdminWorkspaceName, "", null)));
+            using var provider = services.BuildServiceProvider();
+            var app = new ApplicationBuilder(provider);
+            app.UseRouting();
+            app.UseAdministrationWorkspaceCompatibility();
+            app.UseAuthentication();
+            app.UseEndpoints(endpoints =>
+                endpoints.MapGet("/api/v1/interviews/{id}/pdf", () => Results.Ok()));
+
+            var context = new DefaultHttpContext
+            {
+                RequestServices = provider
+            };
+            context.Request.PathBase = "/administration";
+            context.Request.Path = "/api/v1/interviews/123/pdf";
+            context.Request.Headers[HeaderNames.Authorization] = "TenantToken invalid";
+
+            await app.Build()(context);
+
+            context.Response.StatusCode.Should().Be(StatusCodes.Status404NotFound);
+            exportServiceSettings.Verify(
+                storage => storage.GetById(AppSetting.ExportServiceStorageKey), Times.Never);
         }
 
         class EndpointFeature : IEndpointFeature
@@ -477,6 +523,13 @@ namespace WB.Tests.Web.Headquarters.Workspaces
             );
 
             return middleware;
+        }
+
+        private AdministrationWorkspaceCompatibilityMiddleware CreateCompatibilityMiddleware(
+            RequestDelegate next = null)
+        {
+            RequestDelegate testNext = next ?? (_ => Task.CompletedTask);
+            return new AdministrationWorkspaceCompatibilityMiddleware(testNext);
         }
     }
 }
