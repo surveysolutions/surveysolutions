@@ -103,14 +103,16 @@ public class MultimediaControllerTests
         webInterviewNotificationService.Verify(x => x.MarkAnswerAsNotSaved(interviewId, questionIdentity, It.IsAny<Exception>()), Times.Never);
     }
 
-    [Test]
-    public void when_uploading_picture_and_post_commit_exception_occurs_should_cleanup_old_file_without_marking_unsaved()
+    [TestCase("photo__.jpg")]
+    [TestCase("photo__.png")]
+    [TestCase(null)]
+    public void when_uploading_picture_and_post_commit_exception_occurs_should_cleanup_old_file_without_marking_unsaved(string oldFileName)
     {
         var interviewId = Guid.NewGuid();
         var interviewIdString = interviewId.FormatGuid();
         var questionIdentity = new Identity(Guid.NewGuid(), RosterVector.Empty);
-        var oldFileName = "photo__.jpg";
         var newFileName = "photo__.png";
+        var previousFile = new MultimediaFile(newFileName, new byte[] { 9, 8, 7 }, null, "image/png");
         DateTime? committedAnswerTimeUtc = null;
 
         var question = new InterviewTreeQuestion(
@@ -131,7 +133,7 @@ public class MultimediaControllerTests
         beforeUploadInterview.Setup(x => x.AcceptsInterviewerAnswers()).Returns(true);
         beforeUploadInterview.Setup(x => x.GetQuestion(questionIdentity)).Returns(question);
         beforeUploadInterview.Setup(x => x.GetMultimediaQuestion(questionIdentity))
-            .Returns(new InterviewTreeMultimediaQuestion(oldFileName, DateTime.UtcNow.AddMinutes(-1)));
+            .Returns(oldFileName == null ? null : new InterviewTreeMultimediaQuestion(oldFileName, DateTime.UtcNow.AddMinutes(-1)));
 
         var afterCommitInterview = new Mock<IStatefulInterview>();
         afterCommitInterview.SetupGet(x => x.Id).Returns(interviewId);
@@ -146,6 +148,8 @@ public class MultimediaControllerTests
             .Returns(afterCommitInterview.Object);
 
         var mediaStorage = new Mock<ICacheStorage<MultimediaFile, string>>();
+        mediaStorage.Setup(x => x.Get(newFileName, interviewId))
+            .Returns(oldFileName == newFileName ? previousFile : null);
 
         var commandService = new Mock<ICommandService>();
         commandService.Setup(x => x.Execute(It.IsAny<ICommand>(), It.IsAny<string>()))
@@ -175,8 +179,10 @@ public class MultimediaControllerTests
             && file.MimeType == "image/png"
             && file.Data.Length == bytes.Length
             && file.Data[0] == bytes[0]), newFileName, interviewId), Times.Once);
-        mediaStorage.Verify(x => x.Remove(oldFileName, interviewId), Times.Once);
+        if (oldFileName != null && oldFileName != newFileName)
+            mediaStorage.Verify(x => x.Remove(oldFileName, interviewId), Times.Once);
         mediaStorage.Verify(x => x.Remove(newFileName, interviewId), Times.Never);
+        mediaStorage.Verify(x => x.Store(previousFile, newFileName, interviewId), Times.Never);
         webInterviewNotificationService.Verify(x => x.MarkAnswerAsNotSaved(interviewId, questionIdentity, It.IsAny<Exception>()), Times.Never);
     }
 

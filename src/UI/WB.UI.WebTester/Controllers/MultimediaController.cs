@@ -248,7 +248,7 @@ namespace WB.UI.WebTester.Controllers
                             interview.Id, cleanupException);
                     }
                 }
-                else if (fileName != null)
+                else if (!answerSaved && fileName != null)
                 {
                     if (previousFileByNewName != null)
                         this.mediaStorage.Store(previousFileByNewName, fileName, interview.Id);
