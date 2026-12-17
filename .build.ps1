@@ -6,7 +6,7 @@
 param(
     [ValidateSet('Docker', 'DockerHq', 'DockerDesigner', 'DockerWebTester', 
         'Packages', 'PackageHq', 'PackageExport', 'PackageWebTester', 'PackageDesigner',
-        'PackageHqOffline', 
+        'PackageHqOffline', 'PackageHqAzure', 'PackageHqWindows',
         'Android', 'AndroidInterviewer', 'AndroidInterviewerWithMaps', 'AndroidSupervisor')]
     [string] $Tasks,    
     [string] $buildNumber = '42',
@@ -19,7 +19,7 @@ param(
     [string] $releaseBranch = 'release', # Docker builds will push to release 
     [switch] $noDockerPush,
     [switch] $signapk ,
-    [string] $apkFolder = "artifacts", # where should docker build look for apk artifacts
+    [string] $apkFolder = "artifacts", # APK input folder for Docker and Azure packages
     [string] $runtime = "win-x64",
     [String] $nodeVersion = '22'
 )
@@ -317,7 +317,7 @@ task PackageHq frontend, {
 	"Finishing HQ build task" | Out-Host
 }
 
-task PackageHqOffline frontend, {
+task PublishEmbeddedExport {
     if(Test-Path ./src/UI/WB.UI.Headquarters.Core/Export.Service){
         Remove-Item ./src/UI/WB.UI.Headquarters.Core/Export.Service -Recurse -Force
     }    
@@ -335,7 +335,9 @@ task PackageHqOffline frontend, {
             }
         )
     }
-     
+}
+
+task PackageHqOffline frontend, PublishEmbeddedExport, {
     exec {
         dotnet publish @(
             "./src/UI/WB.UI.Headquarters.Core",
@@ -368,6 +370,56 @@ task PackageHqOffline frontend, {
 
     Compress $tmp/hq-prepare $output/WB.UI.Headquarters.Offline.zip
 }
+
+task PackageHqAzure frontend, PublishEmbeddedExport, {
+    if ($runtime -ne 'win-x64') {
+        throw 'PackageHqAzure requires the win-x64 runtime.'
+    }
+
+    $azurePublish = Join-Path $tmp 'hq-azure'
+    if (Test-Path -LiteralPath $azurePublish) {
+        Remove-Item -LiteralPath $azurePublish -Recurse -Force -ErrorAction Stop
+    }
+
+    exec {
+        dotnet publish @(
+            "./src/UI/WB.UI.Headquarters.Core",
+            "-c", "Release",
+            "-r", $runtime,
+            "--no-self-contained",
+            "-p:PublishSingleFile=false",
+            "-p:AspNetCoreHostingModel=outofprocess",
+            "-p:Version=$VERSION",
+            "-p:InformationalVersion=$infoVersion",
+            "-o", $azurePublish
+        )
+    }
+
+    $clientPath = Join-Path $azurePublish 'Client'
+    New-Item -Path $clientPath -ItemType Directory -Force -ErrorAction Stop | Out-Null
+    foreach ($apk in 'WBCapi.apk', 'WBCapi.Ext.apk', 'Supervisor.apk') {
+        Copy-Item -LiteralPath (Join-Path $apkFolder $apk) -Destination $clientPath -ErrorAction Stop
+    }
+
+    $settingsPath = Join-Path $azurePublish 'appsettings.ini'
+    $settings = Get-Content -LiteralPath $settingsPath -Raw -ErrorAction Stop
+    $settings.Replace('ClientApkPath=${ClientApkPath}', 'ClientApkPath=Client') |
+        Set-Content -LiteralPath $settingsPath -NoNewline -ErrorAction Stop
+
+    $webConfigPath = Join-Path $azurePublish 'web.config'
+    $webConfig = [System.Xml.XmlDocument]::new()
+    $webConfig.PreserveWhitespace = $true
+    $webConfig.Load($webConfigPath)
+    $extractSetting = $webConfig.SelectSingleNode('//aspNetCore/environmentVariables/environmentVariable[@name="DOTNET_BUNDLE_EXTRACT_BASE_DIR"]')
+    if ($extractSetting) {
+        [void] $extractSetting.ParentNode.RemoveChild($extractSetting)
+        $webConfig.Save($webConfigPath)
+    }
+
+    Compress $azurePublish $output/WB.UI.Headquarters.Azure.zip
+}
+
+task PackageHqWindows PackageHqOffline, PackageHqAzure
 
 task PackageExport {
     exec {
