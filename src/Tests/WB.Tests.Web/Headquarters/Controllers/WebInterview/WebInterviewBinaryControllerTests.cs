@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using System.Threading.Tasks;
 using Main.Core.Entities.SubEntities;
 using Microsoft.AspNetCore.Http;
@@ -8,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;
 using WB.Core.Infrastructure.CommandBus;
+using WB.Core.Infrastructure.Exceptions;
 using WB.Core.SharedKernels.DataCollection;
 using WB.Core.SharedKernels.DataCollection.Aggregates;
 using WB.Core.SharedKernels.DataCollection.Commands.Interview;
@@ -29,6 +31,43 @@ namespace WB.Tests.Web.Headquarters.Controllers.WebInterview;
 [TestOf(typeof(WebInterviewBinaryController))]
 public class WebInterviewBinaryControllerTests
 {
+    [TestCase("image.svg", "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"1\" height=\"1\"/></svg>", true)]
+    [TestCase("image.SVG", "<svg xmlns=\"http://www.w3.org/2000/svg\"/>", true)]
+    [TestCase("image.svg", "<svg xmlns=\"http://www.w3.org/2000/svg\">", false)]
+    [TestCase("image.svg", "<html xmlns=\"http://www.w3.org/2000/svg\"/>", false)]
+    [TestCase("image.svg", "<!DOCTYPE svg [<!ENTITY x SYSTEM \"file:///etc/passwd\">]><svg xmlns=\"http://www.w3.org/2000/svg\">&x;</svg>", false)]
+    public async Task when_uploading_svg_should_validate_xml_before_storing(string fileName, string content, bool valid)
+    {
+        var interviewId = Guid.NewGuid();
+        var identity = new Identity(Guid.NewGuid(), RosterVector.Empty);
+        var question = new InterviewTreeQuestion(identity, null, null, "photo", QuestionType.Multimedia,
+            null, null, null, false, false, false);
+        var interview = new Mock<IStatefulInterview>();
+        interview.SetupGet(x => x.Id).Returns(interviewId);
+        interview.Setup(x => x.AcceptsInterviewerAnswers()).Returns(true);
+        interview.Setup(x => x.GetQuestion(identity)).Returns(question);
+        var repository = new Mock<IStatefulInterviewRepository>();
+        repository.Setup(x => x.Get(It.IsAny<string>())).Returns(interview.Object);
+        var storage = new Mock<IImageFileStorage>();
+        var controller = new WebInterviewBinaryController(repository.Object, Mock.Of<ICommandService>(),
+            Mock.Of<IWebInterviewNotificationService>(), CreateBinaryServices(storage.Object),
+            Mock.Of<ILogger<WebInterviewBinaryController>>());
+        var bytes = Encoding.UTF8.GetBytes(content);
+        var file = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", fileName)
+        {
+            Headers = new HeaderDictionary(),
+            ContentType = "image/svg+xml"
+        };
+
+        if (valid)
+            await controller.Image(interviewId, identity.ToString(), file);
+        else
+            await Assert.ThrowsAsync<InvalidImageException>(async () => await controller.Image(interviewId, identity.ToString(), file));
+
+        storage.Verify(x => x.StoreInterviewBinaryData(interviewId, It.IsAny<string>(),
+            It.IsAny<byte[]>(), "image/svg+xml"), valid ? Times.Once : Times.Never);
+    }
+
     [Test]
     public async Task when_uploading_new_picture_with_different_extension_should_remove_old_picture_file()
     {

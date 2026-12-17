@@ -1,12 +1,14 @@
 ﻿using System;
 using System.IO;
 using System.Threading.Tasks;
+using System.Xml;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using WB.Core.BoundedContexts.Headquarters.Storage;
 using WB.Core.GenericSubdomains.Portable;
 using WB.Core.Infrastructure.CommandBus;
+using WB.Core.Infrastructure.Exceptions;
 using WB.Core.SharedKernels.DataCollection;
 using WB.Core.SharedKernels.DataCollection.Aggregates;
 using WB.Core.SharedKernels.DataCollection.Commands.Interview;
@@ -196,9 +198,12 @@ namespace WB.UI.Headquarters.Controllers
 
                 await using var ms = new MemoryStream();
                 await file.CopyToAsync(ms);
-                this.binaryServices.ImageProcessingService.Validate(ms.ToArray());
-
                 var extension = Path.GetExtension(file.FileName);
+                if (string.Equals(extension, ".svg", StringComparison.OrdinalIgnoreCase))
+                    ValidateSvg(ms);
+                else
+                    this.binaryServices.ImageProcessingService.Validate(ms.ToArray());
+
                 filename = AnswerUtils.GetPictureFileName(question.VariableName, questionIdentity.RosterVector, extension);
                 var responsibleId = interview.CurrentResponsibleId;
 
@@ -264,6 +269,28 @@ namespace WB.UI.Headquarters.Controllers
                 uploadLock.Dispose();
             }
             return this.Json("ok");
+        }
+
+        private static void ValidateSvg(Stream stream)
+        {
+            try
+            {
+                stream.Position = 0;
+                using var reader = XmlReader.Create(stream, new XmlReaderSettings
+                {
+                    DtdProcessing = DtdProcessing.Prohibit,
+                    XmlResolver = null,
+                    MaxCharactersInDocument = 30 * 1024 * 1024
+                });
+                reader.MoveToContent();
+                if (reader.LocalName != "svg" || reader.NamespaceURI != "http://www.w3.org/2000/svg")
+                    throw new InvalidImageException("Image format is not supported");
+                while (reader.Read()) { }
+            }
+            catch (XmlException e)
+            {
+                throw new InvalidImageException("Image format is not supported", e);
+            }
         }
 
         private async Task TryCleanupReplacedPictureFile(Guid interviewId, string oldFileName, string fileName)
