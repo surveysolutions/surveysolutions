@@ -51,14 +51,11 @@ public abstract class AudioFileStorageBase<T> : IAudioFileStorage
     public void StoreInterviewBinaryData(Guid interviewId, string fileName, byte[] data, string contentType)
     {
         var fileId = GetFileId(interviewId, fileName);
-        var file = new T
-        {
-            Id = fileId,
-            InterviewId = interviewId,
-            FileName = fileName,
-            Data = data,
-            ContentType = contentType
-        };
+        var file = filePlainStorageAccessor.GetById(fileId) ?? new T { Id = fileId };
+        file.InterviewId = interviewId;
+        file.FileName = fileName;
+        file.Data = data;
+        file.ContentType = contentType;
 
         filePlainStorageAccessor.Store(file, fileId);
     }
