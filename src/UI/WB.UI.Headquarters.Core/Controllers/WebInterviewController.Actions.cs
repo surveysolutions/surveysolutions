@@ -17,6 +17,7 @@ using WB.Core.SharedKernels.DataCollection.Implementation.Aggregates.InterviewEn
 using WB.Core.SharedKernels.DataCollection.Repositories;
 using WB.Core.SharedKernels.DataCollection.Utils;
 using WB.Enumerator.Native.WebInterview;
+using WB.Infrastructure.Native.Storage.Postgre;
 using WB.UI.Headquarters.Filters;
 using WB.UI.Headquarters.Services;
 
@@ -26,23 +27,27 @@ namespace WB.UI.Headquarters.Controllers
     [WebInterviewAuthorize]
     public class WebInterviewBinaryController : Controller
     {
+        private const int InterviewFileOperationLockClass = 721043;
         private readonly IStatefulInterviewRepository statefulInterviewRepository;
         private readonly ICommandService commandService;
         private readonly IWebInterviewNotificationService webInterviewNotificationService;
         private readonly IWebInterviewBinaryServices binaryServices;
         private readonly ILogger<WebInterviewBinaryController> logger;
+        private readonly IUnitOfWork unitOfWork;
         public WebInterviewBinaryController(
             IStatefulInterviewRepository statefulInterviewRepository, 
             ICommandService commandService,
             IWebInterviewNotificationService webInterviewNotificationService, 
             IWebInterviewBinaryServices binaryServices,
-            ILogger<WebInterviewBinaryController> logger)
+            ILogger<WebInterviewBinaryController> logger,
+            IUnitOfWork unitOfWork)
         {
             this.statefulInterviewRepository = statefulInterviewRepository;
             this.commandService = commandService;
             this.webInterviewNotificationService = webInterviewNotificationService;
             this.binaryServices = binaryServices;
             this.logger = logger;
+            this.unitOfWork = unitOfWork;
         }
 
         [HttpPost]
@@ -60,7 +65,6 @@ namespace WB.UI.Headquarters.Controllers
             
             AnswerAudioQuestionCommand command = null;
             var uploadLock = InterviewFileOperationLocks.Get(interview.Id);
-            await uploadLock.WaitAsync();
             string fileName = null;
             string previousFileName = null;
             byte[] previousFileData = null;
@@ -71,6 +75,7 @@ namespace WB.UI.Headquarters.Controllers
             var audioDuration = TimeSpan.Zero;
             try
             {
+                await uploadLock.WaitAsync(() => this.AcquireDistributedFileOperationLockAsync(interview.Id));
                 interview = this.statefulInterviewRepository.Get(id.FormatGuid());
                 question = interview.GetQuestion(questionIdentity);
                 await using var ms = new MemoryStream();
@@ -189,10 +194,10 @@ namespace WB.UI.Headquarters.Controllers
             var fileWriteAttempted = false;
             var commandExecutionStarted = false;
             var uploadLock = InterviewFileOperationLocks.Get(interview.Id);
-            await uploadLock.WaitAsync();
 
             try
             {
+                await uploadLock.WaitAsync(() => this.AcquireDistributedFileOperationLockAsync(interview.Id));
                 interview = this.statefulInterviewRepository.Get(id.FormatGuid());
                 oldFileName = interview.GetMultimediaQuestion(questionIdentity)?.GetAnswer()?.FileName;
 
@@ -310,5 +315,12 @@ namespace WB.UI.Headquarters.Controllers
                     "Failed to clean up replaced picture files for interview {InterviewId}", interviewId);
             }
         }
+
+        private Task AcquireDistributedFileOperationLockAsync(Guid interviewId) =>
+            this.unitOfWork.Session.CreateSQLQuery(
+                    "select pg_advisory_xact_lock(:lockClass, hashtext(:interviewId))")
+                .SetInt32("lockClass", InterviewFileOperationLockClass)
+                .SetString("interviewId", interviewId.ToString("N"))
+                .ExecuteUpdateAsync();
     }
 }

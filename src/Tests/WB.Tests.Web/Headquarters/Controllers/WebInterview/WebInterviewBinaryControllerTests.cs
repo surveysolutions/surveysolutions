@@ -19,6 +19,7 @@ using WB.Core.SharedKernels.DataCollection.Repositories;
 using WB.Core.SharedKernels.DataCollection.Views.BinaryData;
 using WB.Core.SharedKernels.Questionnaire.Documents;
 using WB.Core.BoundedContexts.Headquarters.Storage;
+using WB.Infrastructure.Native.Storage.Postgre;
 using WB.Enumerator.Native.WebInterview;
 using WB.Enumerator.Native.WebInterview.Services;
 using WB.UI.Headquarters.Controllers;
@@ -51,7 +52,7 @@ public class WebInterviewBinaryControllerTests
         var storage = new Mock<IImageFileStorage>();
         var controller = new WebInterviewBinaryController(repository.Object, Mock.Of<ICommandService>(),
             Mock.Of<IWebInterviewNotificationService>(), CreateBinaryServices(storage.Object),
-            Mock.Of<ILogger<WebInterviewBinaryController>>());
+            Mock.Of<ILogger<WebInterviewBinaryController>>(), CreateUnitOfWork());
         var bytes = Encoding.UTF8.GetBytes(content);
         var file = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", fileName)
         {
@@ -104,7 +105,8 @@ public class WebInterviewBinaryControllerTests
             Mock.Of<ICommandService>(),
             Mock.Of<IWebInterviewNotificationService>(),
             CreateBinaryServices(imageFileStorage.Object),
-            Mock.Of<ILogger<WebInterviewBinaryController>>());
+            Mock.Of<ILogger<WebInterviewBinaryController>>(),
+            CreateUnitOfWork());
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "newphoto.png")
@@ -158,7 +160,8 @@ public class WebInterviewBinaryControllerTests
             Mock.Of<ICommandService>(),
             Mock.Of<IWebInterviewNotificationService>(),
             CreateBinaryServices(imageFileStorage.Object),
-            Mock.Of<ILogger<WebInterviewBinaryController>>());
+            Mock.Of<ILogger<WebInterviewBinaryController>>(),
+            CreateUnitOfWork());
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "newphoto.png")
@@ -220,7 +223,8 @@ public class WebInterviewBinaryControllerTests
             commandService.Object,
             Mock.Of<IWebInterviewNotificationService>(),
             CreateBinaryServices(imageFileStorage.Object),
-            Mock.Of<ILogger<WebInterviewBinaryController>>());
+            Mock.Of<ILogger<WebInterviewBinaryController>>(),
+            CreateUnitOfWork());
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "newphoto.png")
@@ -281,7 +285,8 @@ public class WebInterviewBinaryControllerTests
             commandService.Object,
             Mock.Of<IWebInterviewNotificationService>(),
             CreateBinaryServices(imageFileStorage.Object),
-            Mock.Of<ILogger<WebInterviewBinaryController>>());
+            Mock.Of<ILogger<WebInterviewBinaryController>>(),
+            CreateUnitOfWork());
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "newphoto.png")
@@ -339,7 +344,8 @@ public class WebInterviewBinaryControllerTests
             Mock.Of<ICommandService>(),
             Mock.Of<IWebInterviewNotificationService>(),
             CreateBinaryServices(imageFileStorage.Object),
-            Mock.Of<ILogger<WebInterviewBinaryController>>());
+            Mock.Of<ILogger<WebInterviewBinaryController>>(),
+            CreateUnitOfWork());
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "newphoto.png")
@@ -410,7 +416,8 @@ public class WebInterviewBinaryControllerTests
             commandService.Object,
             webInterviewNotificationService.Object,
             CreateBinaryServices(imageFileStorage.Object),
-            Mock.Of<ILogger<WebInterviewBinaryController>>());
+            Mock.Of<ILogger<WebInterviewBinaryController>>(),
+            CreateUnitOfWork());
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "newphoto.png")
@@ -482,7 +489,8 @@ public class WebInterviewBinaryControllerTests
             commandService.Object,
             webInterviewNotificationService.Object,
             CreateBinaryServices(imageFileStorage.Object),
-            Mock.Of<ILogger<WebInterviewBinaryController>>());
+            Mock.Of<ILogger<WebInterviewBinaryController>>(),
+            CreateUnitOfWork());
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "newphoto.png")
@@ -549,7 +557,8 @@ public class WebInterviewBinaryControllerTests
             commandService.Object,
             Mock.Of<IWebInterviewNotificationService>(),
             CreateBinaryServices(Mock.Of<IImageFileStorage>(), audioFileStorage.Object),
-            Mock.Of<ILogger<WebInterviewBinaryController>>());
+            Mock.Of<ILogger<WebInterviewBinaryController>>(),
+            CreateUnitOfWork());
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "audio.aac")
@@ -615,7 +624,8 @@ public class WebInterviewBinaryControllerTests
             Mock.Of<ICommandService>(),
             webInterviewNotificationService.Object,
             CreateBinaryServices(Mock.Of<IImageFileStorage>(), audioFileStorage.Object),
-            Mock.Of<ILogger<WebInterviewBinaryController>>());
+            Mock.Of<ILogger<WebInterviewBinaryController>>(),
+            CreateUnitOfWork());
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "audio.aac")
@@ -692,7 +702,8 @@ public class WebInterviewBinaryControllerTests
             commandService.Object,
             webInterviewNotificationService.Object,
             CreateBinaryServices(Mock.Of<IImageFileStorage>(), audioFileStorage.Object),
-            Mock.Of<ILogger<WebInterviewBinaryController>>());
+            Mock.Of<ILogger<WebInterviewBinaryController>>(),
+            CreateUnitOfWork());
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "audio.aac")
@@ -770,7 +781,8 @@ public class WebInterviewBinaryControllerTests
             commandService.Object,
             webInterviewNotificationService.Object,
             CreateBinaryServices(Mock.Of<IImageFileStorage>(), audioFileStorage.Object),
-            Mock.Of<ILogger<WebInterviewBinaryController>>());
+            Mock.Of<ILogger<WebInterviewBinaryController>>(),
+            CreateUnitOfWork());
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "audio.aac")
@@ -794,4 +806,19 @@ public class WebInterviewBinaryControllerTests
             audioFileStorage ?? Mock.Of<IAudioFileStorage>(),
             Mock.Of<IAudioProcessingService>(),
             imageFileStorage);
+
+    private static IUnitOfWork CreateUnitOfWork()
+    {
+        var query = new Mock<NHibernate.ISQLQuery>();
+        query.Setup(x => x.SetInt32(It.IsAny<string>(), It.IsAny<int>())).Returns(query.Object);
+        query.Setup(x => x.SetString(It.IsAny<string>(), It.IsAny<string>())).Returns(query.Object);
+        query.Setup(x => x.ExecuteUpdateAsync()).ReturnsAsync(1);
+
+        var session = new Mock<NHibernate.ISession>();
+        session.Setup(x => x.CreateSQLQuery(It.IsAny<string>())).Returns(query.Object);
+
+        var unitOfWork = new Mock<IUnitOfWork>();
+        unitOfWork.SetupGet(x => x.Session).Returns(session.Object);
+        return unitOfWork.Object;
+    }
 }

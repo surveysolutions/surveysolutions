@@ -10,6 +10,13 @@ namespace WB.Core.SharedKernels.DataCollection.Repositories
     {
         private static readonly ConcurrentDictionary<Guid, LockEntry> locks = new();
         private static readonly object sync = new();
+        private const int CrossProcessLockStripeCount = 256;
+        private const int InitialCrossProcessLockRetryDelayMs = 25;
+        private const int MaxCrossProcessLockRetryDelayMs = 250;
+        private static readonly string lockDirectoryPath = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "WB",
+            "InterviewFileOperationLocks");
 
         public static InterviewFileOperationLock Get(Guid interviewId)
         {
@@ -29,18 +36,11 @@ namespace WB.Core.SharedKernels.DataCollection.Repositories
 
         public sealed class InterviewFileOperationLock : IDisposable
         {
-            // Keep the durable cross-process lock set bounded while preserving enough stripes to avoid frequent collisions.
-            private const int CrossProcessLockStripeCount = 256;
-            private const int InitialCrossProcessLockRetryDelayMs = 25;
-            private const int MaxCrossProcessLockRetryDelayMs = 250;
-            private static readonly string lockDirectoryPath = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "WB",
-                "InterviewFileOperationLocks");
             private readonly Guid interviewId;
             private readonly LockEntry entry;
-            private FileStream crossProcessLockStream;
             private bool released;
+            private bool semaphoreAcquired;
+            private FileStream crossProcessLockStream;
 
             internal InterviewFileOperationLock(Guid interviewId, LockEntry entry)
             {
@@ -51,6 +51,7 @@ namespace WB.Core.SharedKernels.DataCollection.Repositories
             public async Task WaitAsync()
             {
                 await this.entry.Semaphore.WaitAsync().ConfigureAwait(false);
+                this.semaphoreAcquired = true;
                 try
                 {
                     this.crossProcessLockStream = await AcquireCrossProcessLockStream().ConfigureAwait(false);
@@ -58,6 +59,23 @@ namespace WB.Core.SharedKernels.DataCollection.Repositories
                 catch
                 {
                     this.entry.Semaphore.Release();
+                    this.semaphoreAcquired = false;
+                    throw;
+                }
+            }
+
+            public async Task WaitAsync(Func<Task> acquireCrossProcessLock)
+            {
+                await this.entry.Semaphore.WaitAsync().ConfigureAwait(false);
+                this.semaphoreAcquired = true;
+                try
+                {
+                    await acquireCrossProcessLock().ConfigureAwait(false);
+                }
+                catch
+                {
+                    this.entry.Semaphore.Release();
+                    this.semaphoreAcquired = false;
                     throw;
                 }
             }
@@ -70,7 +88,11 @@ namespace WB.Core.SharedKernels.DataCollection.Repositories
                 released = true;
                 this.crossProcessLockStream?.Dispose();
                 this.crossProcessLockStream = null;
-                this.entry.Semaphore.Release();
+                if (this.semaphoreAcquired)
+                {
+                    this.entry.Semaphore.Release();
+                    this.semaphoreAcquired = false;
+                }
             }
 
             public void Dispose()
@@ -98,7 +120,7 @@ namespace WB.Core.SharedKernels.DataCollection.Repositories
             {
                 Directory.CreateDirectory(lockDirectoryPath);
 
-                var lockPath = Path.Combine(lockDirectoryPath, GetCrossProcessLockKey());
+                var lockPath = Path.Combine(lockDirectoryPath, $"{GetStableStripeIndex(this.interviewId):x2}.lck");
                 var retryDelayMs = InitialCrossProcessLockRetryDelayMs;
                 while (true)
                 {
@@ -113,9 +135,6 @@ namespace WB.Core.SharedKernels.DataCollection.Repositories
                     }
                 }
             }
-
-            private string GetCrossProcessLockKey() =>
-                $"{GetStableStripeIndex(this.interviewId):x2}.lck";
 
             private static int GetStableStripeIndex(Guid interviewId)
             {

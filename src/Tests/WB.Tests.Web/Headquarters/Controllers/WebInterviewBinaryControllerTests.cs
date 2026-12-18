@@ -21,6 +21,7 @@ using WB.Enumerator.Native.WebInterview.Services;
 using WB.UI.Headquarters.Controllers;
 using WB.UI.Headquarters.Services;
 using WB.UI.Shared.Web.Services;
+using WB.Infrastructure.Native.Storage.Postgre;
 
 namespace WB.Tests.Web.Headquarters.Controllers
 {
@@ -59,7 +60,8 @@ namespace WB.Tests.Web.Headquarters.Controllers
                 commandService.Object,
                 notificationService.Object,
                 binaryServices.Object,
-                NullLogger<WebInterviewBinaryController>.Instance);
+                NullLogger<WebInterviewBinaryController>.Instance,
+                CreateUnitOfWork());
 
             var file = CreateFormFile(uploadedBytes, "photo.heic", "image/heic");
 
@@ -94,6 +96,21 @@ namespace WB.Tests.Web.Headquarters.Controllers
             };
             file.ContentType = contentType;
             return file;
+        }
+
+        private static IUnitOfWork CreateUnitOfWork()
+        {
+            var query = new Mock<NHibernate.ISQLQuery>();
+            query.Setup(x => x.SetInt32(It.IsAny<string>(), It.IsAny<int>())).Returns(query.Object);
+            query.Setup(x => x.SetString(It.IsAny<string>(), It.IsAny<string>())).Returns(query.Object);
+            query.Setup(x => x.ExecuteUpdateAsync()).ReturnsAsync(1);
+
+            var session = new Mock<NHibernate.ISession>();
+            session.Setup(x => x.CreateSQLQuery(It.IsAny<string>())).Returns(query.Object);
+
+            var unitOfWork = new Mock<IUnitOfWork>();
+            unitOfWork.SetupGet(x => x.Session).Returns(session.Object);
+            return unitOfWork.Object;
         }
 
         private static readonly Guid interviewId = Guid.Parse("11111111-1111-1111-1111-111111111111");
