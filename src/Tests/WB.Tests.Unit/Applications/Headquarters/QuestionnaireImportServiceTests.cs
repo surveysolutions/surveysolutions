@@ -386,8 +386,9 @@ namespace WB.Tests.Unit.Applications.Headquarters
                 )), Times.Once);
         }
 
-        [Test]
-        public async Task when_importing_new_version_with_copy_web_interview_settings_should_store_config_from_previous_version()
+        [TestCase(true)]
+        [TestCase(false)]
+        public async Task when_importing_new_version_with_copy_web_interview_settings_should_store_config_from_previous_version(bool started)
         {
             var questionnaireId = Id.gA;
             var versionProvider = SetUp.SupportedVersionProvider(1);
@@ -396,7 +397,7 @@ namespace WB.Tests.Unit.Applications.Headquarters
             var previousConfig = new WebInterviewConfig
             {
                 QuestionnaireId = previousVersionIdentity,
-                Started = true,
+                Started = started,
                 UseCaptcha = true,
                 SingleResponse = false,
                 EmailOnComplete = true,
@@ -449,7 +450,7 @@ namespace WB.Tests.Unit.Applications.Headquarters
             webInterviewConfigProvider.Verify(x => x.Store(
                 It.Is<QuestionnaireIdentity>(q => q.QuestionnaireId == questionnaireId && q.Version == 2),
                 It.Is<WebInterviewConfig>(c =>
-                    c.Started == false &&
+                    c.Started == started &&
                     c.UseCaptcha == true &&
                     c.SingleResponse == false &&
                     c.EmailOnComplete == true &&
