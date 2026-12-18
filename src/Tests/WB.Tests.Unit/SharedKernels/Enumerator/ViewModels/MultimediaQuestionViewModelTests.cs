@@ -69,7 +69,8 @@ namespace WB.Tests.Unit.SharedKernels.Enumerator.ViewModels
                 Create.ViewModel.QuestionState<PictureQuestionAnswered>(),
                 Create.ViewModel.QuestionInstructionViewModel(),
                 new AnsweringViewModel(Mock.Of<ICommandService>(), Mock.Of<IUserInterfaceStateService>(), Mock.Of<ILogger>()),
-                Mock.Of<IFileSystemAccessor>());
+                Mock.Of<IFileSystemAccessor>(),
+                Mock.Of<ILogger>());
 
             await viewModel.RequestAnswerCommand.ExecuteAsync();
 
