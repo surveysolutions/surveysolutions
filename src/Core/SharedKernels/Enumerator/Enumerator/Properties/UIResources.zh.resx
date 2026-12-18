@@ -1126,4 +1126,7 @@
   <data name="MissingPermissions_Microphone_Interview" xml:space="preserve">
     <value>进行本次访问需要麦克风权限。在授予麦克风访问权限之前，无法开始访问。</value>
   </data>
+  <data name="TypeToFilterForMore" xml:space="preserve">
+    <value>显示前 {0} 个选项。输入内容以搜索更多。</value>
+  </data>
 </root>

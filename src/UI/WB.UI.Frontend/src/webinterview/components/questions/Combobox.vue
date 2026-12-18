@@ -11,7 +11,7 @@
                             :value="$me.answer"
                             :disabled="!$me.acceptAnswer"
                             :optionsSource="optionsSource"
-                            :optionsCount="50"
+                            :optionsCount="optionsCount"
                             @input="answerComboboxQuestion"
                             :watermark="!$me.acceptAnswer && !$me.isAnswered ? $t('Details.NoAnswer') : null" />
                         <wb-remove-answer />
@@ -38,6 +38,7 @@ export default {
     data() {
         return {
             answer: null,
+            optionsCount: 50,
         }
     },
 
@@ -56,7 +57,7 @@ export default {
 
         optionsSource(filter) {
             const interviewId = this.$route.params.interviewId
-            return api.get('getTopFilteredOptionsForQuestion', { interviewId, id: this.$me.id, filter, count: 50 })
+            return api.get('getTopFilteredOptionsForQuestion', { interviewId, id: this.$me.id, filter, count: this.optionsCount + 1 })
         },
     },
 }

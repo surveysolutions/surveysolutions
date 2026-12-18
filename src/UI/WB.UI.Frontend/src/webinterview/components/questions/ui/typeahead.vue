@@ -9,7 +9,9 @@
                 <input type="text" ref="searchBox" :id="searchBoxId" :placeholder="$t('WebInterviewUI.Search')"
                     @input="updateOptionsList" @keyup.down="onSearchBoxDownKey" v-model="searchTerm" />
             </li>
-            <li v-for="option in options" :key="option.value">
+            <li
+                v-for="option in visibleOptions"
+                :key="option.value">
                 <a href="javascript:void(0);" @click="selectOption(option.value)"
                     v-dompurify-html="highlight(option.title, searchTerm)" @keydown.up="onOptionUpKey"></a>
             </li>
@@ -19,7 +21,10 @@
             <li v-if="!isLoading && options.length === 0" id="th_NoResults">
                 <a>{{ $t("WebInterviewUI.NoResultsFound") }}</a>
             </li>
-            <li v-if="!isLoading && optionsCount > 0 && options.length >= optionsCount" id="th_TypeToFilter" class="type-to-filter-hint">
+            <li
+                v-if="!isLoading && optionsCount > 0 && options.length > optionsCount"
+                id="th_TypeToFilter"
+                class="type-to-filter-hint">
                 <a>{{ $t("WebInterviewUI.TypeToFilterForMore", { count: optionsCount }) }}</a>
             </li>
         </ul>
@@ -61,6 +66,9 @@ export default {
         },
     },
     computed: {
+        visibleOptions() {
+            return this.optionsCount > 0 ? this.options.slice(0, this.optionsCount) : this.options
+        },
         watermarkText() {
             return this.watermark || this.$t('WebInterviewUI.ClickToAnswer')
         },

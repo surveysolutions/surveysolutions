@@ -1015,4 +1015,7 @@ sin respuesta</value>
   <data name="MissingPermissions_Microphone_Interview" xml:space="preserve">
     <value>Se requiere acceso al micrófono para realizar esta entrevista. La entrevista no puede iniciarse hasta que se conceda el acceso.</value>
   </data>
+    <data name="TypeToFilterForMore" xml:space="preserve">
+    <value>Se muestran las primeras {0} opciones. Escriba para buscar más.</value>
+</data>
 </root>
