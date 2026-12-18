@@ -171,7 +171,8 @@ FROM mcr.microsoft.com/dotnet/aspnet:${DOTNET_VERSION}-alpine3.25
 ENV DOTNET_RUNNING_IN_CONTAINER=true
 ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
 
-RUN apk add --no-cache \ 
+RUN apk upgrade --no-cache \
+    && apk add --no-cache \
     \
     # .NET dependencies
     krb5-libs \
