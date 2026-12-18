@@ -6,6 +6,11 @@
             }) }}
             </h3>
 
+            <div class="button-holder top-actions" v-if="!isReadOnlyForUser">
+                <input type="button" class="btn lighter-hover"
+                    :value="$t('QuestionnaireEditor.SideBarAddCriticalityCondition')"
+                    @click="addNewCriticalityConditions()">
+            </div>
             <div class="empty-list" v-show="criticalityConditions.length == 0">
                 <p>{{ $t('QuestionnaireEditor.SideBarCriticalityConditionsEmptyLine1') }}</p>
                 <p>{{ $t('QuestionnaireEditor.SideBarCriticalityConditionsEmptyLine2') }}</p>
@@ -19,12 +24,6 @@
                         :questionnaire-id="questionnaireId" />
                 </li>
             </ul>
-            <div class="button-holder">
-                <input type="button" class="btn lighter-hover" v-if="!isReadOnlyForUser"
-                    :value="$t('QuestionnaireEditor.SideBarAddCriticalityCondition')"
-                    @click="addNewCriticalityConditions()">
-            </div>
-
         </perfect-scrollbar>
     </div>
 </template>
