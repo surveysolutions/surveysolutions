@@ -30,7 +30,7 @@ namespace WB.Services.Export.Interview
 
         public IEnumerable<InterviewEntity> GetInterviewEntities(Guid[] interviewsId, QuestionnaireDocument questionnaire)
         {
-            foreach (var group in questionnaire.GetAllStoredGroups())
+            foreach (var group in questionnaire.Find<Group>())
             {
                 var connection = tenantDbContext.Database.GetDbConnection();
                 var interviewsQuery = InterviewQueryBuilder.GetInterviewsQuery(@group);

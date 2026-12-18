@@ -95,7 +95,7 @@ namespace WB.Enumerator.Native.WebInterview.Controllers
                 QuestionnaireTitle = IsReviewMode()
                     ? string.Format(Resources.WebInterview.QuestionnaireNameFormat, questionnaire.Title, questionnaire.Version)
                     : questionnaire.Title,
-                FirstSectionId = questionnaire.GetFirstSectionId()?.FormatGuid(),
+                FirstSectionId = GetSectionsInDisplayOrder(statefulInterview, questionnaire).FirstOrDefault()?.Id.FormatGuid(),
                 QuestionnaireVersion = questionnaire.Version,
                 InterviewKey = statefulInterview.GetInterviewKey().ToString(),
                 InterviewCannotBeChanged = 
@@ -259,10 +259,12 @@ namespace WB.Enumerator.Native.WebInterview.Controllers
 
             var result = new PrefilledPageData
             {
-                FirstSectionId = questionnaire.GetFirstSectionId()?.FormatGuid(),
+                FirstSectionId = GetSectionsInDisplayOrder(statefulInterview, questionnaire).FirstOrDefault()?.Id.FormatGuid(),
                 Entities = interviewEntityWithTypes,
                 Details = details,
-                HasAnyQuestions = interviewEntityWithTypes.Length > 1
+                HasAnyQuestions = interviewEntityWithTypes.Length > 1,
+                HasFeedback = !string.IsNullOrWhiteSpace(statefulInterview.SupervisorRejectComment)
+                    || GetCoverComments(statefulInterview).Any()
             };
 
             return result;
@@ -308,7 +310,10 @@ namespace WB.Enumerator.Native.WebInterview.Controllers
 
             foreach (var elementId in ids)
             {
-                if (questionnaire.IsTableRoster(elementId.Id) || questionnaire.IsMatrixRoster(elementId.Id))
+                var tableWithRandomizedChildren = questionnaire.IsTableRoster(elementId.Id)
+                    && questionnaire.HasRandomizedChildren(elementId.Id);
+                if ((questionnaire.IsTableRoster(elementId.Id) && !tableWithRandomizedChildren)
+                    || questionnaire.IsMatrixRoster(elementId.Id))
                 {
                     var tableRosterIdentity = new Identity(elementId.Id, sectionIdentity.RosterVector);
                     if (!groupIds.Contains(tableRosterIdentity))
@@ -318,7 +323,7 @@ namespace WB.Enumerator.Native.WebInterview.Controllers
 
                 groupIds.Add(elementId);
 
-                if (questionnaire.IsFlatRoster(elementId.Id))
+                if (questionnaire.IsFlatRoster(elementId.Id) || tableWithRandomizedChildren)
                 {
                     var groupEntitiesIds = GetGroupEntitiesIds(elementId);
                     groupIds.AddRange(groupEntitiesIds);
@@ -374,10 +379,8 @@ namespace WB.Enumerator.Native.WebInterview.Controllers
                 return button;
             }
 
-            var sections = callerQuestionnaire.GetAllSections()
-                .Where(sec => 
-                    statefulInterview.IsEnabled(Identity.Create(sec, RosterVector.Empty)) 
-                    && !callerQuestionnaire.IsCoverPage(sec))
+            var sections = GetSectionsInDisplayOrder(statefulInterview, callerQuestionnaire)
+                .Select(sec => sec.Id)
                 .ToArray();
 
             if (sectionId == null)
@@ -434,6 +437,14 @@ namespace WB.Enumerator.Native.WebInterview.Controllers
                 Title = statefulInterview.GetGroup(nextSectionId).Title.BrowserReadyText,
                 Type = ButtonType.Next
             }, statefulInterview.GetGroup(nextSectionId));
+        }
+
+        private static IEnumerable<Identity> GetSectionsInDisplayOrder(IStatefulInterview interview, IQuestionnaire questionnaire)
+        {
+            return interview.OrderForDisplay(null, questionnaire.GetAllSections()
+                .Where(section => !questionnaire.IsCoverPage(section))
+                .Select(section => Identity.Create(section, RosterVector.Empty))
+                .Where(interview.IsEnabled));
         }
 
         [SuppressMessage("ReSharper", "UnusedMember.Global", Justification = "Used by HqApp @store.actions.js")]
@@ -687,6 +698,10 @@ namespace WB.Enumerator.Native.WebInterview.Controllers
             };
         }
 
+        private IEnumerable<Identity> GetCoverComments(IStatefulInterview interview)
+            => IsReviewMode() ? interview.GetAllCommentedEnabledQuestions()
+                : interview.GetCommentedBySupervisorQuestionsVisibleToInterviewer();
+
         [SuppressMessage("ReSharper", "UnusedMember.Global", Justification = "Used by HqApp @store.actions.js")]
         public virtual CoverInfo GetCoverInfo(Guid interviewId)
         {
@@ -695,8 +710,7 @@ namespace WB.Enumerator.Native.WebInterview.Controllers
             var questionnaire = this.GetCallerQuestionnaire(interview.QuestionnaireIdentity);
             if (questionnaire == null) return null;
 
-            var allCommented = IsReviewMode() ? interview.GetAllCommentedEnabledQuestions().ToList() :
-                                              interview.GetCommentedBySupervisorQuestionsVisibleToInterviewer().ToList();
+            var allCommented = GetCoverComments(interview).ToList();
 
             var commentedQuestionsCount = allCommented.Count;
             var commentedQuestions = allCommented.Take(30).ToArray();

@@ -22,6 +22,11 @@ namespace WB.Services.Export.Services.Implementation
                 commentsExporter.CommentsFileColumns.ToDictionary(x => x.Title, x => new HeaderItemDescription(x.Description, x.ValueType, x.VariableValueLabels)));
             serviceLabels.Add(assignmentActionsExporter.AssignmentActionsFileName,
                 assignmentActionsExporter.ActionFileColumns.ToDictionary(x => x.Title, x => new HeaderItemDescription(x.Description, x.ValueType, x.VariableValueLabels)));
+            serviceLabels.Add(InterviewItemsOrderExporter.FileName,
+                new[] { CommonHeaderItems.InterviewKey, CommonHeaderItems.InterviewId, CommonHeaderItems.Id1,
+                    CommonHeaderItems.Id2, CommonHeaderItems.Id3, CommonHeaderItems.Id4 }
+                    .Concat(InterviewItemsOrderExporter.ItemColumns)
+                    .ToDictionary(x => x.Title, x => new HeaderItemDescription(x.Description, x.ValueType, x.VariableValueLabels)));
         }
 
         private readonly Dictionary<string, Dictionary<string, HeaderItemDescription>> serviceLabels = 

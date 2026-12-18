@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Moq;
@@ -8,6 +9,7 @@ using MvvmCross.Tests;
 using NSubstitute;
 using NUnit.Framework;
 using WB.Core.BoundedContexts.Interviewer.Views;
+using WB.Core.SharedKernels.DataCollection.Aggregates;
 using WB.Core.SharedKernels.DataCollection.ValueObjects.Interview;
 using WB.Core.SharedKernels.Enumerator.Services;
 using WB.Core.SharedKernels.Enumerator.Services.Infrastructure;
@@ -25,6 +27,31 @@ namespace WB.Tests.Unit.BoundedContexts.Interviewer.ViewModels
         {
             base.Setup();
             Ioc.RegisterSingleton<IMvxMessenger>(Mock.Of<IMvxMessenger>());
+        }
+
+        [Test]
+        public void when_starting_without_cover_should_follow_enabled_section_display_order()
+        {
+            var sections = Enumerable.Range(1, 8).Select(i =>
+            {
+                var section = Abc.Create.Entity.Group(Guid.Parse($"00000000-0000-0000-0000-{i:D12}"));
+                section.RandomizeOrder = true;
+                return section;
+            }).ToArray();
+            var document = Abc.Create.Entity.QuestionnaireDocument(children: sections);
+            var questionnaire = Abc.Create.Entity.PlainQuestionnaire(document);
+            var interview = Abc.SetUp.StatefulInterview(document);
+            interview.SetId(Guid.Parse("10000000-0000-0000-0000-000000000001"));
+            var sut = new TestableInterviewViewModel(Mock.Of<IInterviewViewModelFactory>(), Substitute.For<NavigationState>());
+            var order = interview.OrderForDisplay(null, interview.GetEnabledSections().Select(s => s.Identity)).ToArray();
+
+            order[0].Id.Should().NotBe(sections[0].PublicKey);
+            foreach (var section in order)
+            {
+                sut.DefaultScreen(interview, questionnaire).TargetGroup.Should().Be(section);
+                interview.GetGroup(section).Disable();
+            }
+            sut.DefaultScreen(interview, questionnaire).TargetScreen.Should().Be(ScreenType.Complete);
         }
 
         [Test]
@@ -179,6 +206,9 @@ namespace WB.Tests.Unit.BoundedContexts.Interviewer.ViewModels
             public override Task NavigateBack() => Task.CompletedTask;
 
             public new GroupStatus Status => base.Status;
+
+            public NavigationIdentity DefaultScreen(IStatefulInterview interview, IQuestionnaire questionnaire)
+                => GetDefaultScreenToNavigate(interview, questionnaire);
 
             /// <summary>Directly invokes <see cref="UpdateCurrentScreenViewModel"/> for the current screen type.</summary>
             public void SimulateNavigateToCurrentScreen()

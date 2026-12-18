@@ -195,7 +195,7 @@ namespace WB.UI.Headquarters.Controllers
             var questionnaire = questionnaireStorage.GetQuestionnaireOrThrow(interview.QuestionnaireIdentity, null);
             if (questionnaire.IsCoverPage(sectionIdentity.Id) && !IsNeedShowCoverPage(interview, questionnaire))
             {
-                return this.RedirectToFirstEnabledSection(id, interview, sectionIdentity.Id);
+                return this.RedirectToFirstDisplayedSection(id, interview, questionnaire);
             }
 
             return this.View("Index", GetInterviewModel(id, interview, webInterviewConfig));
@@ -551,8 +551,7 @@ namespace WB.UI.Headquarters.Controllers
                 return View("Index", GetInterviewModel(id, interview, webInterviewConfig));
             }
             
-            var firstSectionUrl = GenerateUrl(nameof(Section), id, questionnaire.GetFirstSectionId().FormatGuid());
-            return Redirect(firstSectionUrl);
+            return this.RedirectToFirstDisplayedSection(id, interview, questionnaire);
         }
 
 
@@ -1046,6 +1045,18 @@ namespace WB.UI.Headquarters.Controllers
                     : GenerateUrl(@"Section", id, section.Identity.ToString());
 
             return Redirect(uri);
+        }
+
+        private RedirectResult RedirectToFirstDisplayedSection(string id, IStatefulInterview interview, IQuestionnaire questionnaire)
+        {
+            var sections = questionnaire.GetAllSections()
+                .Where(section => !questionnaire.IsCoverPage(section))
+                .Select(section => Identity.Create(section, RosterVector.Empty))
+                .Where(interview.IsEnabled);
+            var first = interview.OrderForDisplay(null, sections).FirstOrDefault();
+            return Redirect(first == null
+                ? GenerateUrl(nameof(Complete), id)
+                : GenerateUrl(nameof(Section), id, first.ToString()));
         }
 
         private bool IsAuthorizedUser(Guid responsibleId)

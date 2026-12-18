@@ -299,6 +299,7 @@ namespace WB.Enumerator.Native.WebInterview.Models
         public string RosterTitle { get; set; }
         public GroupStatus Status { get; set; }
         public Validity Validity { get; set; } = new Validity();
+        public Dictionary<string, int[]> RandomizedOptions { get; set; }
     }
 
     public class RosterQuestionReference
@@ -313,6 +314,7 @@ namespace WB.Enumerator.Native.WebInterview.Models
     public class TableOrMatrixRosterQuestionReference : RosterQuestionReference
     {
         public CategoricalOption[] Options { get; set; }
+        public bool RandomizeAnswerOptions { get; set; }
     }
 
     public class Sidebar

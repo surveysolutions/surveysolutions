@@ -4,6 +4,7 @@ using ApprovalTests.Core;
 using ApprovalTests.Namers;
 using ApprovalTests.Reporters;
 using ApprovalTests.Reporters.TestFrameworks;
+using FluentAssertions;
 using NUnit.Framework;
 using WB.Services.Export.Interview;
 using WB.Services.Export.Questionnaire;
@@ -16,6 +17,22 @@ namespace WB.Services.Export.Tests.Services.Interview
     [UseReporter(typeof(DiffReporter), typeof(NUnit4Reporter))]
     public class InterviewQueryBuilderTests
     {
+        [TestCase(false)]
+        [TestCase(true)]
+        public void should_read_container_only_group_enablement_from_its_level(bool insideRoster)
+        {
+            var container = Create.Group(Id.gB, "container", Create.Group(Id.gC, "child"));
+            var questionnaire = Create.QuestionnaireDocument(Id.gA, 6, "quest",
+                insideRoster ? Create.Roster(Id.gD, "roster", container) : container);
+
+            var query = InterviewQueryBuilder.GetInterviewsQuery(container);
+
+            query.Should().Contain($"\"{container.EnablementTableName}\" enablement");
+            query.Should().Contain($"enablement.\"{container.ColumnName}\" as \"enablement__{container.ColumnName}\"");
+            if (insideRoster)
+                query.Should().Contain("data__roster__vector");
+        }
+
         [Test]
         public void should_not_include_static_text_in_data_part_of_query()
         {
