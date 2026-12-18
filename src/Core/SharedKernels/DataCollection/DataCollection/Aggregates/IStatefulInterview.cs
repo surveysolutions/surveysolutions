@@ -79,6 +79,8 @@ namespace WB.Core.SharedKernels.DataCollection.Aggregates
 
         InterviewTreeQuestion GetQuestion(Identity identity);
 
+        bool IsQuestionChangedSinceLastRejection(Identity identity);
+
         InterviewTreeStaticText GetStaticText(Identity identity);
 
         bool HasGroup(Identity group);
@@ -151,6 +153,7 @@ namespace WB.Core.SharedKernels.DataCollection.Aggregates
         object GetVariableValueByOrDeeperRosterLevel(Guid variableId, RosterVector variableRosterVector);
 
         IEnumerable<Identity> GetInvalidEntitiesInInterview();
+        IEnumerable<Identity> GetInvalidEntitiesInInterviewForSupervisor();
 
         bool IsFirstEntityBeforeSecond(Identity first, Identity second);
 
