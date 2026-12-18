@@ -1062,4 +1062,7 @@
   <data name="MissingPermissions_Microphone_Interview" xml:space="preserve">
     <value>Для проведення інтерв'ю потрібен доступ до мікрофона. Інтерв'ю не можна розпочати, доки не надано доступ.</value>
   </data>
+  <data name="TypeToFilterForMore" xml:space="preserve">
+    <value>Показано перші {0} варіантів. Почніть вводити, щоб знайти більше.</value>
+  </data>
 </root>

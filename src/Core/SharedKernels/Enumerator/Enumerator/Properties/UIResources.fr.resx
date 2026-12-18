@@ -1018,4 +1018,7 @@ sans réponse</value>
   <data name="MissingPermissions_Microphone_Interview" xml:space="preserve">
     <value>L'accès au microphone est requis pour mener cet entretien. L'entretien ne peut pas être démarré tant que l'accès n'est pas accordé.</value>
   </data>
+  <data name="TypeToFilterForMore" xml:space="preserve">
+    <value>Affichage des {0} premières options. Saisissez du texte pour en rechercher d’autres.</value>
+  </data>
 </root>

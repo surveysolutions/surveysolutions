@@ -33,6 +33,7 @@
                             :questionId="$me.id"
                             @input="appendCompboboxItem"
                             :optionsSource="optionsSource"
+                            :optionsCount="optionsCount"
                             :watermark="!$me.acceptAnswer && !$me.isAnswered ? $t('Details.NoAnswer') : null" />
                     </div>
                 </div>
@@ -61,6 +62,7 @@ export default {
     data() {
         return {
             selectedOption: null,
+            optionsCount: 20,
         }
     },
     computed: {
@@ -96,7 +98,7 @@ export default {
             const excludedOptionIds = self.$me.answer
             const optionsPromise = api.post('getTopFilteredOptionsForQuestionWithExclude',
                 interviewId,
-                { id: this.$me.id, filter, count: 20, excludedOptionIds })
+                { id: this.$me.id, filter, count: this.optionsCount + 1, excludedOptionIds })
             return optionsPromise
                 .then(options => {
                     return loFilter(options.data, (o) => {

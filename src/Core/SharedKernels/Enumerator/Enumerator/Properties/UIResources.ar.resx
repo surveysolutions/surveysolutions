@@ -1018,4 +1018,7 @@
   <data name="MissingPermissions_Microphone_Interview" xml:space="preserve">
     <value>يلزم الوصول إلى الميكروفون لإجراء هذه المقابلة. لا يمكن بدء المقابلة حتى يتم منح الإذن.</value>
   </data>
+    <data name="TypeToFilterForMore" xml:space="preserve">
+    <value>يتم عرض أول {0} من الخيارات. اكتب للبحث عن المزيد.</value>
+</data>
 </root>

@@ -1219,4 +1219,7 @@
   <data name="MissingPermissions_Microphone_Interview" xml:space="preserve">
     <value>តម្រូវឱ្យមានការអនុញ្ញាតប្រើមីក្រូហ្វូន ដើម្បីធ្វើបទសម្ភាសន៍នេះ។ បទសម្ភាសន៍មិនអាចចាប់ផ្តើមបានទេ រហូតដល់មានការអនុញ្ញាត។</value>
   </data>
+  <data name="TypeToFilterForMore" xml:space="preserve">
+    <value>កំពុងបង្ហាញជម្រើស {0} ដំបូង។ វាយបញ្ចូលដើម្បីស្វែងរកបន្ថែម។</value>
+  </data>
 </root>
