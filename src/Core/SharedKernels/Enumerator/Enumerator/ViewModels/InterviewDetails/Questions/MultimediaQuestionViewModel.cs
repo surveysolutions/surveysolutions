@@ -137,12 +137,11 @@ namespace WB.Core.SharedKernels.Enumerator.ViewModels.InterviewDetails.Questions
 
         private async Task RequestAnswerAsync()
         {
-            var pictureFileName = this.GetPictureFileName();
-
             if (this.IsSignature)
             {
                 if (this.Answer?.Length > 0)
                 {
+                    var pictureFileName = this.GetPictureFileName();
                     var oldFileName = this.AnswerFileName;
                     var oldFileData = !string.IsNullOrEmpty(oldFileName) &&
                                       oldFileName == pictureFileName
@@ -194,10 +193,13 @@ namespace WB.Core.SharedKernels.Enumerator.ViewModels.InterviewDetails.Questions
 
                 try
                 {
+                    string pictureFileName = null;
                     Stream pictureStream = null;
                     if (choosen == UIResources.Multimedia_TakePhoto)
                     {
                         pictureStream = await this.pictureChooser.TakePicture();
+                        if (pictureStream != null)
+                            pictureFileName = this.GetPictureFileName();
                     }
                     else if (choosen == UIResources.Multimedia_PickFromGallery)
                     {
@@ -287,6 +289,9 @@ namespace WB.Core.SharedKernels.Enumerator.ViewModels.InterviewDetails.Questions
                         this.userInteractionService.ShowToast(mpe.Message);
                     else
                         await this.QuestionState.Validity.MarkAnswerAsNotSavedWithMessage(mpe.Message);
+                }
+                catch (OperationCanceledException)
+                {
                 }
             }
         }
