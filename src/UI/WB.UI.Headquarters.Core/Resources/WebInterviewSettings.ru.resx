@@ -137,6 +137,15 @@
   <data name="CustomizeEmailsText" xml:space="preserve">
     <value>Настройка текстов писем</value>
   </data>
+  <data name="CustomizeAndSendEmailsText" xml:space="preserve">
+    <value>Настроить текст писем и отправить их</value>
+  </data>
+  <data name="SendNow" xml:space="preserve">
+    <value>ОТПРАВИТЬ СЕЙЧАС</value>
+  </data>
+  <data name="SendNowTooltip" xml:space="preserve">
+    <value>Напоминания типа «{{reminderType}}» для всех заданий и интервью будут отправлены прямо сейчас, без ожидания.</value>
+  </data>
   <data name="Invitation" xml:space="preserve">
     <value>Приглашение</value>
   </data>
@@ -309,4 +318,8 @@
   <data name="AddressDescription" xml:space="preserve">
       <value>Здесь будет отображен адрес вашей организации, указанный в вашей учетной записи на сервере массовой рассылки.</value>
   </data>
+  <data name="ReminderDeliveryFailed" xml:space="preserve"><value>Не удалось отправить письма с напоминаниями.</value></data>
+  <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>Не удалось подтвердить доставку некоторых писем с напоминаниями; повторная отправка не выполнялась.</value></data>
+  <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>Сейчас отправляется другая партия писем с напоминаниями.</value></data>
+  <data name="ReminderSchedulingFailed" xml:space="preserve"><value>Не удалось запланировать отправку писем с напоминаниями.</value></data>
 </root>

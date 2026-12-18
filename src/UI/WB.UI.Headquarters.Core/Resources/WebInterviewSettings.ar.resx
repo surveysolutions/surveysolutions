@@ -135,6 +135,15 @@
     <data name="CustomizeEmailsText" xml:space="preserve">
   <value>تخصيص نصوص البريد الإلكتروني</value>
 </data>
+   <data name="CustomizeAndSendEmailsText" xml:space="preserve">
+  <value>تخصيص نص رسائل البريد الإلكتروني وإرسالها</value>
+</data>
+   <data name="SendNow" xml:space="preserve">
+  <value>إرسال الآن</value>
+</data>
+   <data name="SendNowTooltip" xml:space="preserve">
+  <value>سيتم إرسال التذكيرات من نوع {{reminderType}} لجميع التكليفات والمقابلات الآن، دون فترة انتظار.</value>
+</data>
     <data name="Invitation" xml:space="preserve">
   <value>دعوة</value>
 </data>
@@ -309,4 +318,8 @@
     <data name="AddressDescription" xml:space="preserve">
       <value>هنا سيظهر عنوان مؤسستك كما هو محدد في حسابك على خادم البريد الجماعي.</value>
   </data>
+  <data name="ReminderDeliveryFailed" xml:space="preserve"><value>تعذر إرسال رسائل التذكير الإلكترونية.</value></data>
+  <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>تعذر تأكيد تسليم بعض رسائل التذكير الإلكترونية؛ لم تتم إعادة إرسالها.</value></data>
+  <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>يجري حاليًا إرسال دفعة أخرى من رسائل التذكير الإلكترونية.</value></data>
+  <data name="ReminderSchedulingFailed" xml:space="preserve"><value>تعذرت جدولة إرسال رسائل التذكير الإلكترونية.</value></data>
 </root>
