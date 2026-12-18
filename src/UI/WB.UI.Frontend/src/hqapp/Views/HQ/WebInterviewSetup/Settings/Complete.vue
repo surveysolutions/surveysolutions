@@ -18,6 +18,7 @@
                                     <md-editor
                                         ref="completeScreenText"
                                         :model-value="webInterviewPageMessages['completeScreenText'].text"
+                                        :show-image-button="false"
                                         @update:model-value="updateCompleteScreenText($event, handleChange)"
                                         data-vv-name="completeScreenText"
                                         :aria-label="$t('WebInterviewSettings.CompleteScreenText')">

@@ -72,6 +72,7 @@
                 <span class="glyphicon glyphicon-sort-by-order"></span>
             </button>
             <button type="button"
+                v-if="showImageButton"
                 @click="addImage"
                 aria-label="Insert Image"
                 title="Insert Image">
@@ -370,6 +371,7 @@ export default {
         modelValue: { type: String, required: true },
         supportHtml: { type: Boolean, required: false, default: false },
         ariaLabel: { type: String, required: false, default: '' },
+        showImageButton: { type: Boolean, required: false, default: true },
     },
     data() {
         return {

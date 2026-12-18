@@ -15,7 +15,7 @@
             </div>
         </div>
 
-        <div class="wrapper-info" v-if="completeScreenTextHtml">
+        <div class="wrapper-info complete-screen-text-wrapper" v-if="completeScreenTextHtml">
             <div class="container-info complete-screen-text" v-dompurify-html="completeScreenTextHtml"></div>
         </div>
 
@@ -120,6 +120,10 @@
 
 .wrapper-info {
     border-bottom: none;
+}
+
+.wrapper-info.complete-screen-text-wrapper {
+    padding-top: 0;
 }
 
 .complete-tabs {
