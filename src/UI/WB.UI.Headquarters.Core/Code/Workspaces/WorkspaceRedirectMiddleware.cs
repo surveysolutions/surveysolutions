@@ -26,15 +26,15 @@ namespace WB.UI.Headquarters.Code.Workspaces
 
         public async Task Invoke(HttpContext context)
         {
+            var contextAccessor = context.RequestServices.GetRequiredService<IWorkspaceContextAccessor>();
+
+            var currentWorkspace = contextAccessor.CurrentWorkspace();
+
             if (context.Request.Path.StartsWithSegments("/UnderConstruction"))
             {
                 await next(context).ConfigureAwait(false);
                 return;
             }
-
-            var contextAccessor = context.RequestServices.GetRequiredService<IWorkspaceContextAccessor>();
-
-            var currentWorkspace = contextAccessor.CurrentWorkspace();
 
             if (currentWorkspace == null
                 && !NotScopedToWorkspacePaths

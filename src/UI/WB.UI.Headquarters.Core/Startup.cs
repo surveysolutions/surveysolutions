@@ -546,11 +546,12 @@ namespace WB.UI.Headquarters
             
             app.UseAppMetrics(Configuration);
             app.UseRouting();
+            app.UseAdministrationWorkspaceCompatibility();
             app.UseRequestDecompression();
             app.UseCors();
 
             app.UseCookiePolicy();
-            app.UseAuthentication();
+            app.UseWorkspaceAuthentication();
 
             app.UseResetPasswordRedirect();
             app.UseRedirectIntoWorkspace();

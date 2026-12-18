@@ -23,7 +23,11 @@
                 <span class="icon-bar bottom-menu"></span>
             </button>
             <div class="navbar-brand">
-                @if (isSystemWorkspace)
+                @if (workspace?.IsAdministrationWorkspace() == true)
+                {
+                    <a class="logo" asp-action="Index" asp-controller="Workspaces"></a>
+                }
+                else if (isSystemWorkspace)
                 {
                     <a class="logo" asp-action="Index" asp-controller="UsersManagement"></a>
                 }
