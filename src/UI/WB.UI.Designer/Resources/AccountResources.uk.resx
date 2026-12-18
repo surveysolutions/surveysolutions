@@ -303,4 +303,7 @@
   <data name="LastLoginDate" xml:space="preserve">
     <value>Дата останнього входу</value>
   </data>
+  <data name="NotFoundPageTitle" xml:space="preserve">
+    <value>Не знайдено</value>
+  </data>
 </root>

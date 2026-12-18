@@ -303,4 +303,7 @@
   <data name="LastLoginDate" xml:space="preserve">
     <value>Fecha del último inicio de sesión</value>
   </data>
+  <data name="NotFoundPageTitle" xml:space="preserve">
+    <value>No encontrado</value>
+  </data>
 </root>

@@ -306,4 +306,7 @@
   <data name="PendingEmailUpdate" xml:space="preserve">
     <value>Actualizare în așteptare la {0}</value>
   </data>
+  <data name="NotFoundPageTitle" xml:space="preserve">
+    <value>Nu a fost găsit</value>
+  </data>
 </root>

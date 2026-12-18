@@ -55,6 +55,7 @@
                         <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/LoginPage_login"
                                 android:inputType="textVisiblePassword|textNoSuggestions"
+                                android:textDirection="firstStrong"
                                 android:singleLine="true"
                                 style="@style/Login_Editor"
                                 local:MvxBind="Text UserName; Enabled False;"/>
@@ -69,6 +70,7 @@
                             local:MvxBind="Hint Localization('PasswordHint'); Error PasswordError">
                         <com.google.android.material.textfield.TextInputEditText
                                 android:inputType="textPassword"
+                                android:textDirection="firstStrong"
                                 style="@style/Login_Editor"
                                 android:id="@+id/LoginPage_password"
                                 local:MvxBind="Text Password;"/>
@@ -77,7 +79,7 @@
                     <LinearLayout android:layout_width="wrap_content"
                                   android:layout_height="wrap_content"
                                   android:orientation="horizontal"
-                                  android:gravity="left">
+                                  android:gravity="start">
                         <Button style="@style/Login_Button"
                                 local:MvxBind="Click SignInCommand; Text Localization('LoginText');"/>
                         <Button style="@style/Login_OnlineSingin_Button"
