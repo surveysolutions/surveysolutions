@@ -367,7 +367,7 @@ namespace WB.Enumerator.Native.WebInterview.Services
 
                 this.PutValidationMessages(result.Validity, callerInterview, identity, questionnaire, isReviewMode);
                 this.PutHideInstructions(result, identity, questionnaire);
-                this.ApplyDisablement(result, identity, questionnaire);
+                this.ApplyDisablement(result, identity, questionnaire, question.Parent);
                 this.ApplyReviewState(result, question, callerInterview, isReviewMode);
                 result.Comments = this.GetComments(question);
 
@@ -394,7 +394,7 @@ namespace WB.Enumerator.Native.WebInterview.Services
                 
                 result.Title = this.webNavigationService.MakeNavigationLinks(result.Title, identity, questionnaire, callerInterview, webLinksVirtualDirectory);
 
-                this.ApplyDisablement(result, identity, questionnaire);
+                this.ApplyDisablement(result, identity, questionnaire, staticText.Parent);
                 this.PutValidationMessages(result.Validity, callerInterview, identity, questionnaire, isReviewMode);
                 return result;
             }
@@ -526,14 +526,18 @@ namespace WB.Enumerator.Native.WebInterview.Services
                     .Select(x => this.webNavigationService.MakeNavigationLinks(x, identity, questionnaire, callerInterview, WebLinksVirtualDirectory(isReview))).ToArray();
         }
 
-        private void ApplyDisablement(InterviewEntity result, Identity identity, IQuestionnaire questionnaire)
+        private void ApplyDisablement(InterviewEntity result, Identity identity, IQuestionnaire questionnaire, IInterviewTreeNode parent = null)
         {
             if (result.IsDisabled && result.Title != null)
             {
                 result.Title = HtmlRemovalRegex.Replace(result.Title, string.Empty);
             }
 
-            result.HideIfDisabled = questionnaire.ShouldBeHiddenIfDisabled(identity.Id);
+            result.HideIfDisabled = questionnaire.ShouldBeHiddenIfDisabled(identity.Id)
+                || (parent is InterviewTreeRoster && parent.IsDisabled()
+                    && questionnaire.IsTableRoster(parent.Identity.Id)
+                    && questionnaire.HasRandomizedChildren(parent.Identity.Id)
+                    && questionnaire.ShouldBeHiddenIfDisabled(parent.Identity.Id));
         }
 
         protected virtual void ApplyReviewState(GenericQuestion result, InterviewTreeQuestion question, IStatefulInterview callerInterview, bool isReviewMode)

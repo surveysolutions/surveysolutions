@@ -230,7 +230,7 @@ export default {
 
         if (isPrefilledSection) {
             const prefilledPageData = await api.get('getPrefilledEntities')
-            if (!prefilledPageData.hasAnyQuestions) {
+            if (!prefilledPageData.hasAnyQuestions && !prefilledPageData.hasFeedback) {
                 const loc = prefilledPageData.firstSectionId
                     ? { name: 'section', params: { sectionId: prefilledPageData.firstSectionId } }
                     : { name: 'complete' }

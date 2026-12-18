@@ -169,18 +169,17 @@ namespace WB.Core.SharedKernels.Enumerator.ViewModels.InterviewDetails
 
         protected virtual NavigationIdentity GetDefaultScreenToNavigate(IStatefulInterview interview, IQuestionnaire questionnaire)
         {
-            var sections = interview
-                .GetAllEnabledGroupsAndRosters();
+            var sections = interview.OrderForDisplay(null, interview.GetEnabledSections().Select(section => section.Identity));
             var firstSection = questionnaire.IsCoverPageSupported
                                  && (
                                      HasPrefilledQuestions
                                      || HasNotEmptyNoteFromSupervior
                                      || HasCommentsFromSupervior
                                  )
-                ? sections.FirstOrDefault(id => questionnaire.IsCoverPage(id.Identity.Id))
-                : sections.FirstOrDefault(id => !questionnaire.IsCoverPage(id.Identity.Id));
+                ? sections.FirstOrDefault(id => questionnaire.IsCoverPage(id.Id))
+                : sections.FirstOrDefault(id => !questionnaire.IsCoverPage(id.Id));
 
-            return firstSection == null ? NavigationIdentity.CreateForCompleteScreen() : NavigationIdentity.CreateForGroup(firstSection.Identity);
+            return firstSection == null ? NavigationIdentity.CreateForCompleteScreen() : NavigationIdentity.CreateForGroup(firstSection);
         }
 
         private void AnswerNotifierOnQuestionAnswered(object sender, EventArgs eventArgs)

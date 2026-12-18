@@ -184,6 +184,32 @@ namespace WB.Tests.Unit.Applications.Headquarters.WebInterview
                 Is.EqualTo(entities.Select(x => x.Identity)));
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void Randomized_table_questions_follow_disabled_instance_visibility(bool hideIfDisabled)
+        {
+            var question = Create.Entity.NumericIntegerQuestion(Id.g1);
+            question.RandomizeOrder = true;
+            var roster = Create.Entity.FixedRoster(Id.gB, displayMode: RosterDisplayMode.Table,
+                fixedTitles: new[] { Create.Entity.FixedTitle(1) }, children: new IComposite[] { question });
+            roster.HideIfDisabled = hideIfDisabled;
+            var doc = Create.Entity.QuestionnaireDocumentWithOneChapter(Id.gA, new IComposite[] { roster });
+            var interview = SetUp.StatefulInterview(doc);
+            var controller = CreateInterviewDataController(interview, doc);
+            var vector = Create.RosterVector(1);
+            var instance = interview.GetGroup(Create.Identity(Id.gB, vector));
+            var ids = new[] { Create.Identity(Id.g1, vector).ToString() };
+
+            instance.Disable();
+            var child = controller.GetEntitiesDetails(interview.Id, ids).Single();
+            Assert.That(child.IsDisabled, Is.True);
+            Assert.That(child.HideIfDisabled, Is.EqualTo(hideIfDisabled));
+
+            instance.Enable();
+            interview.Apply(Create.Event.QuestionsDisabled(new[] { Create.Identity(Id.g1, vector) }));
+            Assert.That(controller.GetEntitiesDetails(interview.Id, ids).Single().HideIfDisabled, Is.False);
+        }
+
         [Test]
         public void Table_roster_with_randomized_children_tracks_added_and_removed_instances()
         {
@@ -336,6 +362,7 @@ namespace WB.Tests.Unit.Applications.Headquarters.WebInterview
 
             var coverInfo = webInterview.GetCoverInfo(statefulInterview.Id);
 
+            Assert.That(webInterview.GetPrefilledEntities(statefulInterview.Id).HasFeedback, Is.True);
             Assert.That(coverInfo.EntitiesWithComments.Length, Is.EqualTo(1));
             Assert.That(coverInfo.EntitiesWithComments.Single().Id, Is.EqualTo(Create.Identity(intQuestionId, Create.RosterVector(1)).ToString()));
             Assert.That(coverInfo.EntitiesWithComments.Single().ParentId, Is.EqualTo(groupId.FormatGuid()));

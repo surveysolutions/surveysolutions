@@ -30,6 +30,7 @@ namespace WB.Enumerator.Native.WebInterview.Models
         public string FirstSectionId { get; set; }
 
         public bool HasAnyQuestions { get; set; }
+        public bool HasFeedback { get; set; }
     }
 
     public class ButtonState : InterviewEntity

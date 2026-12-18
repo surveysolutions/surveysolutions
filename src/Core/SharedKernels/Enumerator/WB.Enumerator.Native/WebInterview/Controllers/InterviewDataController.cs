@@ -262,7 +262,9 @@ namespace WB.Enumerator.Native.WebInterview.Controllers
                 FirstSectionId = GetSectionsInDisplayOrder(statefulInterview, questionnaire).FirstOrDefault()?.Id.FormatGuid(),
                 Entities = interviewEntityWithTypes,
                 Details = details,
-                HasAnyQuestions = interviewEntityWithTypes.Length > 1
+                HasAnyQuestions = interviewEntityWithTypes.Length > 1,
+                HasFeedback = !string.IsNullOrWhiteSpace(statefulInterview.SupervisorRejectComment)
+                    || GetCoverComments(statefulInterview).Any()
             };
 
             return result;
@@ -696,6 +698,10 @@ namespace WB.Enumerator.Native.WebInterview.Controllers
             };
         }
 
+        private IEnumerable<Identity> GetCoverComments(IStatefulInterview interview)
+            => IsReviewMode() ? interview.GetAllCommentedEnabledQuestions()
+                : interview.GetCommentedBySupervisorQuestionsVisibleToInterviewer();
+
         [SuppressMessage("ReSharper", "UnusedMember.Global", Justification = "Used by HqApp @store.actions.js")]
         public virtual CoverInfo GetCoverInfo(Guid interviewId)
         {
@@ -704,8 +710,7 @@ namespace WB.Enumerator.Native.WebInterview.Controllers
             var questionnaire = this.GetCallerQuestionnaire(interview.QuestionnaireIdentity);
             if (questionnaire == null) return null;
 
-            var allCommented = IsReviewMode() ? interview.GetAllCommentedEnabledQuestions().ToList() :
-                                              interview.GetCommentedBySupervisorQuestionsVisibleToInterviewer().ToList();
+            var allCommented = GetCoverComments(interview).ToList();
 
             var commentedQuestionsCount = allCommented.Count;
             var commentedQuestions = allCommented.Take(30).ToArray();

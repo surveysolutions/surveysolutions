@@ -318,7 +318,7 @@ namespace WB.Core.BoundedContexts.Designer.Views.Questionnaire.Pdf
                         isLinked ? PdfStrings.QuestionType_Linked : "",
                         isCascading? PdfStrings.QuestionType_Cascading : "",
                         isCombobox? PdfStrings.QuestionType_Combobox : "",
-                        singleQuestion?.RandomizeAnswerOptions ?? false ? PdfStrings.QuestionType_RandomizedOptions : ""
+                        AreAnswerOptionsRandomized(question) ? PdfStrings.QuestionType_RandomizedOptions : ""
                     }).Where(x => !string.IsNullOrWhiteSpace(x));
 
                     var stringifiedQuestionOptions = string.Join(", ", questionOptions);
@@ -337,7 +337,7 @@ namespace WB.Core.BoundedContexts.Designer.Views.Questionnaire.Pdf
                         areAnswersOrdered ? PdfStrings.QuestionType_Ordered : "",
                         isYesNoView ? PdfStrings.QuestionType_YesNo : "",
                         isLinked ? PdfStrings.QuestionType_Linked : "",
-                        multyOptionsQuestion?.RandomizeAnswerOptions ?? false ? PdfStrings.QuestionType_RandomizedOptions : ""
+                        AreAnswerOptionsRandomized(question) ? PdfStrings.QuestionType_RandomizedOptions : ""
                     }).Where(x => !string.IsNullOrWhiteSpace(x));
                     var stringifiedQuestionOptions = string.Join(", ", questionOptions);
                     return PdfStrings.QuestionType_MultiSelect + (string.IsNullOrWhiteSpace(stringifiedQuestionOptions) ? "" : ": " + stringifiedQuestionOptions);

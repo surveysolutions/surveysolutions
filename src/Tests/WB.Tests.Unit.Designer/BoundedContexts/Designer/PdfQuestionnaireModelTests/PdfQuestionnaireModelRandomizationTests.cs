@@ -32,6 +32,25 @@ namespace WB.Tests.Unit.Designer.BoundedContexts.Designer.PdfQuestionnaireModelT
         }
 
         [Test]
+        public void GetFormattedQuestionType_omits_randomization_for_combobox_and_cascading_questions()
+        {
+            var single = Create.SingleOptionQuestion(Guid.NewGuid());
+            single.RandomizeAnswerOptions = true;
+            single.IsFilteredCombobox = true;
+            var multi = Create.MultyOptionsQuestion(Guid.NewGuid());
+            multi.RandomizeAnswerOptions = true;
+            multi.IsFilteredCombobox = true;
+            var cascading = Create.SingleOptionQuestion(Guid.NewGuid());
+            cascading.RandomizeAnswerOptions = true;
+            cascading.CascadeFromQuestionId = single.PublicKey;
+            var model = CreateModel(Create.QuestionnaireDocumentWithOneChapter(Guid.NewGuid(), single, multi, cascading));
+
+            Assert.That(model.GetFormattedQuestionType(single), Does.Not.Contain(PdfStrings.QuestionType_RandomizedOptions));
+            Assert.That(model.GetFormattedQuestionType(multi), Does.Not.Contain(PdfStrings.QuestionType_RandomizedOptions));
+            Assert.That(model.GetFormattedQuestionType(cascading), Does.Not.Contain(PdfStrings.QuestionType_RandomizedOptions));
+        }
+
+        [Test]
         public void GetFormattedQuestionType_for_question_without_randomized_options_should_not_mention_randomized_options()
         {
             var question = Create.SingleOptionQuestion(Guid.NewGuid());

@@ -8,9 +8,9 @@ import { createStore } from 'vuex'
 const source = await readFile(new URL('../../../src/webinterview/stores/store.actions.js', import.meta.url), 'utf8')
 const routerSource = await readFile(new URL('../../../src/webinterview/router/index.js', import.meta.url), 'utf8')
 
-async function setup(firstSectionId, isEnabled = false, details = () => ({ firstSectionId })) {
+async function setup(firstSectionId, isEnabled = false, details = () => ({ firstSectionId }), hasFeedback = false) {
     const api = { get: async name => name === 'getPrefilledEntities'
-        ? { hasAnyQuestions: false, firstSectionId }
+        ? { hasAnyQuestions: false, firstSectionId, hasFeedback, entities: ['NavigationButton'], details: [] }
         : name === 'getInterviewDetails' ? details() : isEnabled }
     const dependencies = {
         'lodash-es': { map: () => {}, debounce: fn => fn, uniq: () => {}, forEach: () => {} },
@@ -32,7 +32,11 @@ async function setup(firstSectionId, isEnabled = false, details = () => ({ first
 
     const store = createStore({
         state: { route: { params: {} }, webinterview: { firstSectionId: 'stale' } },
-        mutations: { SET_ROUTE: (state, route) => { state.route = route } },
+        mutations: {
+            SET_ROUTE: (state, route) => { state.route = route },
+            SET_SECTION_DATA: (state, entities) => { state.entities = entities },
+            SET_ENTITIES_DETAILS: () => {},
+        },
         actions: module.namespace.default,
     })
     const routeModule = new SourceTextModule(routerSource, {
@@ -78,6 +82,14 @@ for (const firstSectionId of ['first', null]) {
         assert.equal(router.currentRoute.value.params.interviewId, 'interview')
     })
 }
+
+test('legacy cover keeps supervisor feedback and the navigation button without prefilled questions', async () => {
+    const { store, router, navigation } = await setup('first', false, undefined, true)
+    await router.push('/interview/Cover')
+    await store.dispatch('fetchSectionEntities')
+    assert.equal(navigation(), undefined)
+    assert.deepEqual(store.state.entities, ['NavigationButton'])
+})
 
 test('an enabled section does not redirect', async () => {
     const { store, router, navigation } = await setup('first', true)

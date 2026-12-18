@@ -132,6 +132,7 @@ namespace WB.Tests.Web.Headquarters.Controllers.WebInterview
             var startButton = controller.GetNavigationButtonState(interview.Id, null, "NavigationButton", questionnaire);
 
             Assert.That(prefilled.HasAnyQuestions, Is.False);
+            Assert.That(prefilled.HasFeedback, Is.False);
             if (randomize && !disableFirst)
                 Assert.That(displayOrder[0].Id, Is.Not.EqualTo(sectionIds[0]));
             Assert.That(prefilled.FirstSectionId, Is.EqualTo(displayOrder[0].Id.FormatGuid()));
@@ -144,6 +145,21 @@ namespace WB.Tests.Web.Headquarters.Controllers.WebInterview
                 if (i + 1 < displayOrder.Length)
                     Assert.That(button.Target, Is.EqualTo(displayOrder[i + 1].ToString()));
             }
+        }
+
+        [Test]
+        public void Legacy_cover_without_prefilled_questions_reports_supervisor_rejection()
+        {
+            var document = Abc.Create.Entity.QuestionnaireDocumentWithOneChapter(Id.gA,
+                new IComposite[] { Abc.Create.Entity.NumericIntegerQuestion(Id.g1) });
+            var interview = SetUp.StatefulInterview(document);
+            interview.Apply(Abc.Create.Event.InterviewRejected(Id.gB, "Please revise"));
+            var controller = CreateInterviewDataController(interview, document);
+
+            var cover = controller.GetPrefilledEntities(interview.Id);
+
+            Assert.That(cover.HasAnyQuestions, Is.False);
+            Assert.That(cover.HasFeedback, Is.True);
         }
 
         [Test]
