@@ -28,41 +28,43 @@ namespace WB.Core.BoundedContexts.Headquarters.EmailProviders
         
         public async Task<string> SendEmailAsync(string to, string subject, string htmlBody, string textBody, List<EmailAttachment>? attachments)
         {
-            var settings = emailProviderSettingsStorage.GetById(AppSetting.EmailProviderSettings);
-            if (settings == null)
-                throw new Exception("Email provider was not set up properly");
-
-            var message = new MimeMessage();
-            message.From.Add(new MailboxAddress(settings.SenderName ?? string.Empty, settings.SenderAddress));
-            message.To.Add(new MailboxAddress(string.Empty, to));
-            message.Subject = subject;
-            
-            var body = new BodyBuilder()
+            var sendStarted = false;
+            try
             {
-                HtmlBody = htmlBody,
-                TextBody = textBody,
-            };
+                var settings = emailProviderSettingsStorage.GetById(AppSetting.EmailProviderSettings);
+                if (settings == null)
+                    throw new Exception("Email provider was not set up properly");
 
-            if (attachments != null)
-            {
-                foreach (var attachment in attachments)
+                var message = new MimeMessage();
+                message.From.Add(new MailboxAddress(settings.SenderName ?? string.Empty, settings.SenderAddress));
+                message.To.Add(new MailboxAddress(string.Empty, to));
+                message.Subject = subject;
+
+                var body = new BodyBuilder()
                 {
-                    var bytes = attachment.Content;
-                    var attachmentEntity = body.Attachments.Add(attachment.Filename, bytes, ContentType.Parse(attachment.ContentType));
-                    attachmentEntity.ContentDisposition = attachment.Disposition == EmailAttachmentDisposition.Inline 
-                        ? new ContentDisposition(ContentDisposition.Inline)
-                        : new ContentDisposition(ContentDisposition.Attachment);
-                    attachmentEntity.ContentId = attachment.ContentId ?? Guid.NewGuid().ToString();
-                }
-            }
-            
-            message.Body = body.ToMessageBody();
-            message.MessageId ??= MimeUtils.GenerateMessageId();
+                    HtmlBody = htmlBody,
+                    TextBody = textBody,
+                };
 
-            using (var client = new SmtpClient())
-            {
+                if (attachments != null)
+                {
+                    foreach (var attachment in attachments)
+                    {
+                        var bytes = attachment.Content;
+                        var attachmentEntity = body.Attachments.Add(attachment.Filename, bytes,
+                            ContentType.Parse(attachment.ContentType));
+                        attachmentEntity.ContentDisposition = attachment.Disposition == EmailAttachmentDisposition.Inline
+                            ? new ContentDisposition(ContentDisposition.Inline)
+                            : new ContentDisposition(ContentDisposition.Attachment);
+                        attachmentEntity.ContentId = attachment.ContentId ?? Guid.NewGuid().ToString();
+                    }
+                }
+
+                message.Body = body.ToMessageBody();
+                message.MessageId ??= MimeUtils.GenerateMessageId();
+
+                using var client = new SmtpClient();
                 SecureSocketOptions tls = settings.SmtpTlsEncryption ? SecureSocketOptions.Auto : SecureSocketOptions.None;
-                var sendStarted = false;
 
                 try
                 {
@@ -89,7 +91,8 @@ namespace WB.Core.BoundedContexts.Headquarters.EmailProviders
                     var statusCode = sendStarted && ex is not SmtpCommandException
                         ? HttpStatusCode.Accepted
                         : HttpStatusCode.BadGateway;
-                    throw new EmailServiceException(to, statusCode, statusCode == HttpStatusCode.Accepted, ex,
+                    throw new EmailServiceException(to, statusCode, sendStarted &&
+                        statusCode == HttpStatusCode.Accepted, ex,
                         ex.Message);
                 }
                 finally
@@ -104,6 +107,27 @@ namespace WB.Core.BoundedContexts.Headquarters.EmailProviders
                 }
 
                 return message.MessageId ?? string.Empty;
+            }
+            catch (AggregateException ae)
+            {
+                var statusCode = sendStarted && !ae.Flatten().InnerExceptions.All(x => x is SmtpCommandException)
+                    ? HttpStatusCode.Accepted
+                    : HttpStatusCode.BadGateway;
+                throw new EmailServiceException(to, statusCode, sendStarted &&
+                    statusCode == HttpStatusCode.Accepted, ae,
+                    ae.UnwrapAllInnerExceptions().Select(x => x.Message).ToArray());
+            }
+            catch (EmailServiceException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                var statusCode = sendStarted && ex is not SmtpCommandException
+                    ? HttpStatusCode.Accepted
+                    : HttpStatusCode.BadGateway;
+                throw new EmailServiceException(to, statusCode, sendStarted &&
+                    statusCode == HttpStatusCode.Accepted, ex, ex.Message);
             }
         }
 

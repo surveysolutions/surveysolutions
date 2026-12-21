@@ -343,6 +343,7 @@ namespace WB.UI.Headquarters.Controllers.Api.WebInterview
         public class ReconcileReminderDeliveryModel
         {
             [Required] public bool? Delivered { get; set; }
+            [Required] public System.Guid? AttemptId { get; set; }
         }
 
         [Authorize(Roles = "Administrator")]
@@ -365,7 +366,7 @@ namespace WB.UI.Headquarters.Controllers.Api.WebInterview
             try
             {
                 if (!await deliveryReconciliationService.ReconcileAsync(questionnaireIdentity, invitationId,
-                        model.Delivered.Value).ConfigureAwait(false))
+                        model.AttemptId.Value, model.Delivered.Value).ConfigureAwait(false))
                     return NotFound();
             }
             catch (ReminderDeliveryInProgressException exception)
@@ -377,6 +378,10 @@ namespace WB.UI.Headquarters.Controllers.Api.WebInterview
                 return Conflict(new { error = exception.Message });
             }
             catch (ReminderDeliveryRejectionPositionMissingException exception)
+            {
+                return Conflict(new { error = exception.Message });
+            }
+            catch (ReminderDeliveryAttemptConflictException exception)
             {
                 return Conflict(new { error = exception.Message });
             }

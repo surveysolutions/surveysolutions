@@ -108,6 +108,7 @@ namespace WB.UI.Headquarters.Services.Quartz
             await services.GetRequiredService<AssignmentsVerificationTask>().Schedule(repeatIntervalInSeconds: 300);
             await services.GetRequiredService<SendInvitationsTask>().ScheduleRunAsync();
             await services.GetRequiredService<SendRemindersTask>().Schedule(repeatIntervalInSeconds: 60 * 60);
+            await services.GetRequiredService<SendRemindersNowRecoveryTask>().Schedule(repeatIntervalInSeconds: 60);
             await services.GetRequiredService<SendInterviewCompletedTask>().Schedule(repeatIntervalInSeconds: 60);
             
             await services.GetRequiredService<ExportDataRetentionTask>().Schedule(repeatIntervalInSeconds: 60 * 60 * 6);

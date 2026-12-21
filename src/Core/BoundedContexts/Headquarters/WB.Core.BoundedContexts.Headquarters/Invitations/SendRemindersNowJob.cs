@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Quartz;
 using WB.Core.BoundedContexts.Headquarters.QuartzIntegration;
 using WB.Core.BoundedContexts.Headquarters.WebInterview;
+using WB.Core.GenericSubdomains.Portable.ServiceLocation;
 using WB.Core.Infrastructure.PlainStorage;
 using WB.Core.SharedKernels.DataCollection.Implementation.Entities;
 using WB.Core.BoundedContexts.Headquarters.Views;
@@ -83,6 +85,20 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
         public static string GetStorageKey(Guid operationId) => $"SendRemindersNowOperation-{operationId:N}";
     }
 
+    public class SendRemindersNowQueueIndex : AppSetting
+    {
+        public const string StorageKey = "SendRemindersNowQueueIndex";
+        public List<Guid> RequestIds { get; set; } = new List<Guid>();
+
+        public void Add(Guid requestId)
+        {
+            if (!RequestIds.Contains(requestId))
+                RequestIds.Add(requestId);
+        }
+
+        public void Remove(Guid requestId) => RequestIds.Remove(requestId);
+    }
+
     public enum SendRemindersNowState
     {
         Queued,
@@ -135,11 +151,16 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
     {
         public EmailTextTemplateType Type { get; set; }
         public Guid? RequestId { get; set; }
+        public Guid AttemptId { get; set; }
         public DateTime CreatedAtUtc { get; set; }
         public int IndexChunk { get; set; } = -1;
+        public QuestionnaireIdentity QuestionnaireIdentity { get; set; }
         public int? RejectedStatusPosition { get; set; }
 
-        public static string GetStorageKey(QuestionnaireIdentity questionnaireIdentity, int invitationId) =>
+        public static string GetStorageKey(int invitationId) =>
+            $"ReminderUnresolvedDelivery-{invitationId}";
+
+        public static string GetLegacyStorageKey(QuestionnaireIdentity questionnaireIdentity, int invitationId) =>
             $"ReminderUnresolvedDelivery-{questionnaireIdentity}-{invitationId}";
     }
 
@@ -198,6 +219,7 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
                 or SendRemindersNowState.PartiallyFailed)
             {
                 await CleanupDeliveryRecordsAsync(request.RequestId).ConfigureAwait(false);
+                await RemovePendingRequestAsync(request.RequestId).ConfigureAwait(false);
                 return;
             }
 
@@ -361,6 +383,13 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
                         var storage = locator.GetInstance<IPlainKeyValueStorage<SendRemindersNowStatus>>();
                         storage.Store(status, SendRemindersNowRequest.GetStatusStorageKey(status.RequestId));
                         storage.Store(status, storageKey);
+                        if (status.State is SendRemindersNowState.Completed or SendRemindersNowState.Failed
+                            or SendRemindersNowState.PartiallyFailed)
+                        {
+                            var unitOfWork = locator.GetInstance<IUnitOfWork>();
+                            return RemovePendingRequestAsync(locator, status.RequestId, unitOfWork);
+                        }
+
                         return Task.FromResult(true);
                     }).ConfigureAwait(false);
                     return;
@@ -371,6 +400,50 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
                         status.RequestId);
                 }
             }
+        }
+
+        private async Task<bool> RemovePendingRequestAsync(IServiceLocator locator, Guid requestId,
+            IUnitOfWork unitOfWork)
+        {
+            await ReminderEmailSendLock.AcquireQueueIndexAsync(unitOfWork).ConfigureAwait(false);
+            var storage = locator.GetInstance<IPlainKeyValueStorage<SendRemindersNowQueueIndex>>();
+            var index = storage.GetByIdUncached(SendRemindersNowQueueIndex.StorageKey);
+            if (index == null)
+                return true;
+
+            index.Remove(requestId);
+            if (index.RequestIds.Count == 0)
+                storage.Remove(SendRemindersNowQueueIndex.StorageKey);
+            else
+                storage.Store(index, SendRemindersNowQueueIndex.StorageKey);
+            return true;
+        }
+
+        private Task<bool> RemovePendingRequestAsync(Guid requestId) =>
+            rootScopeExecutor.ExecuteAsync(locator =>
+                RemovePendingRequestAsync(locator, requestId, locator.GetInstance<IUnitOfWork>()));
+    }
+
+    public class SendRemindersNowRecoveryJob : IJob
+    {
+        private readonly ISendRemindersNowService sendRemindersNowService;
+
+        public SendRemindersNowRecoveryJob(ISendRemindersNowService sendRemindersNowService)
+        {
+            this.sendRemindersNowService = sendRemindersNowService;
+        }
+
+        public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken = default)
+        {
+            await sendRemindersNowService.RecoverPendingAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    public class SendRemindersNowRecoveryTask : BaseTask
+    {
+        public SendRemindersNowRecoveryTask(ISchedulerFactory schedulerFactory)
+            : base(schedulerFactory, "Send reminders now recovery", typeof(SendRemindersNowRecoveryJob))
+        {
         }
     }
 }

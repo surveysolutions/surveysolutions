@@ -380,14 +380,18 @@ namespace WB.Core.BoundedContexts.Headquarters
             registry.Bind<InterviewDetailsBackgroundSchedulerTask>();
             registry.Bind<SendInvitationsTask>();
             registry.Bind<SendRemindersTask>();
+            registry.Bind<SendRemindersNowRecoveryTask>();
             registry.Bind<SyncPackagesReprocessorBackgroundJob>();
             registry.Bind<AssignmentsImportJob>();
             registry.Bind<SendInvitationsJob>();
             registry.Bind<AssignmentsVerificationJob>();
             registry.Bind<SendRemindersJob>();
+            registry.Bind<SendRemindersNowRecoveryJob>();
             registry.Bind<ISendRemindersNowService, SendRemindersNowService>();
             registry.Bind<IPlainKeyValueStorage<SendRemindersNowStatus>,
                 PostgresKeyValueStorage<SendRemindersNowStatus>>();
+            registry.Bind<IPlainKeyValueStorage<SendRemindersNowQueueIndex>,
+                PostgresKeyValueStorage<SendRemindersNowQueueIndex>>();
                 
             registry.Bind<SendInterviewCompletedJob>();
             registry.Bind<SendInterviewCompletedTask>();

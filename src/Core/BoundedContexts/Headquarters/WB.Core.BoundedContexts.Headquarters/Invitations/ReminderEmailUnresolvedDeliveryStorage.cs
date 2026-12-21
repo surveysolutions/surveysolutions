@@ -18,8 +18,8 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
             Guid? requestId,
             int? rejectedStatusPosition = null)
         {
-            var claimKey = ReminderEmailUnresolvedDelivery.GetStorageKey(questionnaireIdentity, invitationId);
-            var claim = deliveries.GetByIdUncached(claimKey);
+            var claimKey = ReminderEmailUnresolvedDelivery.GetStorageKey(invitationId);
+            var claim = Get(deliveries, questionnaireIdentity, invitationId);
             if (claim?.IndexChunk >= 0)
                 return;
 
@@ -42,8 +42,11 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
             {
                 Type = type,
                 RequestId = requestId,
-                CreatedAtUtc = DateTime.UtcNow
+                CreatedAtUtc = DateTime.UtcNow,
+                QuestionnaireIdentity = questionnaireIdentity
             };
+            if (claim.AttemptId == Guid.Empty)
+                claim.AttemptId = Guid.NewGuid();
             claim.RejectedStatusPosition ??= rejectedStatusPosition;
             claim.IndexChunk = chunkIndex;
             deliveries.Store(claim, claimKey);
@@ -60,6 +63,44 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
             indexes.Store(index, indexKey);
         }
 
+        public static ReminderEmailUnresolvedDelivery Get(
+            IPlainKeyValueStorage<ReminderEmailUnresolvedDelivery> deliveries,
+            QuestionnaireIdentity questionnaireIdentity,
+            int invitationId)
+        {
+            var claimKey = ReminderEmailUnresolvedDelivery.GetStorageKey(invitationId);
+            var claim = deliveries.GetByIdUncached(claimKey);
+            if (claim != null)
+            {
+                var changed = false;
+                if (claim.AttemptId == Guid.Empty)
+                {
+                    claim.AttemptId = Guid.NewGuid();
+                    changed = true;
+                }
+                if (claim.QuestionnaireIdentity == null)
+                {
+                    claim.QuestionnaireIdentity = questionnaireIdentity;
+                    changed = true;
+                }
+                if (changed)
+                    deliveries.Store(claim, claimKey);
+                return claim;
+            }
+
+            var legacyKey = ReminderEmailUnresolvedDelivery.GetLegacyStorageKey(questionnaireIdentity, invitationId);
+            claim = deliveries.GetByIdUncached(legacyKey);
+            if (claim == null)
+                return null;
+
+            if (claim.AttemptId == Guid.Empty)
+                claim.AttemptId = Guid.NewGuid();
+            claim.QuestionnaireIdentity ??= questionnaireIdentity;
+            deliveries.Store(claim, claimKey);
+            deliveries.Remove(legacyKey);
+            return claim;
+        }
+
         public static ReminderEmailUnresolvedDelivery Remove(
             IPlainKeyValueStorage<ReminderEmailUnresolvedDelivery> deliveries,
             IPlainKeyValueStorage<ReminderEmailUnresolvedDeliveryIndex> indexes,
@@ -67,12 +108,12 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
             QuestionnaireIdentity questionnaireIdentity,
             int invitationId)
         {
-            var claimKey = ReminderEmailUnresolvedDelivery.GetStorageKey(questionnaireIdentity, invitationId);
-            var claim = deliveries.GetByIdUncached(claimKey);
+            var claim = Get(deliveries, questionnaireIdentity, invitationId);
             if (claim == null)
                 return null;
 
-            var indexKey = ReminderEmailUnresolvedDeliveryIndex.GetStorageKey(questionnaireIdentity);
+            var indexIdentity = claim.QuestionnaireIdentity ?? questionnaireIdentity;
+            var indexKey = ReminderEmailUnresolvedDeliveryIndex.GetStorageKey(indexIdentity);
             var index = indexes.GetByIdUncached(indexKey);
             if (index != null)
             {
@@ -81,7 +122,7 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
                 {
                     for (var candidate = 0; candidate < index.ChunkCount; candidate++)
                     {
-                        var candidateKey = ReminderEmailUnresolvedDeliveryChunk.GetStorageKey(questionnaireIdentity,
+                        var candidateKey = ReminderEmailUnresolvedDeliveryChunk.GetStorageKey(indexIdentity,
                             candidate);
                         var candidateChunk = chunks.GetByIdUncached(candidateKey);
                         if (candidateChunk?.InvitationIds.Contains(invitationId) == true)
@@ -94,7 +135,7 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
 
                 if (chunkIndex >= 0)
                 {
-                    var chunkKey = ReminderEmailUnresolvedDeliveryChunk.GetStorageKey(questionnaireIdentity,
+                    var chunkKey = ReminderEmailUnresolvedDeliveryChunk.GetStorageKey(indexIdentity,
                         chunkIndex);
                     var chunk = chunks.GetByIdUncached(chunkKey);
                     if (chunk?.InvitationIds.Remove(invitationId) == true)
@@ -119,7 +160,7 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
                         while (index.ChunkCount > 0)
                         {
                             var lastChunkIndex = index.ChunkCount - 1;
-                            var lastChunkKey = ReminderEmailUnresolvedDeliveryChunk.GetStorageKey(questionnaireIdentity,
+                            var lastChunkKey = ReminderEmailUnresolvedDeliveryChunk.GetStorageKey(indexIdentity,
                                 lastChunkIndex);
                             var lastChunk = chunks.GetByIdUncached(lastChunkKey);
                             if (lastChunk?.InvitationIds.Count > 0)
@@ -136,7 +177,7 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
                     indexes.Store(index, indexKey);
             }
 
-            deliveries.Remove(claimKey);
+            deliveries.Remove(ReminderEmailUnresolvedDelivery.GetStorageKey(invitationId));
             return claim;
         }
 

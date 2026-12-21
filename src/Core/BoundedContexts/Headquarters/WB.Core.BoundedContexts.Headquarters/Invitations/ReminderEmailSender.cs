@@ -25,7 +25,6 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
         private readonly IPlainKeyValueStorage<ReminderEmailDeliveryOutcomes> deliveryOutcomes;
         private readonly IPlainKeyValueStorage<ReminderEmailDeliveryInvitationChunk> deliveryInvitationChunks;
         private readonly IPlainKeyValueStorage<ReminderEmailDeliveryCheckpoint> deliveryCheckpoints;
-        private readonly IPlainKeyValueStorage<ReminderEmailUnresolvedDelivery> unresolvedDeliveries;
         private readonly IPlainKeyValueStorage<ReminderEmailUnresolvedDeliveryIndex> unresolvedDeliveryIndexes;
         private readonly IWebInterviewEmailRenderer webInterviewEmailRenderer;
         private readonly IInScopeExecutor inScopeExecutor;
@@ -40,7 +39,6 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
             IPlainKeyValueStorage<ReminderEmailDeliveryOutcomes> deliveryOutcomes,
             IPlainKeyValueStorage<ReminderEmailDeliveryInvitationChunk> deliveryInvitationChunks,
             IPlainKeyValueStorage<ReminderEmailDeliveryCheckpoint> deliveryCheckpoints,
-            IPlainKeyValueStorage<ReminderEmailUnresolvedDelivery> unresolvedDeliveries,
             IPlainKeyValueStorage<ReminderEmailUnresolvedDeliveryIndex> unresolvedDeliveryIndexes,
             IWebInterviewEmailRenderer webInterviewEmailRenderer,
             IInScopeExecutor inScopeExecutor,
@@ -54,7 +52,6 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
             this.deliveryOutcomes = deliveryOutcomes;
             this.deliveryInvitationChunks = deliveryInvitationChunks;
             this.deliveryCheckpoints = deliveryCheckpoints;
-            this.unresolvedDeliveries = unresolvedDeliveries;
             this.unresolvedDeliveryIndexes = unresolvedDeliveryIndexes;
             this.webInterviewEmailRenderer = webInterviewEmailRenderer;
             this.inScopeExecutor = inScopeExecutor;
@@ -119,15 +116,6 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
                         ReminderEmailDeliveryCheckpoint.GetStorageKey(requestId.Value, invitationId)) != null)
                     continue;
 
-                var unresolved = unresolvedDeliveries.GetByIdUncached(
-                    ReminderEmailUnresolvedDelivery.GetStorageKey(questionnaireIdentity, invitationId));
-                if (unresolved != null)
-                {
-                    if (!requestId.HasValue || unresolved.RequestId != requestId)
-                        result.UnconfirmedCount++;
-                    continue;
-                }
-
                 var invitation = invitationService.GetInvitation(invitationId);
                 if (string.IsNullOrWhiteSpace(invitation.Assignment.Email))
                     continue;
@@ -150,6 +138,8 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
                         break;
                     case ReminderDeliveryResult.Unconfirmed:
                         result.UnconfirmedCount++;
+                        break;
+                    case ReminderDeliveryResult.AlreadyUnconfirmed:
                         break;
                 }
             }
@@ -187,11 +177,27 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
             };
             var interviewEmail = await webInterviewEmailRenderer.RenderEmail(emailParams).ConfigureAwait(false);
 
-            await inScopeExecutor.ExecuteAsync(locator =>
+            ReminderDeliveryResult? existingClaimResult = null;
+            await inScopeExecutor.ExecuteAsync(async locator =>
             {
+                var scopedUnitOfWork = locator.GetInstance<IUnitOfWork>();
+                await ReminderEmailSendLock.AcquireInvitationDeliveryAsync(scopedUnitOfWork, invitation.Id)
+                    .ConfigureAwait(false);
+                var scopedDeliveries =
+                    locator.GetInstance<IPlainKeyValueStorage<ReminderEmailUnresolvedDelivery>>();
+                var existingClaim = ReminderEmailUnresolvedDeliveryStorage.Get(scopedDeliveries,
+                    questionnaireIdentity, invitation.Id);
+                if (existingClaim != null)
+                {
+                    existingClaimResult = requestId.HasValue && existingClaim.RequestId == requestId
+                        ? ReminderDeliveryResult.AlreadyUnconfirmed
+                        : ReminderDeliveryResult.Unconfirmed;
+                    return;
+                }
+
                 locator.GetInstance<IPlainKeyValueStorage<EmailParameters>>().Store(emailParams, emailParamsId);
                 ReminderEmailUnresolvedDeliveryStorage.Store(
-                    locator.GetInstance<IPlainKeyValueStorage<ReminderEmailUnresolvedDelivery>>(),
+                    scopedDeliveries,
                     locator.GetInstance<IPlainKeyValueStorage<ReminderEmailUnresolvedDeliveryIndex>>(),
                     locator.GetInstance<IPlainKeyValueStorage<ReminderEmailUnresolvedDeliveryChunk>>(),
                     questionnaireIdentity, invitation.Id, reminderType, requestId, rejectedStatusPosition);
@@ -223,8 +229,9 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
                             ReminderEmailDeliveryCheckpoint.GetStorageKey(requestId.Value, invitation.Id));
                 }
 
-                return Task.CompletedTask;
             }).ConfigureAwait(false);
+            if (existingClaimResult.HasValue)
+                return existingClaimResult.Value;
 
             var deliveryResult = ReminderDeliveryResult.Sent;
             await inScopeExecutor.ExecuteAsync(async locator =>
@@ -317,8 +324,10 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
         private async Task<bool> MarkDeliveryUnconfirmedAsync(Guid requestId,
             QuestionnaireIdentity questionnaireIdentity, int invitationId, EmailTextTemplateType reminderType)
         {
-            return await inScopeExecutor.ExecuteAsync(locator =>
+            return await inScopeExecutor.ExecuteAsync(async locator =>
             {
+                await ReminderEmailSendLock.AcquireInvitationDeliveryAsync(locator.GetInstance<IUnitOfWork>(),
+                    invitationId).ConfigureAwait(false);
                 var checkpointStorage = locator.GetInstance<IPlainKeyValueStorage<ReminderEmailDeliveryCheckpoint>>();
                 var checkpointKey = ReminderEmailDeliveryCheckpoint.GetStorageKey(requestId, invitationId);
                 var checkpoint = checkpointStorage.GetByIdUncached(checkpointKey) ??
@@ -338,7 +347,7 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
                 outcomes.UnconfirmedCount++;
                 outcomes.InFlightInvitationId = null;
                 outcomesStorage.Store(outcomes, outcomesKey);
-                return Task.FromResult(true);
+                return true;
             }).ConfigureAwait(false);
         }
 
@@ -346,7 +355,8 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
         {
             Sent,
             Failed,
-            Unconfirmed
+            Unconfirmed,
+            AlreadyUnconfirmed
         }
     }
 }

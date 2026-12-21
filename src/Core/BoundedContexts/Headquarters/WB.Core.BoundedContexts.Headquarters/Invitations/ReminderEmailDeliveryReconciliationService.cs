@@ -10,6 +10,7 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
     public class ReminderEmailUnresolvedDeliveryView
     {
         public int InvitationId { get; set; }
+        public Guid AttemptId { get; set; }
         public WB.Core.BoundedContexts.Headquarters.WebInterview.EmailTextTemplateType Type { get; set; }
         public DateTime CreatedAtUtc { get; set; }
     }
@@ -37,11 +38,20 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
         }
     }
 
+    public class ReminderDeliveryAttemptConflictException : Exception
+    {
+        public ReminderDeliveryAttemptConflictException()
+            : base("The reminder delivery changed after it was listed. Refresh the list and try again.")
+        {
+        }
+    }
+
     public interface IReminderEmailDeliveryReconciliationService
     {
         Task<ReminderEmailUnresolvedDeliveryPage> GetUnresolvedAsync(QuestionnaireIdentity questionnaireIdentity,
             int offset, int limit);
-        Task<bool> ReconcileAsync(QuestionnaireIdentity questionnaireIdentity, int invitationId, bool delivered);
+        Task<bool> ReconcileAsync(QuestionnaireIdentity questionnaireIdentity, int invitationId, Guid attemptId,
+            bool delivered);
     }
 
     public class ReminderEmailDeliveryReconciliationService : IReminderEmailDeliveryReconciliationService
@@ -69,14 +79,14 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
             this.unitOfWork = unitOfWork;
         }
 
-        public Task<ReminderEmailUnresolvedDeliveryPage> GetUnresolvedAsync(
+        public async Task<ReminderEmailUnresolvedDeliveryPage> GetUnresolvedAsync(
             QuestionnaireIdentity questionnaireIdentity, int offset, int limit)
         {
             var index = indexes.GetByIdUncached(
                 ReminderEmailUnresolvedDeliveryIndex.GetStorageKey(questionnaireIdentity));
             var page = new ReminderEmailUnresolvedDeliveryPage { TotalCount = index?.Count ?? 0 };
             if (index == null || limit == 0)
-                return Task.FromResult(page);
+                return page;
 
             var skipped = 0;
             foreach (var invitationId in GetInvitationIds(questionnaireIdentity, index))
@@ -84,14 +94,17 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
                 if (skipped++ < offset)
                     continue;
 
-                var delivery = deliveries.GetByIdUncached(
-                    ReminderEmailUnresolvedDelivery.GetStorageKey(questionnaireIdentity, invitationId));
+                await ReminderEmailSendLock.AcquireInvitationDeliveryAsync(unitOfWork, invitationId)
+                    .ConfigureAwait(false);
+                var delivery = ReminderEmailUnresolvedDeliveryStorage.Get(deliveries, questionnaireIdentity,
+                    invitationId);
                 if (delivery == null)
                     continue;
 
                 page.Items.Add(new ReminderEmailUnresolvedDeliveryView
                 {
                     InvitationId = invitationId,
+                    AttemptId = delivery.AttemptId,
                     Type = delivery.Type,
                     CreatedAtUtc = delivery.CreatedAtUtc
                 });
@@ -99,20 +112,21 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
                     break;
             }
 
-            return Task.FromResult(page);
+            return page;
         }
 
         public async Task<bool> ReconcileAsync(QuestionnaireIdentity questionnaireIdentity, int invitationId,
-            bool delivered)
+            Guid attemptId, bool delivered)
         {
             if (!await ReminderEmailSendLock.TryAcquireDeliveryAsync(unitOfWork, questionnaireIdentity)
                     .ConfigureAwait(false))
                 throw new ReminderDeliveryInProgressException();
 
-            var claim = deliveries.GetByIdUncached(
-                ReminderEmailUnresolvedDelivery.GetStorageKey(questionnaireIdentity, invitationId));
-            if (claim == null)
-                return false;
+            await ReminderEmailSendLock.AcquireInvitationDeliveryAsync(unitOfWork, invitationId)
+                .ConfigureAwait(false);
+            var claim = ReminderEmailUnresolvedDeliveryStorage.Get(deliveries, questionnaireIdentity, invitationId);
+            if (claim == null || claim.AttemptId != attemptId)
+                throw new ReminderDeliveryAttemptConflictException();
 
             if (claim.RequestId.HasValue)
             {

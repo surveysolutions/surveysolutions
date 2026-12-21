@@ -18,6 +18,24 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
             return await TryAcquireAsync(unitOfWork, $"ReminderDelivery-{lockKey}").ConfigureAwait(false);
         }
 
+        public static Task AcquireInvitationDeliveryAsync(IUnitOfWork unitOfWork, int invitationId,
+            CancellationToken cancellationToken = default)
+        {
+            return AcquireAsync(unitOfWork, $"ReminderInvitationDelivery-{invitationId}", cancellationToken);
+        }
+
+        public static Task AcquireQueueIndexAsync(IUnitOfWork unitOfWork,
+            CancellationToken cancellationToken = default)
+        {
+            return AcquireAsync(unitOfWork, "ReminderRequestQueueIndex", cancellationToken);
+        }
+
+        public static Task AcquireExecutionAsync(IUnitOfWork unitOfWork, Guid requestId,
+            CancellationToken cancellationToken = default)
+        {
+            return AcquireAsync(unitOfWork, $"ReminderExecution-{requestId:N}", cancellationToken);
+        }
+
         public static async Task AcquireRequestAsync(IUnitOfWork unitOfWork,
             QuestionnaireIdentity questionnaireIdentity, Guid requestId,
             CancellationToken cancellationToken = default)

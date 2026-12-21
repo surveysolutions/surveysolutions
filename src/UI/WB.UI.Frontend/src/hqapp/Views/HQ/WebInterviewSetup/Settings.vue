@@ -1068,7 +1068,7 @@ export default {
                 const requestId = this.readPendingReminderRequest(type)
                 if (!requestId) continue
                 this.pendingReminderRequestIds[type] = requestId
-                await this.sendRemindersNow({ value: type })
+                await this.sendRemindersNow({ value: type }, true)
             }
         },
         isReminderTemplate(emailTemplate) {
@@ -1089,7 +1089,7 @@ export default {
                 (status.unconfirmedCount > 0 ? keys.DeliveryUnconfirmed : keys.DeliveryFailed)
             return this.$t(`WebInterviewSettings.${key}`)
         },
-        async sendRemindersNow(emailTemplate) {
+        async sendRemindersNow(emailTemplate, resumeOnly = false) {
             const signal = this.reminderAbortController.signal
             if (signal.aborted || this.pendingReminderTypes[emailTemplate.value]) return
 
@@ -1102,31 +1102,42 @@ export default {
                 }
                 this.pendingReminderRequestIds[emailTemplate.value] = requestId
                 this.storePendingReminderRequest(emailTemplate.value, requestId)
-                this.$store.dispatch('showProgress')
-                let response
-                try {
-                    response = await this.$hq.WebInterviewSettings.sendRemindersNow(
-                        this.questionnaireId,
-                        emailTemplate.value,
-                        requestId,
-                        signal
-                    )
-                } catch (error) {
-                    const statusCode = error.response?.status
-                    if (error.response && statusCode < 500 && statusCode !== 408 && statusCode !== 429) {
-                        if (this.pendingReminderRequestIds[emailTemplate.value] === requestId) {
-                            this.pendingReminderRequestIds[emailTemplate.value] = null
-                        }
-                        this.clearPendingReminderRequest(emailTemplate.value, requestId)
+                let status
+                if (resumeOnly) {
+                    try {
+                        status = (await this.$hq.WebInterviewSettings.sendRemindersNowStatus(
+                            this.questionnaireId,
+                            requestId,
+                            signal
+                        )).data
+                    } catch (error) {
+                        if (error.response?.status === 404) return
+                        throw error
                     }
-                    throw error
-                } finally {
-                    this.$store.dispatch('hideProgress')
+                } else {
+                    let response
+                    try {
+                        response = await this.$hq.WebInterviewSettings.sendRemindersNow(
+                            this.questionnaireId,
+                            emailTemplate.value,
+                            requestId,
+                            signal
+                        )
+                    } catch (error) {
+                        const statusCode = error.response?.status
+                        if (error.response && statusCode < 500 && statusCode !== 408 && statusCode !== 429) {
+                            if (this.pendingReminderRequestIds[emailTemplate.value] === requestId) {
+                                this.pendingReminderRequestIds[emailTemplate.value] = null
+                            }
+                            this.clearPendingReminderRequest(emailTemplate.value, requestId)
+                        }
+                        throw error
+                    }
+                    status = response.data
                 }
                 if (signal.aborted) return
 
-                const statusRequestId = response.data.requestId
-                let status = response.data
+                const statusRequestId = status.requestId || requestId
                 const terminalStates = [2, 3, 4, 'Completed', 'Failed', 'PartiallyFailed']
 
                 while (!terminalStates.includes(status.state)) {

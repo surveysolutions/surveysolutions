@@ -571,10 +571,10 @@ class WebInterviewSettingsApi {
         })
     }
 
-    reconcileUnresolvedReminderDelivery(questionnaireId, invitationId, delivered) {
+    reconcileUnresolvedReminderDelivery(questionnaireId, invitationId, attemptId, delivered) {
         return this.http.post(
             `${this.base}/${questionnaireId}/unresolvedReminderDeliveries/${invitationId}`,
-            { delivered },
+            { attemptId, delivered },
             { headers: { 'X-CSRF-TOKEN': new HttpUtil().getCsrfCookie() } }
         )
     }

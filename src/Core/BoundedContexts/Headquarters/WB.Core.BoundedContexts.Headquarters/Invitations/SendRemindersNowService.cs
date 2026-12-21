@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Quartz;
 using WB.Core.BoundedContexts.Headquarters.QuartzIntegration;
 using WB.Core.BoundedContexts.Headquarters.WebInterview;
+using WB.Core.GenericSubdomains.Portable.ServiceLocation;
 using WB.Core.Infrastructure.Domain;
 using WB.Core.Infrastructure.PlainStorage;
 using WB.Core.SharedKernels.DataCollection.Implementation.Entities;
@@ -19,6 +20,7 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
             EmailTextTemplateType type, Guid requestId, CancellationToken cancellationToken = default);
         Task<SendRemindersNowStatus> GetStatusAsync(QuestionnaireIdentity questionnaireIdentity, Guid requestId,
             CancellationToken cancellationToken = default);
+        Task RecoverPendingAsync(CancellationToken cancellationToken = default);
     }
 
     public class ReminderRequestIdConflictException : Exception
@@ -70,6 +72,9 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
                     if (requestStatus.QuestionnaireIdentity != questionnaireIdentity || requestStatus.Type != type)
                         throw new ReminderRequestIdConflictException();
 
+                    if (IsPending(requestStatus))
+                        await AddPendingRequestAsync(locator, requestStatus.RequestId, cancellationToken)
+                            .ConfigureAwait(false);
                     return requestStatus;
                 }
 
@@ -100,6 +105,8 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
                         }, aliasKey);
                     }
 
+                    await AddPendingRequestAsync(locator, activeStatus.RequestId, cancellationToken)
+                        .ConfigureAwait(false);
                     return activeStatus;
                 }
 
@@ -113,6 +120,7 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
                 };
                 storage.Store(status, activeStatusKey);
                 storage.Store(status, requestStatusKey);
+                await AddPendingRequestAsync(locator, requestId, cancellationToken).ConfigureAwait(false);
                 return status;
             }).ConfigureAwait(false);
 
@@ -142,8 +150,33 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
             if (status?.QuestionnaireIdentity != questionnaireIdentity)
                 return null;
 
-            await EnsureScheduledAsync(status, cancellationToken).ConfigureAwait(false);
             return status;
+        }
+
+        public async Task RecoverPendingAsync(CancellationToken cancellationToken = default)
+        {
+            var requestIds = await rootScopeExecutor.ExecuteAsync(locator =>
+            {
+                var index = locator.GetInstance<IPlainKeyValueStorage<SendRemindersNowQueueIndex>>()
+                    .GetByIdUncached(SendRemindersNowQueueIndex.StorageKey);
+                return Task.FromResult(index?.RequestIds.ToArray() ?? Array.Empty<Guid>());
+            }).ConfigureAwait(false);
+
+            foreach (var requestId in requestIds)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var status = await rootScopeExecutor.ExecuteAsync(locator =>
+                {
+                    var storage = locator.GetInstance<IPlainKeyValueStorage<SendRemindersNowStatus>>();
+                    return Task.FromResult(storage.GetByIdUncached(
+                        SendRemindersNowRequest.GetStatusStorageKey(requestId)));
+                }).ConfigureAwait(false);
+
+                if (IsPending(status))
+                    await EnsureScheduledAsync(status, cancellationToken).ConfigureAwait(false);
+                else
+                    await RemovePendingRequestAsync(requestId, cancellationToken).ConfigureAwait(false);
+            }
         }
 
         private async Task EnsureScheduledAsync(SendRemindersNowStatus status, CancellationToken cancellationToken)
@@ -174,18 +207,21 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
                 if (await IsScheduledOrRunningAsync(request, cancellationToken).ConfigureAwait(false))
                     return true;
 
-                var startedAtUtc = currentStatus.StartedAtUtc;
                 try
                 {
                     await sendRemindersTask.Schedule(request).ConfigureAwait(false);
                 }
                 catch (Exception)
                 {
+                    await ReminderEmailSendLock.AcquireExecutionAsync(unitOfWork, status.RequestId,
+                        cancellationToken).ConfigureAwait(false);
                     var latestStatus = storage.GetByIdUncached(statusStorageKey);
-                    if (latestStatus?.State is not (SendRemindersNowState.Queued or SendRemindersNowState.InProgress)
-                        || latestStatus.StartedAtUtc != startedAtUtc
+                    if (latestStatus?.State != SendRemindersNowState.Queued
                         || await IsScheduledOrRunningAsync(request, cancellationToken).ConfigureAwait(false))
+                    {
+                        CopyStatus(latestStatus, status);
                         return true;
+                    }
 
                     latestStatus.State = SendRemindersNowState.Failed;
                     latestStatus.Error = "The reminder emails could not be scheduled.";
@@ -196,6 +232,8 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
                     storage.Store(latestStatus,
                         SendRemindersNowRequest.GetStorageKey(latestStatus.QuestionnaireIdentity, latestStatus.Type));
                     storage.Store(latestStatus, statusStorageKey);
+                    await RemovePendingRequestAsync(locator, latestStatus.RequestId, cancellationToken)
+                        .ConfigureAwait(false);
                 }
 
                 return true;
@@ -215,6 +253,59 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
                 return true;
 
             return await scheduler.GetTrigger(triggerKey, cancellationToken).ConfigureAwait(false) != null;
+        }
+
+        private async Task AddPendingRequestAsync(IServiceLocator locator, Guid requestId,
+            CancellationToken cancellationToken)
+        {
+            await ReminderEmailSendLock.AcquireQueueIndexAsync(locator.GetInstance<IUnitOfWork>(), cancellationToken)
+                .ConfigureAwait(false);
+            var storage = locator.GetInstance<IPlainKeyValueStorage<SendRemindersNowQueueIndex>>();
+            var index = storage.GetByIdUncached(SendRemindersNowQueueIndex.StorageKey) ??
+                        new SendRemindersNowQueueIndex();
+            index.Add(requestId);
+            storage.Store(index, SendRemindersNowQueueIndex.StorageKey);
+        }
+
+        private Task RemovePendingRequestAsync(Guid requestId, CancellationToken cancellationToken) =>
+            rootScopeExecutor.ExecuteAsync(async locator =>
+            {
+                await RemovePendingRequestAsync(locator, requestId, cancellationToken).ConfigureAwait(false);
+                return true;
+            });
+
+        private async Task RemovePendingRequestAsync(IServiceLocator locator, Guid requestId,
+            CancellationToken cancellationToken)
+        {
+            await ReminderEmailSendLock.AcquireQueueIndexAsync(locator.GetInstance<IUnitOfWork>(), cancellationToken)
+                .ConfigureAwait(false);
+            var storage = locator.GetInstance<IPlainKeyValueStorage<SendRemindersNowQueueIndex>>();
+            var index = storage.GetByIdUncached(SendRemindersNowQueueIndex.StorageKey);
+            if (index == null)
+                return;
+
+            index.Remove(requestId);
+            if (index.RequestIds.Count == 0)
+                storage.Remove(SendRemindersNowQueueIndex.StorageKey);
+            else
+                storage.Store(index, SendRemindersNowQueueIndex.StorageKey);
+        }
+
+        private static bool IsPending(SendRemindersNowStatus status) =>
+            status?.State is SendRemindersNowState.Queued or SendRemindersNowState.InProgress;
+
+        private static void CopyStatus(SendRemindersNowStatus source, SendRemindersNowStatus destination)
+        {
+            if (source == null || destination == null)
+                return;
+
+            destination.State = source.State;
+            destination.Error = source.Error;
+            destination.ErrorCode = source.ErrorCode;
+            destination.SentCount = source.SentCount;
+            destination.FailedCount = source.FailedCount;
+            destination.UnconfirmedCount = source.UnconfirmedCount;
+            destination.StartedAtUtc = source.StartedAtUtc;
         }
     }
 }

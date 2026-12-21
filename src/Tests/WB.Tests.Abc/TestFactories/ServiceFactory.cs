@@ -1220,6 +1220,7 @@ namespace WB.Tests.Abc.TestFactories
             serviceLocator.Setup(x => x.GetInstance<IInvitationService>()).Returns(invitationServiceActual);
             serviceLocator.Setup(x => x.GetInstance<IPlainKeyValueStorage<EmailParameters>>())
                 .Returns(actualEmailParamsStorage);
+            serviceLocator.Setup(x => x.GetInstance<IUnitOfWork>()).Returns(unitOfWork);
             var actualDeliveryOutcomes = deliveryOutcomes ?? new TestInMemoryKeyValueStorage<ReminderEmailDeliveryOutcomes>();
             serviceLocator.Setup(x => x.GetInstance<IPlainKeyValueStorage<ReminderEmailDeliveryOutcomes>>())
                 .Returns(actualDeliveryOutcomes);
@@ -1252,7 +1253,6 @@ namespace WB.Tests.Abc.TestFactories
                 actualDeliveryOutcomes,
                 actualDeliveryInvitationChunks,
                 actualDeliveryCheckpoints,
-                actualUnresolvedDeliveries,
                 actualUnresolvedDeliveryIndexes,
                 webInterviewEmailRenderer ?? Mock.Of<IWebInterviewEmailRenderer>(),
                 inScopeExecutor ?? Create.Service.InScopeExecutor(serviceLocator.Object),
