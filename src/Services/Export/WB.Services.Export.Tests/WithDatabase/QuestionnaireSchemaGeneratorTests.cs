@@ -24,8 +24,9 @@ namespace WB.Services.Export.Tests.WithDatabase
 {
     public class QuestionnaireSchemaGeneratorTests
     {
-        [Test]
-        public async Task should_export_container_enablement_from_database_when_children_are_disabled()
+        [TestCase(true)]
+        [TestCase(false)]
+        public async Task should_read_container_only_groups_only_for_randomized_exports(bool randomized)
         {
             var connectionOptions = Options.Create(new DbConnectionSettings { DefaultConnection = TestConfig.GetConnectionString() });
             var tenant = new TenantInfo("http://example", Guid.NewGuid().FormatGuid(), "testtenant");
@@ -35,7 +36,7 @@ namespace WB.Services.Export.Tests.WithDatabase
             var child = Create.Group(Id.gC, "child");
             child.HideIfDisabled = true;
             var container = Create.Group(Id.gB, "container", child);
-            container.RandomizeOrder = true;
+            container.RandomizeOrder = randomized;
             container.HideIfDisabled = true;
             var questionnaire = Create.QuestionnaireDocument(Id.gA, variableName: "quest", children: container);
             var interviewId = Guid.NewGuid();
@@ -52,6 +53,12 @@ namespace WB.Services.Export.Tests.WithDatabase
 
             var factory = new InterviewFactory(Mock.Of<ITenantApi<IHeadquartersApi>>(), db);
             var entities = factory.GetInterviewEntities(new[] { interviewId }, questionnaire).ToList();
+            if (!randomized)
+            {
+                entities.Should().BeEmpty();
+                return;
+            }
+
             entities.Single(e => e.Identity.Id == container.PublicKey).IsEnabled.Should().BeTrue();
             entities.Single(e => e.Identity.Id == child.PublicKey).IsEnabled.Should().BeFalse();
             var rows = new InterviewItemsOrderExporter(Mock.Of<ICsvWriter>())

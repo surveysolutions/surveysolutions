@@ -41,11 +41,6 @@ namespace WB.Services.Export.CsvExport.Exporters
             this.csvWriter = csvWriter ?? throw new ArgumentNullException(nameof(csvWriter));
         }
 
-        private static IEnumerable<Group> GetRandomizedParents(QuestionnaireDocument questionnaire)
-            => new IQuestionnaireEntity[] { questionnaire }.TreeToEnumerable(x => x.Children)
-                .OfType<Group>()
-                .Where(group => RandomizedItemsOrder.HasRandomizedChildren(questionnaire, group) || IsRandomizedRoster(questionnaire, group));
-
         public string[] GetHeader(QuestionnaireExportStructure exportStructure)
         {
             var header = new List<string> { CommonHeaderItems.InterviewKey.Title, CommonHeaderItems.InterviewId.Title };
@@ -57,7 +52,7 @@ namespace WB.Services.Export.CsvExport.Exporters
 
         public void WriteHeaders(QuestionnaireExportStructure exportStructure, QuestionnaireDocument questionnaire, string basePath, string dataFileExtension)
         {
-            if (!GetRandomizedParents(questionnaire).Any()) return;
+            if (questionnaire.GetRandomizedParents().Count == 0) return;
             if (exportStructure.HeaderToLevelMap.Values.Any(level => string.Equals(level.LevelName, FileName, StringComparison.OrdinalIgnoreCase)))
                 throw new InvalidOperationException($"The data file name '{FileName}' is reserved for randomization order.");
             var filePath = Path.Combine(basePath, $"{FileName}.{dataFileExtension}");
@@ -68,7 +63,7 @@ namespace WB.Services.Export.CsvExport.Exporters
             List<InterviewEntity> interviewEntities, Guid interviewId, string interviewKey)
         {
             var result = new Dictionary<string, List<string[]>>();
-            var parents = GetRandomizedParents(questionnaire).ToList();
+            var parents = questionnaire.GetRandomizedParents();
             if (parents.Count == 0)
                 return result;
 
@@ -79,7 +74,7 @@ namespace WB.Services.Export.CsvExport.Exporters
             var rows = new List<string[]>();
             foreach (var parent in parents)
             {
-                var contexts = state.GetVisibleContexts(parent).ToList();
+                var contexts = state.GetVisibleContexts(parent);
                 var hasRandomizedChildren = RandomizedItemsOrder.HasRandomizedChildren(questionnaire, parent);
                 var instancePositions = IsRandomizedRoster(questionnaire, parent)
                     ? GetRosterInstancePositions(seed, parent, contexts)
@@ -185,6 +180,7 @@ namespace WB.Services.Export.CsvExport.Exporters
             private readonly HashSet<Identity> groupsWithEnabledDescendants = new HashSet<Identity>();
             private readonly HashSet<Identity> knownGroupContexts = new HashSet<Identity>();
             private readonly Dictionary<Guid, List<RosterVector>> groupContexts = new Dictionary<Guid, List<RosterVector>>();
+            private readonly HashSet<Identity> visibleRosterParents = new();
             private readonly Dictionary<Guid, int> rosterLevelDepth = new Dictionary<Guid, int>();
 
             public InterviewState(QuestionnaireDocument questionnaire, List<InterviewEntity> interviewEntities)
@@ -214,6 +210,23 @@ namespace WB.Services.Export.CsvExport.Exporters
                         ancestor = group.GetParent();
                     }
                 }
+
+                foreach (var parent in questionnaire.GetRandomizedParents())
+                {
+                    if (parent is QuestionnaireDocument || !groupContexts.TryGetValue(parent.PublicKey, out var contexts))
+                        continue;
+
+                    contexts.RemoveAll(vector => !IsGroupVisible(parent, vector));
+                    contexts.Sort(RosterVectorComparer.Instance);
+                    if (!IsRandomizedRoster(questionnaire, parent))
+                        continue;
+
+                    foreach (var vector in contexts)
+                    {
+                        if (vector.Length > 0)
+                            visibleRosterParents.Add(new Identity(parent.PublicKey, vector.Take(vector.Length - 1)));
+                    }
+                }
             }
 
             private void AddGroupContext(Identity identity)
@@ -233,11 +246,7 @@ namespace WB.Services.Export.CsvExport.Exporters
                 if (!groupContexts.TryGetValue(group.PublicKey, out var contexts))
                     return Enumerable.Empty<RosterVector>();
 
-                return contexts
-                    .Distinct()
-                    .Where(vector => IsGroupVisible(group, vector))
-                    .OrderBy(vector => vector, RosterVectorComparer.Instance)
-                    .ToList();
+                return contexts;
             }
 
             public string? GetVisibleItemType(IQuestionnaireEntity child, RosterVector parentRosterVector)
@@ -251,26 +260,12 @@ namespace WB.Services.Export.CsvExport.Exporters
                     case StaticText staticText:
                         return IsVisible(staticText, parentRosterVector) ? ItemTypeStaticText : null;
                     case Group { IsRoster: true } roster:
-                        return GetVisibleRosterInstances(roster, parentRosterVector).Any() ? ItemTypeRoster : null;
+                        return visibleRosterParents.Contains(new Identity(roster.PublicKey, parentRosterVector)) ? ItemTypeRoster : null;
                     case Group group:
                         return IsGroupVisible(group, parentRosterVector) ? ItemTypeSection : null;
                     default:
                         return null;
                 }
-            }
-
-            public IEnumerable<RosterVector> GetVisibleRosterInstances(Group roster, RosterVector parentRosterVector)
-            {
-                if (!groupContexts.TryGetValue(roster.PublicKey, out var contexts))
-                    return Enumerable.Empty<RosterVector>();
-
-                return contexts
-                    .Distinct()
-                    .Where(vector => vector.Length == parentRosterVector.Length + 1
-                                     && vector.Take(parentRosterVector.Length).Identical(parentRosterVector)
-                                     && IsGroupVisible(roster, vector))
-                    .OrderBy(vector => vector, RosterVectorComparer.Instance)
-                    .ToList();
             }
 
             private bool IsVisible(IQuestionnaireEntity item, RosterVector rosterVector)

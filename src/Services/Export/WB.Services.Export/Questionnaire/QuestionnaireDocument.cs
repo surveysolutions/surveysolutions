@@ -196,6 +196,15 @@ namespace WB.Services.Export.Questionnaire
 
         public QuestionnaireId QuestionnaireId { get; set; } = null!;
 
+        private IReadOnlyList<Group>? randomizedParents;
+
+        public IReadOnlyList<Group> GetRandomizedParents()
+            => randomizedParents ??= ((IQuestionnaireEntity)this).TreeToEnumerable(x => x.Children)
+                .OfType<Group>()
+                .Where(group => RandomizedItemsOrder.HasRandomizedChildren(this, group)
+                    || (group.IsRoster && RandomizedItemsOrder.IsOrderRandomized(this, group)))
+                .ToArray();
+
         public IEnumerable<Group> GetAllStoredGroups()
         {
             Queue<Group> queue = new Queue<Group>(this.Children.OfType<Group>());

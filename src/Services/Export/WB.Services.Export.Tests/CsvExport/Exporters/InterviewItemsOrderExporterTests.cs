@@ -243,6 +243,31 @@ namespace WB.Services.Export.Tests.CsvExport.Exporters
         }
 
         [Test]
+        public void should_only_export_nested_roster_items_for_parents_with_visible_instances()
+        {
+            var nested = Create.Roster(NestedRosterId, "nested", Create.TextQuestion(Q6, variable: "q6"));
+            nested.RandomizeOrder = true;
+            nested.HideIfDisabled = true;
+            var questionnaire = Create.QuestionnaireDocument(variableName: "q",
+                children: Create.Group(SectionId, "s", Create.Roster(RosterId, "r", nested)));
+            var entities = new List<InterviewEntity>
+            {
+                Create.InterviewEntity(Id.gF, EntityType.Section, Create.Identity(SectionId)),
+                Create.InterviewEntity(Id.gF, EntityType.Section, Create.Identity(RosterId, 1)),
+                Create.InterviewEntity(Id.gF, EntityType.Section, Create.Identity(RosterId, 2)),
+                Create.InterviewEntity(Id.gF, EntityType.Section, Create.Identity(NestedRosterId, 1, 5), isEnabled: false),
+                Create.InterviewEntity(Id.gF, EntityType.Section, Create.Identity(NestedRosterId, 2, 5)),
+                Create.InterviewEntity(Id.gF, EntityType.Section, Create.Identity(NestedRosterId, 2, 6))
+            };
+
+            var rows = new InterviewItemsOrderExporter(Mock.Of<ICsvWriter>())
+                .Export(Create.QuestionnaireExportStructure(questionnaire), questionnaire, entities, Id.gF, "key")["rnd__order"];
+
+            rows.Where(row => row[4] == RosterId.FormatGuid()).Select(row => row[2]).Should().Equal("2");
+            rows.Where(row => row[4] == NestedRosterId.FormatGuid()).Select(row => row[3]).Should().Equal("5", "6");
+        }
+
+        [Test]
         public void should_not_overwrite_data_file_with_reserved_order_name()
         {
             var question = Create.TextQuestion(Q1, variable: "q1"); question.RandomizeOrder = true;
