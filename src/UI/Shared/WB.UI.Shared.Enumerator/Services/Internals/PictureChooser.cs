@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System;
+using System.IO;
 using System.Threading.Tasks;
 using Android.Graphics;
 using Android.Media;
@@ -24,28 +25,35 @@ namespace WB.UI.Shared.Enumerator.Services.Internals
         private const int ExifOrientationRotate270 = 8;
 
         private readonly IPermissionsService permissions;
+        private readonly IMediaPicker mediaPicker;
 
         public PictureChooser(IPermissionsService permissions)
+            : this(permissions, new EssentialsMediaPicker())
+        {
+        }
+
+        internal PictureChooser(IPermissionsService permissions, IMediaPicker mediaPicker)
         {
             this.permissions = permissions;
+            this.mediaPicker = mediaPicker;
         }
 
         public async Task<Stream> TakePicture()
         {
-            FileResult photo = null;
+            MediaFile photo = null;
             try
             {
                 await this.permissions.AssureHasPermissionOrThrow<Permissions.Camera>();
                 if (Build.VERSION.SdkInt < BuildVersionCodes.Q)
                     await this.permissions.AssureHasExternalStoragePermissionOrThrow();
-                photo = await MediaPicker.CapturePhotoAsync().ConfigureAwait(false);
+                photo = await this.mediaPicker.CapturePhotoAsync().ConfigureAwait(false);
             }
             catch (PermissionException e)
             {
                 throw new MissingPermissionsException(e.Message, e);
             }
 
-            if (photo == null)
+            if (photo == null || string.IsNullOrEmpty(photo.FullPath) || !File.Exists(photo.FullPath))
                 return null;
 
             try
@@ -118,13 +126,13 @@ namespace WB.UI.Shared.Enumerator.Services.Internals
 
         public async Task<ChoosePictureResult> ChoosePictureGallery()
         {
-            FileResult photo = null;
+            MediaFile photo = null;
             
             try
             {
                 if (Build.VERSION.SdkInt < BuildVersionCodes.Q)
                     await this.permissions.AssureHasExternalStoragePermissionOrThrow();
-                photo = await MediaPicker.PickPhotoAsync().ConfigureAwait(false);
+                photo = await this.mediaPicker.PickPhotoAsync().ConfigureAwait(false);
             }
             catch (PermissionException e)
             {
@@ -177,5 +185,48 @@ namespace WB.UI.Shared.Enumerator.Services.Internals
 
             return new MemoryStream(outputStream.ToArray());
         }
+    }
+
+    internal interface IMediaPicker
+    {
+        Task<MediaFile> CapturePhotoAsync();
+        Task<MediaFile> PickPhotoAsync();
+    }
+
+    internal class EssentialsMediaPicker : IMediaPicker
+    {
+        public async Task<MediaFile> CapturePhotoAsync()
+        {
+            var result = await MediaPicker.CapturePhotoAsync().ConfigureAwait(false);
+            return MediaFile.From(result);
+        }
+
+        public async Task<MediaFile> PickPhotoAsync()
+        {
+            var result = await MediaPicker.PickPhotoAsync().ConfigureAwait(false);
+            return MediaFile.From(result);
+        }
+    }
+
+    internal class MediaFile
+    {
+        private readonly Func<Task<Stream>> openReadAsync;
+
+        public MediaFile(string fullPath, string fileName, Func<Task<Stream>> openReadAsync)
+        {
+            this.FullPath = fullPath;
+            this.FileName = fileName;
+            this.openReadAsync = openReadAsync;
+        }
+
+        public string FullPath { get; }
+        public string FileName { get; }
+
+        public Task<Stream> OpenReadAsync() => this.openReadAsync();
+
+        public static MediaFile From(FileResult fileResult)
+            => fileResult == null
+                ? null
+                : new MediaFile(fileResult.FullPath, fileResult.FileName, fileResult.OpenReadAsync);
     }
 }
