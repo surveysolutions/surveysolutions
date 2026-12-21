@@ -222,14 +222,13 @@ export default {
 
     fetchSectionEntities: debounce(async ({ dispatch, commit, rootState }) => {
 
-        const sectionId = rootState.route.params.sectionId
-        //      const interviewId = rootState.route.params.interviewId
+        const { name, params } = rootState.route
+        const id = params.sectionId
 
-        const id = sectionId
-        const isPrefilledSection = id === undefined
-
-        if (isPrefilledSection) {
+        if (name === 'prefilled') {
             const prefilledPageData = await api.get('getPrefilledEntities')
+            if (rootState.route.name !== 'prefilled' || rootState.route.params !== params) return
+
             if (!prefilledPageData.hasAnyQuestions && !prefilledPageData.hasFeedback) {
                 const loc = prefilledPageData.firstSectionId
                     ? { name: 'section', params: { sectionId: prefilledPageData.firstSectionId } }
@@ -243,14 +242,14 @@ export default {
                     lastActivityTimestamp: new Date(),
                 })
             }
-        } else {
+        } else if (id !== undefined) {
             try {
                 commit('SET_LOADING_PROGRESS', true)
 
                 const isDevMode = rootState.webinterview.isDevMode || false
                 const section = await api.get('getFullSectionInfo', { sectionId: id, includeVariables: isDevMode })
 
-                const isCover = id === undefined || id == config.coverPageId
+                const isCover = id == config.coverPageId
                 if (isCover) {
                     forEach(section.entities, entity => {
                         entity.isCover = true

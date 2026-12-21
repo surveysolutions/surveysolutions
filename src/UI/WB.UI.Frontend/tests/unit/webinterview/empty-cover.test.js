@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import { SourceTextModule, SyntheticModule } from 'node:vm'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createStore } from 'vuex'
+import route from '../../../src/shared/stores/store.routeParams.js'
 
 const source = await readFile(new URL('../../../src/webinterview/stores/store.actions.js', import.meta.url), 'utf8')
 const routerSource = await readFile(new URL('../../../src/webinterview/router/index.js', import.meta.url), 'utf8')
@@ -31,9 +32,9 @@ async function setup(firstSectionId, isEnabled = false, details = () => ({ first
     await module.evaluate()
 
     const store = createStore({
-        state: { route: { params: {} }, webinterview: { firstSectionId: 'stale' } },
+        state: { webinterview: { firstSectionId: 'stale' } },
+        modules: { route: { ...route, state: { ...route.state } } },
         mutations: {
-            SET_ROUTE: (state, route) => { state.route = route },
             SET_SECTION_DATA: (state, entities) => { state.entities = entities },
             SET_ENTITIES_DETAILS: () => {},
         },
@@ -60,7 +61,7 @@ async function setup(firstSectionId, isEnabled = false, details = () => ({ first
     let navigation
     const replace = router.replace.bind(router)
     router.replace = location => navigation = replace(location)
-    return { store, router, navigation: () => navigation }
+    return { store, router, api, navigation: () => navigation }
 }
 
 globalThis.document = { getElementById: () => null }
@@ -82,6 +83,28 @@ for (const firstSectionId of ['first', null]) {
         assert.equal(router.currentRoute.value.params.interviewId, 'interview')
     })
 }
+
+test('refreshing Complete does not request Cover data or redirect', async () => {
+    const { store, router, api, navigation } = await setup('first')
+    await router.push('/interview/Complete')
+    api.get = () => assert.fail('Complete has no section to refresh')
+    await store.dispatch('fetchSectionEntities')
+    assert.equal(navigation(), undefined)
+    assert.equal(router.currentRoute.value.name, 'complete')
+})
+
+test('a pending empty Cover response does not redirect away from Complete', async () => {
+    const { store, router, api, navigation } = await setup('first')
+    await router.push('/interview/Cover')
+    const pending = Promise.withResolvers()
+    api.get = () => pending.promise
+    const refresh = store.dispatch('fetchSectionEntities')
+    await router.push('/interview/Complete')
+    pending.resolve({ hasAnyQuestions: false, firstSectionId: 'first' })
+    await refresh
+    assert.equal(navigation(), undefined)
+    assert.equal(router.currentRoute.value.name, 'complete')
+})
 
 test('legacy cover keeps supervisor feedback and the navigation button without prefilled questions', async () => {
     const { store, router, navigation } = await setup('first', false, undefined, true)
