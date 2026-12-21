@@ -11,6 +11,7 @@ using WB.Core.BoundedContexts.Headquarters.Views.Interview;
 using WB.Core.BoundedContexts.Headquarters.Views.Questionnaire;
 using WB.Core.BoundedContexts.Headquarters.Views.User;
 using WB.Core.GenericSubdomains.Portable;
+using WB.Core.Infrastructure.Aggregates;
 using WB.Core.Infrastructure.CommandBus;
 using WB.Core.Infrastructure.PlainStorage;
 using WB.Core.SharedKernels.DataCollection;
@@ -25,6 +26,7 @@ using WB.Enumerator.Native.WebInterview.Models;
 using WB.UI.Headquarters.Code.WebInterview;
 using WB.UI.Headquarters.Controllers.Services;
 using WB.UI.Headquarters.Filters;
+using WB.Infrastructure.Native.Storage.Postgre;
 
 namespace WB.UI.Headquarters.Controllers.Api.WebInterview
 {
@@ -41,6 +43,8 @@ namespace WB.UI.Headquarters.Controllers.Api.WebInterview
         private readonly IAssignmentsService assignmentsStorage;
         private readonly IPlainStorageAccessor<QuestionnaireBrowseItem> questionnaireBrowseItemStorage;
         private readonly IHttpContextAccessor contextAccessor;
+        private readonly IUnitOfWork unitOfWork;
+        private readonly IAggregateRootCache aggregateRootCache;
 
         public InterviewCommandsController(ICommandService commandService, 
             IImageFileStorage imageFileStorage, 
@@ -54,7 +58,9 @@ namespace WB.UI.Headquarters.Controllers.Api.WebInterview
             ICalendarEventService calendarEventService, 
             IAssignmentsService assignmentsStorage,
             IPlainStorageAccessor<QuestionnaireBrowseItem> questionnaireBrowseItemStorage,
-            IHttpContextAccessor contextAccessor
+            IHttpContextAccessor contextAccessor,
+            IUnitOfWork unitOfWork,
+            IAggregateRootCache aggregateRootCache
             ) 
             : base(commandService, imageFileStorage, audioFileStorage, questionnaireRepository, statefulInterviewRepository, webInterviewNotificationService)
         {
@@ -65,7 +71,12 @@ namespace WB.UI.Headquarters.Controllers.Api.WebInterview
             this.assignmentsStorage = assignmentsStorage;
             this.questionnaireBrowseItemStorage = questionnaireBrowseItemStorage;
             this.contextAccessor = contextAccessor;
+            this.unitOfWork = unitOfWork;
+            this.aggregateRootCache = aggregateRootCache;
         }
+
+        protected override Task AcquireDistributedFileOperationLockAsync(Guid interviewId) =>
+            DistributedInterviewFileOperationLock.AcquireAsync(this.unitOfWork, this.aggregateRootCache, interviewId);
 
         protected bool IsReviewMode() =>
             this.authorizedUser.CanConductInterviewReview() && this.Request.Headers.ContainsKey("review");

@@ -8,7 +8,7 @@ using WB.Core.SharedKernels.DataCollection.Views.BinaryData;
 
 namespace WB.Core.BoundedContexts.Headquarters.Implementation.Repositories;
 
-public abstract class AudioFileStorageBase<T> : IAudioFileStorage 
+public abstract class AudioFileStorageBase<T> : IAudioFileStorage, IInterviewAudioFileBackupReader
     where T : AudioFile, new()
 {
     private readonly IPlainStorageAccessor<T> filePlainStorageAccessor;
@@ -22,6 +22,17 @@ public abstract class AudioFileStorageBase<T> : IAudioFileStorage
         
     public Task<byte[]> GetInterviewBinaryDataAsync(Guid interviewId, string fileName) 
         => Task.FromResult(this.GetInterviewBinaryData(interviewId, fileName));
+
+    public Task<InterviewAudioFileBackup> GetInterviewAudioFileBackupAsync(Guid interviewId, string fileName)
+    {
+        var fileId = GetFileId(interviewId, fileName);
+        var file = filePlainStorageAccessor.Query(q =>
+            q.Where(f => f.Id == fileId)
+                .Select(f => new { f.Data, f.ContentType })
+                .FirstOrDefault());
+
+        return Task.FromResult(file == null ? null : new InterviewAudioFileBackup(file.Data, file.ContentType));
+    }
 
     public byte[] GetInterviewBinaryData(Guid interviewId, string fileName)
     {

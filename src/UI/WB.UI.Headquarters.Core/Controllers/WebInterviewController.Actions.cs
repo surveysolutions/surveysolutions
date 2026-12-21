@@ -5,8 +5,10 @@ using System.Xml;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
+using WB.Core.BoundedContexts.Headquarters.Implementation.Repositories;
 using WB.Core.BoundedContexts.Headquarters.Storage;
 using WB.Core.GenericSubdomains.Portable;
+using WB.Core.Infrastructure.Aggregates;
 using WB.Core.Infrastructure.CommandBus;
 using WB.Core.Infrastructure.Exceptions;
 using WB.Core.SharedKernels.DataCollection;
@@ -27,20 +29,23 @@ namespace WB.UI.Headquarters.Controllers
     [WebInterviewAuthorize]
     public class WebInterviewBinaryController : Controller
     {
-        private const int InterviewFileOperationLockClass = 721043;
         private readonly IStatefulInterviewRepository statefulInterviewRepository;
         private readonly ICommandService commandService;
         private readonly IWebInterviewNotificationService webInterviewNotificationService;
         private readonly IWebInterviewBinaryServices binaryServices;
         private readonly ILogger<WebInterviewBinaryController> logger;
         private readonly IUnitOfWork unitOfWork;
+        private readonly IAggregateRootCache aggregateRootCache;
+        private readonly IInterviewAudioFileBackupReader audioFileBackupReader;
         public WebInterviewBinaryController(
             IStatefulInterviewRepository statefulInterviewRepository, 
             ICommandService commandService,
             IWebInterviewNotificationService webInterviewNotificationService, 
             IWebInterviewBinaryServices binaryServices,
             ILogger<WebInterviewBinaryController> logger,
-            IUnitOfWork unitOfWork)
+            IUnitOfWork unitOfWork,
+            IAggregateRootCache aggregateRootCache,
+            IInterviewAudioFileBackupReader audioFileBackupReader)
         {
             this.statefulInterviewRepository = statefulInterviewRepository;
             this.commandService = commandService;
@@ -48,6 +53,8 @@ namespace WB.UI.Headquarters.Controllers
             this.binaryServices = binaryServices;
             this.logger = logger;
             this.unitOfWork = unitOfWork;
+            this.aggregateRootCache = aggregateRootCache;
+            this.audioFileBackupReader = audioFileBackupReader;
         }
 
         [HttpPost]
@@ -75,7 +82,8 @@ namespace WB.UI.Headquarters.Controllers
             var audioDuration = TimeSpan.Zero;
             try
             {
-                await uploadLock.WaitAsync(() => this.AcquireDistributedFileOperationLockAsync(interview.Id));
+                await uploadLock.WaitAsync(() =>
+                    DistributedInterviewFileOperationLock.AcquireAsync(this.unitOfWork, this.aggregateRootCache, interview.Id));
                 interview = this.statefulInterviewRepository.Get(id.FormatGuid());
                 question = interview.GetQuestion(questionIdentity);
                 await using var ms = new MemoryStream();
@@ -90,11 +98,11 @@ namespace WB.UI.Headquarters.Controllers
                 hadPreviousFile = !string.IsNullOrEmpty(previousFileName);
                 if (hadPreviousFile)
                 {
-                    var previousFile = (await this.binaryServices.AudioFileStorage.GetBinaryFilesForInterview(id))
-                        ?.Find(x => this.binaryServices.AudioFileStorage.IsEquivalentFileName(x.FileName, previousFileName));
+                    var previousFile = await this.audioFileBackupReader
+                        .GetInterviewAudioFileBackupAsync(id, previousFileName);
                     if (previousFile != null)
                     {
-                        previousFileData = await previousFile.GetData();
+                        previousFileData = previousFile.Data;
                         previousFileContentType = previousFile.ContentType;
                     }
                 }
@@ -197,7 +205,8 @@ namespace WB.UI.Headquarters.Controllers
 
             try
             {
-                await uploadLock.WaitAsync(() => this.AcquireDistributedFileOperationLockAsync(interview.Id));
+                await uploadLock.WaitAsync(() =>
+                    DistributedInterviewFileOperationLock.AcquireAsync(this.unitOfWork, this.aggregateRootCache, interview.Id));
                 interview = this.statefulInterviewRepository.Get(id.FormatGuid());
                 oldFileName = interview.GetMultimediaQuestion(questionIdentity)?.GetAnswer()?.FileName;
 
@@ -316,11 +325,5 @@ namespace WB.UI.Headquarters.Controllers
             }
         }
 
-        private Task AcquireDistributedFileOperationLockAsync(Guid interviewId) =>
-            this.unitOfWork.Session.CreateSQLQuery(
-                    "select pg_advisory_xact_lock(:lockClass, hashtext(:interviewId))")
-                .SetInt32("lockClass", InterviewFileOperationLockClass)
-                .SetString("interviewId", interviewId.ToString("N"))
-                .ExecuteUpdateAsync();
     }
 }

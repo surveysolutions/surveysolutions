@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using Moq;
 using NUnit.Framework;
 using WB.Core.Infrastructure.CommandBus;
+using WB.Core.Infrastructure.Aggregates;
 using WB.Core.Infrastructure.Exceptions;
 using WB.Core.SharedKernels.DataCollection;
 using WB.Core.SharedKernels.DataCollection.Aggregates;
@@ -19,6 +20,7 @@ using WB.Core.SharedKernels.DataCollection.Repositories;
 using WB.Core.SharedKernels.DataCollection.Views.BinaryData;
 using WB.Core.SharedKernels.Questionnaire.Documents;
 using WB.Core.BoundedContexts.Headquarters.Storage;
+using WB.Core.BoundedContexts.Headquarters.Implementation.Repositories;
 using WB.Infrastructure.Native.Storage.Postgre;
 using WB.Enumerator.Native.WebInterview;
 using WB.Enumerator.Native.WebInterview.Services;
@@ -52,7 +54,8 @@ public class WebInterviewBinaryControllerTests
         var storage = new Mock<IImageFileStorage>();
         var controller = new WebInterviewBinaryController(repository.Object, Mock.Of<ICommandService>(),
             Mock.Of<IWebInterviewNotificationService>(), CreateBinaryServices(storage.Object),
-            Mock.Of<ILogger<WebInterviewBinaryController>>(), CreateUnitOfWork());
+            Mock.Of<ILogger<WebInterviewBinaryController>>(), CreateUnitOfWork(), Mock.Of<IAggregateRootCache>(),
+            Mock.Of<IInterviewAudioFileBackupReader>());
         var bytes = Encoding.UTF8.GetBytes(content);
         var file = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", fileName)
         {
@@ -63,7 +66,7 @@ public class WebInterviewBinaryControllerTests
         if (valid)
             await controller.Image(interviewId, identity.ToString(), file);
         else
-            await Assert.ThrowsAsync<InvalidImageException>(async () => await controller.Image(interviewId, identity.ToString(), file));
+            await Assert.ThrowsAsync<InvalidImageException>(() => controller.Image(interviewId, identity.ToString(), file));
 
         storage.Verify(x => x.StoreInterviewBinaryData(interviewId, It.IsAny<string>(),
             It.IsAny<byte[]>(), "image/svg+xml"), valid ? Times.Once : Times.Never);
@@ -100,13 +103,14 @@ public class WebInterviewBinaryControllerTests
         statefulInterviewRepository.Setup(x => x.Get(It.IsAny<string>())).Returns(interview.Object);
 
         var imageFileStorage = new Mock<IImageFileStorage>();
+        var aggregateRootCache = new Mock<IAggregateRootCache>();
         var controller = new WebInterviewBinaryController(
             statefulInterviewRepository.Object,
             Mock.Of<ICommandService>(),
             Mock.Of<IWebInterviewNotificationService>(),
             CreateBinaryServices(imageFileStorage.Object),
             Mock.Of<ILogger<WebInterviewBinaryController>>(),
-            CreateUnitOfWork());
+            CreateUnitOfWork(), aggregateRootCache.Object, Mock.Of<IInterviewAudioFileBackupReader>());
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "newphoto.png")
@@ -117,6 +121,7 @@ public class WebInterviewBinaryControllerTests
 
         await controller.Image(interviewId, questionIdentity.ToString(), formFile);
 
+        aggregateRootCache.Verify(x => x.Evict(interviewId), Times.Once);
         imageFileStorage.Verify(x => x.StoreInterviewBinaryData(interviewId, "photo__.png", It.IsAny<byte[]>(), "image/png"), Times.Once);
         imageFileStorage.Verify(x => x.RemoveInterviewBinaryData(interviewId, oldFileName), Times.Once);
     }
@@ -161,7 +166,7 @@ public class WebInterviewBinaryControllerTests
             Mock.Of<IWebInterviewNotificationService>(),
             CreateBinaryServices(imageFileStorage.Object),
             Mock.Of<ILogger<WebInterviewBinaryController>>(),
-            CreateUnitOfWork());
+            CreateUnitOfWork(), Mock.Of<IAggregateRootCache>(), Mock.Of<IInterviewAudioFileBackupReader>());
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "newphoto.png")
@@ -224,7 +229,7 @@ public class WebInterviewBinaryControllerTests
             Mock.Of<IWebInterviewNotificationService>(),
             CreateBinaryServices(imageFileStorage.Object),
             Mock.Of<ILogger<WebInterviewBinaryController>>(),
-            CreateUnitOfWork());
+            CreateUnitOfWork(), Mock.Of<IAggregateRootCache>(), Mock.Of<IInterviewAudioFileBackupReader>());
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "newphoto.png")
@@ -286,7 +291,7 @@ public class WebInterviewBinaryControllerTests
             Mock.Of<IWebInterviewNotificationService>(),
             CreateBinaryServices(imageFileStorage.Object),
             Mock.Of<ILogger<WebInterviewBinaryController>>(),
-            CreateUnitOfWork());
+            CreateUnitOfWork(), Mock.Of<IAggregateRootCache>(), Mock.Of<IInterviewAudioFileBackupReader>());
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "newphoto.png")
@@ -345,7 +350,7 @@ public class WebInterviewBinaryControllerTests
             Mock.Of<IWebInterviewNotificationService>(),
             CreateBinaryServices(imageFileStorage.Object),
             Mock.Of<ILogger<WebInterviewBinaryController>>(),
-            CreateUnitOfWork());
+            CreateUnitOfWork(), Mock.Of<IAggregateRootCache>(), Mock.Of<IInterviewAudioFileBackupReader>());
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "newphoto.png")
@@ -417,7 +422,7 @@ public class WebInterviewBinaryControllerTests
             webInterviewNotificationService.Object,
             CreateBinaryServices(imageFileStorage.Object),
             Mock.Of<ILogger<WebInterviewBinaryController>>(),
-            CreateUnitOfWork());
+            CreateUnitOfWork(), Mock.Of<IAggregateRootCache>(), Mock.Of<IInterviewAudioFileBackupReader>());
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "newphoto.png")
@@ -490,7 +495,7 @@ public class WebInterviewBinaryControllerTests
             webInterviewNotificationService.Object,
             CreateBinaryServices(imageFileStorage.Object),
             Mock.Of<ILogger<WebInterviewBinaryController>>(),
-            CreateUnitOfWork());
+            CreateUnitOfWork(), Mock.Of<IAggregateRootCache>(), Mock.Of<IInterviewAudioFileBackupReader>());
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "newphoto.png")
@@ -541,13 +546,9 @@ public class WebInterviewBinaryControllerTests
         statefulInterviewRepository.Setup(x => x.Get(It.IsAny<string>())).Returns(interview.Object);
 
         var audioFileStorage = new Mock<IAudioFileStorage>();
-        audioFileStorage.Setup(x => x.IsEquivalentFileName(It.IsAny<string>(), It.IsAny<string>()))
-            .Returns<string, string>((left, right) => string.Equals(left, right, StringComparison.Ordinal));
-        audioFileStorage.Setup(x => x.GetBinaryFilesForInterview(interviewId))
-            .ReturnsAsync(new List<InterviewBinaryDataDescriptor>
-            {
-                new InterviewBinaryDataDescriptor(interviewId, fileName, previousContentType, () => Task.FromResult(previousData), "md5")
-            });
+        var audioFileBackupReader = new Mock<IInterviewAudioFileBackupReader>();
+        audioFileBackupReader.Setup(x => x.GetInterviewAudioFileBackupAsync(interviewId, fileName))
+            .ReturnsAsync(new InterviewAudioFileBackup(previousData, previousContentType));
 
         var commandService = new Mock<ICommandService>();
         commandService.Setup(x => x.Execute(It.IsAny<ICommand>(), It.IsAny<string>())).Throws(new InterviewException("boom"));
@@ -558,7 +559,7 @@ public class WebInterviewBinaryControllerTests
             Mock.Of<IWebInterviewNotificationService>(),
             CreateBinaryServices(Mock.Of<IImageFileStorage>(), audioFileStorage.Object),
             Mock.Of<ILogger<WebInterviewBinaryController>>(),
-            CreateUnitOfWork());
+            CreateUnitOfWork(), Mock.Of<IAggregateRootCache>(), audioFileBackupReader.Object);
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "audio.aac")
@@ -608,13 +609,9 @@ public class WebInterviewBinaryControllerTests
         statefulInterviewRepository.Setup(x => x.Get(It.IsAny<string>())).Returns(interview.Object);
 
         var audioFileStorage = new Mock<IAudioFileStorage>();
-        audioFileStorage.Setup(x => x.IsEquivalentFileName(It.IsAny<string>(), It.IsAny<string>()))
-            .Returns<string, string>((left, right) => string.Equals(left, right, StringComparison.Ordinal));
-        audioFileStorage.Setup(x => x.GetBinaryFilesForInterview(interviewId))
-            .ReturnsAsync(new List<InterviewBinaryDataDescriptor>
-            {
-                new InterviewBinaryDataDescriptor(interviewId, fileName, previousContentType, () => Task.FromResult(previousData), "md5")
-            });
+        var audioFileBackupReader = new Mock<IInterviewAudioFileBackupReader>();
+        audioFileBackupReader.Setup(x => x.GetInterviewAudioFileBackupAsync(interviewId, fileName))
+            .ReturnsAsync(new InterviewAudioFileBackup(previousData, previousContentType));
         audioFileStorage.SetupSequence(x => x.StoreInterviewBinaryData(interviewId, fileName, It.IsAny<byte[]>(), "audio/aac"))
             .Throws(new InvalidOperationException("boom"));
 
@@ -625,7 +622,7 @@ public class WebInterviewBinaryControllerTests
             webInterviewNotificationService.Object,
             CreateBinaryServices(Mock.Of<IImageFileStorage>(), audioFileStorage.Object),
             Mock.Of<ILogger<WebInterviewBinaryController>>(),
-            CreateUnitOfWork());
+            CreateUnitOfWork(), Mock.Of<IAggregateRootCache>(), audioFileBackupReader.Object);
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "audio.aac")
@@ -703,7 +700,7 @@ public class WebInterviewBinaryControllerTests
             webInterviewNotificationService.Object,
             CreateBinaryServices(Mock.Of<IImageFileStorage>(), audioFileStorage.Object),
             Mock.Of<ILogger<WebInterviewBinaryController>>(),
-            CreateUnitOfWork());
+            CreateUnitOfWork(), Mock.Of<IAggregateRootCache>(), Mock.Of<IInterviewAudioFileBackupReader>());
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "audio.aac")
@@ -782,7 +779,7 @@ public class WebInterviewBinaryControllerTests
             webInterviewNotificationService.Object,
             CreateBinaryServices(Mock.Of<IImageFileStorage>(), audioFileStorage.Object),
             Mock.Of<ILogger<WebInterviewBinaryController>>(),
-            CreateUnitOfWork());
+            CreateUnitOfWork(), Mock.Of<IAggregateRootCache>(), Mock.Of<IInterviewAudioFileBackupReader>());
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "audio.aac")

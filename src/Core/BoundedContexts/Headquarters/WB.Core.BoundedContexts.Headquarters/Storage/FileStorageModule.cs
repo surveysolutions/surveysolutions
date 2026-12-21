@@ -73,6 +73,7 @@ namespace WB.Core.BoundedContexts.Headquarters.Storage
             });
             
             registry.Bind<IAudioFileStorage, AudioFileStorage>();
+            registry.Bind<IInterviewAudioFileBackupReader, AudioFileStorage>();
             
             registry.Bind<BrokenAudioInterviewS3FileStorage>();
             registry.Bind<BrokenAudioFileStorage>();

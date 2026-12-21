@@ -272,10 +272,10 @@ namespace WB.Enumerator.Native.WebInterview.Controllers
             string fileName = null;
             QuestionType? questionType = null;
             var operationLock = InterviewFileOperationLocks.Get(interviewId);
-            await operationLock.WaitAsync();
 
             try
             {
+                await operationLock.WaitAsync(() => this.AcquireDistributedFileOperationLockAsync(interviewId));
                 try
                 {
                     var interview = statefulInterviewRepository.Get(interviewId.FormatGuid());
@@ -412,5 +412,7 @@ namespace WB.Enumerator.Native.WebInterview.Controllers
                 _ => null
             };
         }
+
+        protected virtual Task AcquireDistributedFileOperationLockAsync(Guid interviewId) => Task.CompletedTask;
     }
 }

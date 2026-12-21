@@ -8,7 +8,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using NUnit.Framework;
+using WB.Core.BoundedContexts.Headquarters.Implementation.Repositories;
 using WB.Core.GenericSubdomains.Portable;
+using WB.Core.Infrastructure.Aggregates;
 using WB.Core.Infrastructure.CommandBus;
 using WB.Core.SharedKernels.DataCollection;
 using WB.Core.SharedKernels.DataCollection.Aggregates;
@@ -61,7 +63,7 @@ namespace WB.Tests.Web.Headquarters.Controllers
                 notificationService.Object,
                 binaryServices.Object,
                 NullLogger<WebInterviewBinaryController>.Instance,
-                CreateUnitOfWork());
+                CreateUnitOfWork(), Mock.Of<IAggregateRootCache>(), Mock.Of<IInterviewAudioFileBackupReader>());
 
             var file = CreateFormFile(uploadedBytes, "photo.heic", "image/heic");
 
