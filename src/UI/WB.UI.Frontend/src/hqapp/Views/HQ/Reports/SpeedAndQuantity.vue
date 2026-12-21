@@ -102,6 +102,7 @@
 import moment from 'moment'
 import routeSync from '~/shared/routeSync'
 import { find } from 'lodash-es'
+import { getNumberLocale } from '~/shared/numberLocale'
 
 export default {
     mixins: [routeSync],
@@ -364,7 +365,7 @@ export default {
         },
         formatNumber(value) {
             if (value == null || value == undefined) return value
-            return value.toLocaleString('en-US')
+            return value.toLocaleString(getNumberLocale())
         },
         getInterviewersUrl(supervisorId) {
             return (

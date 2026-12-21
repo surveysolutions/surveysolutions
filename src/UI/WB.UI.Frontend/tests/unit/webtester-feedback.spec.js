@@ -5,6 +5,7 @@ import { test } from 'node:test'
 import postcss from 'postcss'
 import * as sass from 'sass'
 import { getDecimalSeparator, getGroupSeparator } from '../../src/webinterview/components/questions/question_helpers.js'
+import { getNumberLocale } from '../../src/shared/numberLocale.js'
 
 const frontend = new URL('../../', import.meta.url)
 
@@ -59,32 +60,77 @@ test('audio modal close control uses a WebInterview translation available to Web
     assert.doesNotMatch(audio, /Pages\.CloseLabel/)
 })
 
-test('numeric separators do not depend on the browser UI locale', () => {
+test('numeric separators use a fixed format only on right-to-left WebTester pages', () => {
     const originalToLocaleString = Number.prototype.toLocaleString
     const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window')
+    const originalDocument = Object.getOwnPropertyDescriptor(globalThis, 'document')
     let inWebTesterMode = true
+    let dir = 'rtl'
     globalThis.window = { CONFIG: { get inWebTesterMode() { return inWebTesterMode } } }
+    Object.defineProperty(globalThis, 'document', {
+        configurable: true,
+        value: { documentElement: { get dir() { return dir } } },
+    })
 
+    const fixed = () => inWebTesterMode && dir === 'rtl'
     Number.prototype.toLocaleString = function (locale) {
-        assert.equal(locale, inWebTesterMode ? 'en-US' : undefined)
+        assert.equal(locale, fixed() ? 'en-US' : undefined)
         if (locale === 'en-US')
             return this.valueOf() === 1111 ? '1,111' : '1.111'
 
-        return this.valueOf() === 1111 ? '1٬111' : '1٫111'
+        return this.valueOf() === 1111 ? '1 111' : '1,111'
     }
 
     try {
         assert.equal(getGroupSeparator({ useFormatting: true }), ',')
         assert.equal(getDecimalSeparator(), '.')
 
+        dir = 'ltr'
+        assert.equal(getGroupSeparator({ useFormatting: true }), ' ')
+        assert.equal(getDecimalSeparator(), ',')
+
         inWebTesterMode = false
-        assert.equal(getGroupSeparator({ useFormatting: true }), '٬')
-        assert.equal(getDecimalSeparator(), '٫')
+        dir = 'rtl'
+        assert.equal(getGroupSeparator({ useFormatting: true }), ' ')
+        assert.equal(getDecimalSeparator(), ',')
     } finally {
         Number.prototype.toLocaleString = originalToLocaleString
         if (originalWindow)
             Object.defineProperty(globalThis, 'window', originalWindow)
         else
             delete globalThis.window
+        if (originalDocument)
+            Object.defineProperty(globalThis, 'document', originalDocument)
+        else
+            delete globalThis.document
+    }
+})
+
+test('HQ report numbers use a fixed format only on right-to-left pages', () => {
+    const originalDocument = Object.getOwnPropertyDescriptor(globalThis, 'document')
+    const originalNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+    let dir = 'ltr'
+    Object.defineProperty(globalThis, 'document', {
+        configurable: true,
+        value: { documentElement: { get dir() { return dir } } },
+    })
+    Object.defineProperty(globalThis, 'navigator', {
+        configurable: true,
+        value: { languages: ['fr-FR'], language: 'fr-FR' },
+    })
+
+    try {
+        assert.equal(getNumberLocale(), 'fr-FR')
+        dir = 'rtl'
+        assert.equal(getNumberLocale(), 'en-US')
+    } finally {
+        if (originalDocument)
+            Object.defineProperty(globalThis, 'document', originalDocument)
+        else
+            delete globalThis.document
+        if (originalNavigator)
+            Object.defineProperty(globalThis, 'navigator', originalNavigator)
+        else
+            delete globalThis.navigator
     }
 })

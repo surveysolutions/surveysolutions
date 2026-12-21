@@ -11,8 +11,7 @@ function decodeHtmlEntities(text) {
 
 export function startsRightToLeft(text) {
     for (const char of text || '') {
-        if (rightToLeftChars.test(char)) return true
-        if (letters.test(char)) return false
+        if (letters.test(char)) return rightToLeftChars.test(char)
     }
     return false
 }

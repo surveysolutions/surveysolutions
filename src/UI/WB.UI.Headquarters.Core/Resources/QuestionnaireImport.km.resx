@@ -53,4 +53,7 @@
 
 
   <data name="CopyWebInterviewSettings" xml:space="preserve"><value>ចម្លងការកំណត់ Web Interview ពីកំណែមុន (រួមទាំងគំរូអ៊ីមែល និងអត្ថបទលើអេក្រង់)</value></data>
+  <data name="ActionAtSubmissionIgnore" xml:space="preserve"><value>មិនអើពើ</value></data>
+  <data name="ActionAtSubmissionWarn" xml:space="preserve"><value>ព្រមាន</value></data>
+  <data name="ActionAtSubmissionBlock" xml:space="preserve"><value>រារាំង</value></data>
 </root>

@@ -164,6 +164,8 @@ test('actual styles mirror desktop and mobile sidebar positions and retain numer
                 ['0 0']
             )
             const marker = '.table-view .ag-theme-customStyles.roster-table .table-roster-marker-tooltip'
+            assert.deepEqual(declarations(root, '.table-view .ag-theme-customStyles.roster-table .ag-header-cell', 'position'), [])
+            assert.deepEqual(declarations(root, '.table-view .ag-theme-customStyles.roster-table .table-roster-question-title', 'position'), ['relative'])
             assert.deepEqual(declarations(root, `${rosterRtl} ${marker}`, 'left'), ['0'])
             assert.deepEqual(declarations(root, `${rosterRtl} ${marker}`, 'right'), ['auto'])
             const trigger = '.table-view .ag-theme-customStyles.roster-matrix .ag-cell .tooltip-wrapper'
@@ -461,7 +463,7 @@ test('HQ critical submission actions are localized and negative expected values 
         assert.match(source, /dir="ltr"/, file)
     }
     const hqAssignments = readFileSync(new URL('src/hqapp/Views/HQ/Assignments/HqAssignments.vue', frontend), 'utf8')
-    assert.match(hqAssignments, /toLocaleString\('en-US'\)/)
+    assert.match(hqAssignments, /toLocaleString\(getNumberLocale\(\)\)/)
     assert.match(hqAssignments, /<bdi dir="ltr">\$\{data\}<\/bdi>/)
     const createNew = readFileSync(new URL('src/hqapp/Views/HQ/Assignments/CreateNew.vue', frontend), 'utf8')
     assert.match(createNew, /name="email"[\s\S]*dir="ltr"/)
@@ -514,6 +516,8 @@ test('email preview direction follows the first letter of authored text like the
         [{ subject: '%SURVEYNAME%', message: 'مرحبا بكم في %SURVEYNAME%' }, 'rtl'],
         [{ subject: '2026: دعوة', message: '' }, 'rtl'],
         [{ subject: 'Invitation', message: 'مرحبا' }, 'ltr'],
+        [{ subject: '، Invitation', message: 'مرحبا' }, 'ltr'],
+        [{ subject: '٬ Invitation', message: 'مرحبا' }, 'ltr'],
         [{ subject: '', message: '<b>Hello</b> مرحبا' }, 'ltr'],
         [{ subject: '', message: '&lt;مرحبا&gt;' }, 'rtl'],
         [{ subject: '', message: '&amp;lt;مرحبا&amp;gt;' }, 'ltr'],
@@ -532,6 +536,14 @@ test('email preview direction follows the first letter of authored text like the
     }
     const settings = readFileSync(new URL('src/hqapp/Views/HQ/WebInterviewSetup/Settings.vue', frontend), 'utf8')
     assert.match(settings, /class="em-table email-example-table"[^>]*:dir="emailDirection\(emailTemplate\)"/s)
+})
+
+test('plain text email marks prose as RTL but leaves the copyable password unchanged', () => {
+    const template = readFileSync(new URL('../WB.UI.Headquarters.Core/Views/WebEmails/EmailText.cshtml', frontend), 'utf8')
+    assert.match(template, /^@Prose\(Model\.PasswordDescription\)\r?\n@Model\.Password\r?$/m)
+    assert.match(template, /^@Prose\(Model\.MainText\)\r?$/m)
+    const renderer = readFileSync(new URL('../WB.UI.Headquarters.Core/Services/Impl/WebInterviewEmailRenderer.cs', frontend), 'utf8')
+    assert.doesNotMatch(renderer, /MarkRightToLeftLines/)
 })
 
 test('status history title is a translated phrase with both links as placeholders in every culture', async () => {

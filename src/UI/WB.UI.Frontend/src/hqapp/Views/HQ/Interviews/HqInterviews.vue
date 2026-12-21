@@ -591,6 +591,7 @@
 
 <script>
 import { DateFormats } from '~/shared/helpers'
+import { getNumberLocale } from '~/shared/numberLocale'
 import moment from 'moment'
 import {
     lowerCase,
@@ -2038,7 +2039,7 @@ export default {
 
         formatNumber(value) {
             if (value == null || value == undefined) return value
-            return value.toLocaleString('en-US')
+            return value.toLocaleString(getNumberLocale())
         },
         startWatchers(props, watcher) {
             var iterator = (prop) => this.$watch(prop, watcher)

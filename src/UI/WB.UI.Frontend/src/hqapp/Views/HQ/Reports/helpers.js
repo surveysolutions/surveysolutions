@@ -1,4 +1,5 @@
 import { isNumber, parseInt } from 'lodash-es'
+import { getNumberLocale } from '~/shared/numberLocale'
 
 export function formatNumber(value) {
     if (value == null || value == undefined)
@@ -11,5 +12,5 @@ export function formatNumber(value) {
         value = parseRes
     }
 
-    return value.toLocaleString('en-US')
+    return value.toLocaleString(getNumberLocale())
 }

@@ -1,22 +1,31 @@
 ﻿@model WB.Core.BoundedContexts.Headquarters.Invitations.EmailParams
+@using Microsoft.AspNetCore.Html
+@using WB.Core.BoundedContexts.Headquarters.Invitations
 
-@{ Layout = null; }
+@{
+    Layout = null;
+    // plain text has no markup, a right-to-left mark makes a line a right-to-left paragraph; copyable values (password) stay unmarked
+    var mark = new HtmlString(Model.IsRightToLeft ? "\u200F" : "");
+    IHtmlContent Prose(string text) => new HtmlString(Model.IsRightToLeft
+        ? EmailTextDirection.MarkRightToLeftLines(Html.Encode(text))
+        : Html.Encode(text));
+}
 
-@Model.Subject
+@Prose(Model.Subject)
 
-@Model.MainText
+@Prose(Model.MainText)
 
 @if (!string.IsNullOrWhiteSpace(Model.Password))
 {
-@Model.PasswordDescription
+@Prose(Model.PasswordDescription)
 @Model.Password
 }
 
 @if (!string.IsNullOrWhiteSpace(Model.Link))
 {
-<a href="@Model.Link">@Model.LinkText</a>
+@:@(mark)<a href="@Model.Link">@Model.LinkText</a>
 }
 
 
-@Model.SenderName. @Model.Address
-Powered by <a href="https://mysurvey.solutions/">Survey Solutions</a>
+@(mark)@Model.SenderName. @Model.Address
+@(mark)Powered by <a href="https://mysurvey.solutions/">Survey Solutions</a>

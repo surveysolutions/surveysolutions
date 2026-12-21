@@ -20,6 +20,8 @@
 </template>
 
 <script>
+import { getNumberLocale } from '~/shared/numberLocale'
+
 export default {
     mounted() {
         if (this.$refs.table) {
@@ -42,7 +44,7 @@ export default {
         formatNumber(value) {
             if (value == null || value == undefined)
                 return value
-            return value.toLocaleString('en-US')
+            return value.toLocaleString(getNumberLocale())
         },
         hasIssue(data) {
             return data.lowStorageCount || data.wrongDateOnTabletCount

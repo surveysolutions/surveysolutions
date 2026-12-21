@@ -13,6 +13,7 @@ export function shouldShowAnsweredOptionsOnlyForSingle(question) {
 
 function getNumberLocale() {
     return typeof window !== 'undefined' && window.CONFIG?.inWebTesterMode
+        && typeof document !== 'undefined' && document.documentElement?.dir === 'rtl'
         ? 'en-US'
         : undefined
 }

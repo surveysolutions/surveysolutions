@@ -51,10 +51,9 @@ namespace WB.UI.Headquarters.Services.Impl
             return this.viewRenderService.RenderToStringAsync("/Views/WebEmails/EmailHtml.cshtml", emailParams, options.Value.BaseUrl, options.Value.BaseAppUrl);
         }
 
-        public async Task<string> RenderTextEmail(EmailParams emailParams)
+        public Task<string> RenderTextEmail(EmailParams emailParams)
         {
-            var text = await this.viewRenderService.RenderToStringAsync("/Views/WebEmails/EmailText.cshtml", emailParams, options.Value.BaseUrl, options.Value.BaseAppUrl);
-            return emailParams.IsRightToLeft ? EmailTextDirection.MarkRightToLeftLines(text) : text;
+            return this.viewRenderService.RenderToStringAsync("/Views/WebEmails/EmailText.cshtml", emailParams, options.Value.BaseUrl, options.Value.BaseAppUrl);
         }
 
         private async Task<PersonalizedWebInterviewEmail> RenderEmailWithControllerContext(EmailParams emailParams)

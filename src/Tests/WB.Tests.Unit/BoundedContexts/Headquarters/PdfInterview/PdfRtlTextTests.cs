@@ -25,6 +25,7 @@ public class PdfRtlTextTests
     [TestCase("مفتاح 1", true)]
     [TestCase("12 مفتاح", true)]
     [TestCase("Interview مفتاح", false)]
+    [TestCase("، Interview مفتاح", false)]
     [TestCase("2026-11-17", false)]
     public void when_detecting_line_direction_should_use_first_letter(string text, bool isRightToLeft)
     {

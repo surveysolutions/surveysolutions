@@ -193,4 +193,13 @@
   <data name="Prepare" xml:space="preserve">
     <value>კითხვარის მონაცემების მიღება</value>
   </data>
+  <data name="ActionAtSubmissionIgnore" xml:space="preserve">
+    <value>იგნორირება</value>
+  </data>
+  <data name="ActionAtSubmissionWarn" xml:space="preserve">
+    <value>გაფრთხილება</value>
+  </data>
+  <data name="ActionAtSubmissionBlock" xml:space="preserve">
+    <value>დაბლოკვა</value>
+  </data>
 </root>

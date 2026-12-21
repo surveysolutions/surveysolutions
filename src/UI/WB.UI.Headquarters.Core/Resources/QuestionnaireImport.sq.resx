@@ -53,4 +53,7 @@
   <data name="Importing" xml:space="preserve"><value>Duke importuar {{percent}}%</value></data>
   <data name="Prepare" xml:space="preserve"><value>Duke marrë të dhënat e pyetësorit</value></data>
   <data name="CopyWebInterviewSettings" xml:space="preserve"><value>Kopjo cilësimet e Web Interview nga versioni i mëparshëm (përfshirë shabllonet e emailit dhe tekstet e ekranit)</value></data>
+  <data name="ActionAtSubmissionIgnore" xml:space="preserve"><value>Injoro</value></data>
+  <data name="ActionAtSubmissionWarn" xml:space="preserve"><value>Paralajmëro</value></data>
+  <data name="ActionAtSubmissionBlock" xml:space="preserve"><value>Blloko</value></data>
 </root>

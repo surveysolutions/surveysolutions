@@ -399,6 +399,7 @@ import * as toastr from 'toastr'
 import { isEqual, map, join, assign, findIndex } from 'lodash-es'
 import moment from 'moment'
 import { DateFormats } from '~/shared/helpers'
+import { getNumberLocale } from '~/shared/numberLocale'
 import { RoleNames } from '~/shared/constants'
 
 import DOMPurify from 'dompurify'
@@ -1017,7 +1018,7 @@ export default {
         },
         formatNumber(value) {
             if (value == null || value == undefined) return value
-            return value.toLocaleString('en-US')
+            return value.toLocaleString(getNumberLocale())
         },
 
         validateQuantity(value) {

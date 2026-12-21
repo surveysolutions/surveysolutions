@@ -53,4 +53,7 @@
 
 
   <data name="CopyWebInterviewSettings" xml:space="preserve"><value>Salin pengaturan Web Interview dari versi sebelumnya (termasuk templat email dan teks layar)</value></data>
+  <data name="ActionAtSubmissionIgnore" xml:space="preserve"><value>Abaikan</value></data>
+  <data name="ActionAtSubmissionWarn" xml:space="preserve"><value>Peringatkan</value></data>
+  <data name="ActionAtSubmissionBlock" xml:space="preserve"><value>Blokir</value></data>
 </root>

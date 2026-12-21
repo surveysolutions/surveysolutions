@@ -11,6 +11,8 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
         [TestCase("%SURVEYNAME% - دعوة", "Hello", true)]
         [TestCase("2026: دعوة", "", true)]
         [TestCase("Invitation", "مرحبا", false)]
+        [TestCase("، Invitation", "مرحبا", false)]
+        [TestCase("٬ Invitation", "مرحبا", false)]
         [TestCase("", "<b>Hello</b> مرحبا", false)]
         [TestCase("", "&lt;مرحبا&gt;", true)]
         [TestCase("%SURVEYNAME%", "%SURVEYLINK%", false)]

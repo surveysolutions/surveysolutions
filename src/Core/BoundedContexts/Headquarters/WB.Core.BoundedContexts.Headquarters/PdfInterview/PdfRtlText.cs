@@ -67,10 +67,8 @@ namespace WB.Core.BoundedContexts.Headquarters.PdfInterview
         {
             foreach (var c in text)
             {
-                if (IsRightToLeftChar(c))
-                    return true;
                 if (char.IsLetter(c))
-                    return false;
+                    return IsRightToLeftChar(c);
             }
 
             return false;
