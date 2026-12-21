@@ -1061,6 +1061,9 @@ Zkontrolujte prosím své síťové připojení nebo se obraťte na vaši IT pod
   <data name="SettingsHideIfDisabled" xml:space="preserve">
     <value>Skrýt prvek, když je zakázán</value>
   </data>
+  <data name="SettingsPropagateDefaultValuesToTranslations" xml:space="preserve">
+   <value>Přenášet výchozí hodnoty do překladů</value>
+  </data>
   <data name="SettingsInvite" xml:space="preserve">
     <value>Pozvat</value>
   </data>

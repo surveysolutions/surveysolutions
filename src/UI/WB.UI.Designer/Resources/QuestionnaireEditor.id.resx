@@ -1391,6 +1391,9 @@ Silakan periksa koneksi jaringan Anda atau hubungi dukungan TI Anda.</value>
     <data name="SettingsHideIfDisabled" xml:space="preserve">
         <value>Sembunyikan elemen saat dinonaktifkan</value>
     </data>
+    <data name="SettingsPropagateDefaultValuesToTranslations" xml:space="preserve">
+        <value>Teruskan nilai default ke terjemahan</value>
+    </data>
     <data name="HideIfDisabledNested" xml:space="preserve">
         <value>Bersarang dari kuesioner</value>
     </data>

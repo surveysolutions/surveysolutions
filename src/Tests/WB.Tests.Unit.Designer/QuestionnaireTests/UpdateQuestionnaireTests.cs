@@ -65,5 +65,30 @@ namespace WB.Tests.Unit.Designer.QuestionnaireTests
             // assert
             Assert.DoesNotThrow(Act);
         }
+
+        [Test]
+        public void UpdateQuestionnaire_When_propagate_default_values_setting_is_specified_Then_updates_setting()
+        {
+            var responsibleId = Guid.NewGuid();
+            var questionnaire = CreateQuestionnaire(responsibleId: responsibleId);
+
+            questionnaire.UpdateQuestionnaire(Create.UpdateQuestionnaire(
+                "title", false, responsibleId,
+                propagateDefaultValuesToTranslations: true));
+
+            Assert.That(questionnaire.QuestionnaireDocument.PropagateDefaultValuesToTranslations, Is.True);
+        }
+
+        [Test]
+        public void UpdateQuestionnaire_When_old_command_omits_propagate_default_values_setting_Then_preserves_setting()
+        {
+            var responsibleId = Guid.NewGuid();
+            var questionnaire = CreateQuestionnaire(responsibleId: responsibleId);
+            questionnaire.QuestionnaireDocument.PropagateDefaultValuesToTranslations = true;
+
+            questionnaire.UpdateQuestionnaire(Create.UpdateQuestionnaire("title", false, responsibleId));
+
+            Assert.That(questionnaire.QuestionnaireDocument.PropagateDefaultValuesToTranslations, Is.True);
+        }
     }
 }

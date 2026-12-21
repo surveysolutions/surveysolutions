@@ -1248,6 +1248,9 @@ Por favor, compruebe su conexión de red o póngase en contacto con el soporte d
   <data name="SettingsHideIfDisabled" xml:space="preserve">
     <value>Ocultar elemento cuando está deshabilitado</value>
   </data>
+  <data name="SettingsPropagateDefaultValuesToTranslations" xml:space="preserve">
+    <value>Propagar valores predeterminados a las traducciones</value>
+  </data>
   <data name="SettingsMakeOwner" xml:space="preserve">
     <value>Hacer propietario</value>
   </data>

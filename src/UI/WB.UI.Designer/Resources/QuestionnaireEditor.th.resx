@@ -1391,6 +1391,9 @@
     <data name="SettingsHideIfDisabled" xml:space="preserve">
         <value>ซ่อนองค์ประกอบเมื่อปิดใช้งาน</value>
     </data>
+    <data name="SettingsPropagateDefaultValuesToTranslations" xml:space="preserve">
+        <value>ส่งต่อค่าเริ่มต้นไปยังคำแปล</value>
+    </data>
     <data name="HideIfDisabledNested" xml:space="preserve">
         <value>ซ้อนมาจากแบบสอบถาม</value>
     </data>

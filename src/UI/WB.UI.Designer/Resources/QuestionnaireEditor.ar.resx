@@ -1389,6 +1389,9 @@
   <data name="SettingsHideIfDisabled" xml:space="preserve">
       <value>إخفاء العنصر عند تعطيله</value>
   </data>
+  <data name="SettingsPropagateDefaultValuesToTranslations" xml:space="preserve">
+    <value>نشر القيم الافتراضية إلى الترجمات</value>
+  </data>
   <data name="HideIfDisabledNested" xml:space="preserve">
       <value>متداخل من الاستبيان</value>
   </data>

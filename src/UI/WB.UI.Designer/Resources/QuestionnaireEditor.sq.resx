@@ -809,6 +809,9 @@ Ju lutemi kontrolloni lidhjen tuaj të rrjetit ose kontaktoni mbështetjen tuaj 
   <data name="SettingsHideIfDisabled" xml:space="preserve">
     <value>Fshih elementin kur është i çaktivizuar </value>
   </data>
+  <data name="SettingsPropagateDefaultValuesToTranslations" xml:space="preserve">
+    <value>Përhap vlerat e parazgjedhura në përkthime</value>
+  </data>
   <data name="SettingsInvite" xml:space="preserve">
     <value>Fto</value>
   </data>

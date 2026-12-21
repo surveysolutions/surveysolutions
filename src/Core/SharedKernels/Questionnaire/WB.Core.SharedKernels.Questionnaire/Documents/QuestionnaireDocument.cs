@@ -95,6 +95,8 @@ namespace Main.Core.Documents
 
         public bool IsPublic { get; set; }
 
+        public bool PropagateDefaultValuesToTranslations { get; set; }
+
         private IComposite? parent;
 
         private bool childrenWereConnected = false;

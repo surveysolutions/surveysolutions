@@ -7,7 +7,8 @@ namespace WB.Core.BoundedContexts.Designer.Commands.Questionnaire
     public class UpdateQuestionnaire : QuestionnaireCommand
     {
         public UpdateQuestionnaire(Guid questionnaireId, string title, string variable, bool hideIfDisabled,
-            bool isPublic, string defaultLanguageName, Guid responsibleId, bool isResponsibleAdmin)
+            bool isPublic, string defaultLanguageName, Guid responsibleId, bool isResponsibleAdmin,
+            bool? propagateDefaultValuesToTranslations = null)
             : base(questionnaireId, responsibleId, isResponsibleAdmin)
         {
             this.Title = CommandUtils.SanitizeHtml(title);
@@ -15,6 +16,7 @@ namespace WB.Core.BoundedContexts.Designer.Commands.Questionnaire
             HideIfDisabled = hideIfDisabled;
             this.IsPublic = isPublic;
             this.DefaultLanguageName = defaultLanguageName;
+            PropagateDefaultValuesToTranslations = propagateDefaultValuesToTranslations;
         }
 
         public string Title { get; private set; }
@@ -26,5 +28,7 @@ namespace WB.Core.BoundedContexts.Designer.Commands.Questionnaire
         public bool IsPublic { get; private set; }
         
         public string DefaultLanguageName { get; private set; }
+
+        public bool? PropagateDefaultValuesToTranslations { get; }
     }
 }

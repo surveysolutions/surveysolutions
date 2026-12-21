@@ -187,7 +187,9 @@ export default {
                     title: this.questionnaire.title,
                     variable: this.questionnaire.variable,
                     hideIfDisabled: this.questionnaire.hideIfDisabled,
-                    defaultLanguageName: this.translation.name
+                    defaultLanguageName: this.translation.name,
+                    propagateDefaultValuesToTranslations:
+                        this.questionnaire.propagateDefaultValuesToTranslations
                 });
             }
         },

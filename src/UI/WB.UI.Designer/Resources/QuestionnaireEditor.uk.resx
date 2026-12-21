@@ -1060,6 +1060,9 @@
   <data name="SettingsHideIfDisabled" xml:space="preserve">
     <value>Приховати елемент, коли його вимкнено</value>
   </data>
+  <data name="SettingsPropagateDefaultValuesToTranslations" xml:space="preserve">
+    <value>Поширювати значення за замовчуванням на переклади</value>
+  </data>
   <data name="SettingsInvite" xml:space="preserve">
     <value>Запросити</value>
   </data>

@@ -159,6 +159,27 @@ namespace WB.Tests.Unit.Designer.Api.Designer
         }
 
         [Test]
+        public void Deserialize_old_update_questionnaire_json_leaves_new_setting_unspecified()
+        {
+            var controller = CreateController();
+            var json = JsonConvert.SerializeObject(new
+            {
+                questionnaireId = Guid.NewGuid(),
+                title = "Title",
+                variable = "var1",
+                hideIfDisabled = false,
+                isPublic = false,
+                defaultLanguageName = "English",
+                responsibleId = Guid.NewGuid(),
+                isResponsibleAdmin = false
+            });
+
+            var result = (UpdateQuestionnaire)controller.Deserialize("UpdateQuestionnaire", json);
+
+            Assert.That(result.PropagateDefaultValuesToTranslations, Is.Null);
+        }
+
+        [Test]
         public void Deserialize_valid_numeric_question_json_with_isNonNegative_returns_correct_command_instance()
         {
             var controller = CreateController();

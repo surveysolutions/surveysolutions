@@ -1391,6 +1391,9 @@
     <data name="SettingsHideIfDisabled" xml:space="preserve">
         <value>លាក់ធាតុនៅពេលវាត្រូវបានបិទ</value>
     </data>
+    <data name="SettingsPropagateDefaultValuesToTranslations" xml:space="preserve">
+        <value>បញ្ជូនតម្លៃលំនាំដើមទៅការបកប្រែ</value>
+    </data>
     <data name="HideIfDisabledNested" xml:space="preserve">
         <value>លាក់ពីកម្រងសំណួរ</value>
     </data>

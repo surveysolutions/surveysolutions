@@ -31,7 +31,9 @@ export function updateQuestionnaireSettings(questionnaireId, questionnaire) {
         questionnaireId: questionnaireId,
         hideifDisabled: questionnaire.hideIfDisabled,
         isPublic: questionnaire.isPublic,
-        defaultLanguageName: questionnaire.defaultLanguageName
+        defaultLanguageName: questionnaire.defaultLanguageName,
+        propagateDefaultValuesToTranslations:
+            questionnaire.propagateDefaultValuesToTranslations
     };
 
     return commandCall('UpdateQuestionnaire', command).then(async response => {
@@ -41,7 +43,9 @@ export function updateQuestionnaireSettings(questionnaireId, questionnaire) {
             questionnaireId: questionnaireId,
             hideIfDisabled: questionnaire.hideIfDisabled,
             isPublic: questionnaire.isPublic,
-            defaultLanguageName: questionnaire.defaultLanguageName
+            defaultLanguageName: questionnaire.defaultLanguageName,
+            propagateDefaultValuesToTranslations:
+                questionnaire.propagateDefaultValuesToTranslations
         });
     });
 }

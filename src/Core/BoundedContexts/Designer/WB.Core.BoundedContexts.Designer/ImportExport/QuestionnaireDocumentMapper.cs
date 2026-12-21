@@ -117,6 +117,7 @@ namespace WB.Core.BoundedContexts.Designer.ImportExport
                 Description = doc.Description,
                 VariableName = doc.VariableName,
                 HideIfDisabled = doc.HideIfDisabled,
+                PropagateDefaultValuesToTranslations = doc.PropagateDefaultValuesToTranslations,
                 Metadata = MapMetaInfo(doc.Metadata),
                 Macros = doc.Macros.Values.Select(MapMacro).ToList(),
                 LookupTables = doc.LookupTables.Values.Select(MapLookupTable).ToList(),
@@ -451,6 +452,7 @@ namespace WB.Core.BoundedContexts.Designer.ImportExport
             doc.Description = q.Description;
             doc.VariableName = q.VariableName;
             doc.HideIfDisabled = q.HideIfDisabled;
+            doc.PropagateDefaultValuesToTranslations = q.PropagateDefaultValuesToTranslations;
             doc.Metadata = MapMetaInfoFromModel(q.Metadata);
 
             doc.Macros = q.Macros

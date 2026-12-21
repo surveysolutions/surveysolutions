@@ -55,6 +55,7 @@ namespace WB.Core.BoundedContexts.Designer.Views.Questionnaire.Edit.Questionnair
                 hideIfDisabled : questionnaireDocument.HideIfDisabled,
                 defaultLanguageName : questionnaireDocument.DefaultLanguageName,
                 isCoverPageSupported : questionnaireDocument.IsCoverPageSupported,
+                propagateDefaultValuesToTranslations: questionnaireDocument.PropagateDefaultValuesToTranslations,
                 countries: CountryListProvider.GetCountryItems()
             );
 

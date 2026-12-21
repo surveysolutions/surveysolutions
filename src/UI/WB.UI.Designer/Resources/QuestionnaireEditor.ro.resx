@@ -934,6 +934,9 @@ Vă rugăm să verificați conexiunea la rețea sau să contactați suportul IT.
   <data name="SettingsHideIfDisabled" xml:space="preserve">
     <value>Ascunde elementul când este dezactivat</value>
   </data>
+  <data name="SettingsPropagateDefaultValuesToTranslations" xml:space="preserve">
+    <value>Propagă valorile implicite în traduceri</value>
+  </data>
   <data name="SettingsInvite" xml:space="preserve">
     <value>Invitație</value>
   </data>

@@ -60,6 +60,9 @@
     "HideIfDisabled": {
       "type": "boolean"
     },
+    "PropagateDefaultValuesToTranslations": {
+      "type": "boolean"
+    },
     "Title": {
       "type": [
         "null",

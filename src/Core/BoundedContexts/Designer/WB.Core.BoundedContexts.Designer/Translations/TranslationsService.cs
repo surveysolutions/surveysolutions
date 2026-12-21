@@ -113,9 +113,12 @@ namespace WB.Core.BoundedContexts.Designer.Translations
         }
 
         
-        public IEnumerable<TranslationInstance> GetFromQuestionnaire(QuestionnaireDocument questionnaire)
+        public IEnumerable<TranslationInstance> GetFromQuestionnaire(QuestionnaireDocument questionnaire) =>
+            GetFromQuestionnaire(questionnaire, true);
+
+        public IEnumerable<TranslationInstance> GetFromQuestionnaire(QuestionnaireDocument questionnaire, bool includeCategories)
         {
-            var translationDtos = GetFromQuestionnaireImpl(questionnaire);
+            var translationDtos = GetFromQuestionnaireImpl(questionnaire, includeCategories);
             return translationDtos.Select(t => new TranslationInstance()
             {
                 Value = t.Value,
@@ -125,8 +128,57 @@ namespace WB.Core.BoundedContexts.Designer.Translations
                 QuestionnaireId = questionnaire.PublicKey,
             });
         }
+
+        public void PropagateDefaultValues(QuestionnaireDocument questionnaire, IEnumerable<TranslationInstance> newFields,
+            Guid? oldCategoriesId = null, Guid? newCategoriesId = null)
+        {
+            var fields = newFields.ToList();
+            var translationIds = questionnaire.Translations.Select(x => x.Id).Distinct().ToArray();
+            if (fields.Count == 0 || translationIds.Length == 0)
+                return;
+
+            var entityIds = fields.Select(x => x.QuestionnaireEntityId).Distinct().ToArray();
+            var existing = this.dbContext.TranslationInstances
+                .Where(x => x.QuestionnaireId == questionnaire.PublicKey
+                    && translationIds.Contains(x.TranslationId)
+                    && entityIds.Contains(x.QuestionnaireEntityId))
+                .ToList()
+                .Select(x => (x.TranslationId, x.QuestionnaireEntityId, x.Type, x.TranslationIndex))
+                .ToHashSet();
+
+            var oldCategories = oldCategoriesId.HasValue && newCategoriesId.HasValue && oldCategoriesId != newCategoriesId
+                ? this.dbContext.TranslationInstances
+                    .Where(x => x.QuestionnaireId == questionnaire.PublicKey
+                        && x.QuestionnaireEntityId == oldCategoriesId.Value
+                        && translationIds.Contains(x.TranslationId)
+                        && x.Type == TranslationType.Categories)
+                    .ToList()
+                : new List<TranslationInstance>();
+            var oldValues = oldCategories
+                .GroupBy(x => (x.TranslationId, x.TranslationIndex))
+                .ToDictionary(x => x.Key, x => x.First().Value);
+
+            foreach (var translationId in translationIds)
+            {
+                foreach (var field in fields)
+                {
+                    if (!existing.Add((translationId, field.QuestionnaireEntityId, field.Type, field.TranslationIndex)))
+                        continue;
+
+                    var copy = field.Clone();
+                    copy.Id = Guid.NewGuid();
+                    copy.TranslationId = translationId;
+                    if (field.QuestionnaireEntityId == newCategoriesId && field.Type == TranslationType.Categories
+                        && oldValues.TryGetValue((translationId, field.TranslationIndex), out var oldValue))
+                        copy.Value = oldValue;
+                    this.dbContext.TranslationInstances.Add(copy);
+                }
+            }
+
+            this.dbContext.SaveChanges();
+        }
         
-        private IEnumerable<TranslationDto> GetFromQuestionnaireImpl(QuestionnaireDocument questionnaire)
+        private IEnumerable<TranslationDto> GetFromQuestionnaireImpl(QuestionnaireDocument questionnaire, bool includeCategories)
         {
             yield return GetTranslatedTitle(questionnaire);
             
@@ -155,7 +207,7 @@ namespace WB.Core.BoundedContexts.Designer.Translations
                         yield return translatedRosterTitle;
             }
 
-            if (questionnaire.Categories.Any())
+            if (includeCategories && questionnaire.Categories.Any())
             {
                 var categoriesService = new CategoriesService(questionnaire.PublicKey, this.reusableCategoriesService);
                 
