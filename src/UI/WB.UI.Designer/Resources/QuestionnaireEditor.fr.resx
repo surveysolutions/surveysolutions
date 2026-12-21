@@ -833,13 +833,13 @@
     <value>Vous pouvez commencer en utilisant les boutons {{-addQuestionBtn}} et {{-addSubsectionBtn}}</value>
   </data>
   <data name="EmptySectionLine3" xml:space="preserve">
-    <value>en haut de ce bloc ou gérer les sections avec le panneau {{-panel}} à gauche</value>
+    <value>en haut de ce bloc ou gérer les sections avec le panneau {{-panel}}</value>
   </data>
   <data name="EmptySectionLine4" xml:space="preserve">
     <value>Le nom du questionnaire, la variable, la collaboration et d'autres options</value>
   </data>
   <data name="EmptySectionLine5" xml:space="preserve">
-    <value>peuvent être trouvés dans le panneau {{-settingsBtn}} (coin supérieur droit)</value>
+    <value>se trouvent dans les paramètres {{-settingsBtn}}</value>
   </data>
   <data name="NothingFound" xml:space="preserve">
     <value>Rien trouvé</value>

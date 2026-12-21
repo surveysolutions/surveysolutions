@@ -11,13 +11,18 @@ export function shouldShowAnsweredOptionsOnlyForSingle(question) {
     return !isSupervisorOnsupervisorQuestion && !question.showAllOptions && question.$store.getters.isReviewMode && !question.noOptions && question.$me.answer
 }
 
+function getNumberLocale() {
+    return typeof window !== 'undefined' && window.CONFIG?.inWebTesterMode
+        ? 'en-US'
+        : undefined
+}
 
 export function getGroupSeparator(question) {
     const defaultSeparator = ''
 
     if (question.useFormatting) {
         const etalon = 1111
-        const localizedNumber = etalon.toLocaleString()
+        const localizedNumber = etalon.toLocaleString(getNumberLocale())
         const separator = localizedNumber.substring(1, localizedNumber.length - 3)
         return (separator == null || separator == undefined)
             ? defaultSeparator
@@ -30,7 +35,7 @@ export function getGroupSeparator(question) {
 export function getDecimalSeparator() {
     const defaultSeparator = '.'
     const etalon = 1.111
-    const localizedNumber = etalon.toLocaleString()
+    const localizedNumber = etalon.toLocaleString(getNumberLocale())
     const separator = localizedNumber.substring(1, localizedNumber.length - 3)
     return (separator == null || separator == undefined)
         ? defaultSeparator

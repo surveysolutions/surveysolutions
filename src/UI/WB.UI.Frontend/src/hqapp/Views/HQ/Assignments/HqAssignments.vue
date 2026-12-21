@@ -338,6 +338,7 @@
                         :data-vv-as="$t('Assignments.Expected')"
                         maxlength="5"
                         autocomplete="off"
+                        dir="ltr"
                         @keyup.enter="updateQuantity"
                         id="newQuantity"
                         :disabled="!canEditQuantity"
@@ -582,6 +583,9 @@ export default {
                     searchable: false,
                     title: this.$t('Assignments.Expected'),
                     tooltip: this.$t('Assignments.Tooltip_Table_ExpectedValue'),
+                    render(data) {
+                        return data == null ? data : `<bdi dir="ltr">${data}</bdi>`
+                    },
                     if() {
                         return self.config.isHeadquarter
                     },
@@ -1013,9 +1017,7 @@ export default {
         },
         formatNumber(value) {
             if (value == null || value == undefined) return value
-            var language =
-                (navigator.languages && navigator.languages[0]) || navigator.language || navigator.userLanguage
-            return value.toLocaleString(language)
+            return value.toLocaleString('en-US')
         },
 
         validateQuantity(value) {

@@ -774,13 +774,13 @@
       <value>Você pode começar usando os botões {{-addQuestionBtn}} e {{-addSubsectionBtn}}</value>
     </data>
       <data name="EmptySectionLine3" xml:space="preserve">
-      <value>no topo deste bloco ou gerenciar seções com o painel {{-panel}} à esquerda</value>
+      <value>no topo deste bloco ou gerenciar seções com o painel {{-panel}}</value>
     </data>
       <data name="EmptySectionLine4" xml:space="preserve">
       <value>Nome do questionário, variável, colaboração e outras opções</value>
     </data>
       <data name="EmptySectionLine5" xml:space="preserve">
-      <value>podem ser encontrados no painel {{-settingsBtn}} (canto superior direito)</value>
+      <value>podem ser encontrados nas configurações {{-settingsBtn}}</value>
     </data>
       <data name="NothingFound" xml:space="preserve">
       <value>Nada encontrado</value>

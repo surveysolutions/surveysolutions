@@ -286,13 +286,13 @@
     <value>Puteți începe utilizând butoanele {{-addQuestionBtn}} și {{-addSubsectionBtn}}</value>
   </data>
   <data name="EmptySectionLine3" xml:space="preserve">
-    <value>deasupra acestui bloc sau gestionați secțiunile cu panoul din stânga {{-panel}}</value>
+    <value>deasupra acestui bloc sau gestionați secțiunile cu panoul {{-panel}}</value>
   </data>
   <data name="EmptySectionLine4" xml:space="preserve">
     <value>Numele chestionarului, variabila, colaborarea și alte opțiuni</value>
   </data>
   <data name="EmptySectionLine5" xml:space="preserve">
-    <value>poate fi găsit la panoul {{-settingsBtn}} (colțul din dreapta sus)</value>
+    <value>poate fi găsit în setări {{-settingsBtn}}</value>
   </data>
   <data name="EnablingCondition" xml:space="preserve">
     <value>Condiția de activare</value>

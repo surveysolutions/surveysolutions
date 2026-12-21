@@ -16,6 +16,30 @@ test('text-mode options preserve mixed-direction titles, codes and attachments',
     }
 });
 
+test('text-mode option codes stay isolated from RTL titles and round-trip without bidi controls', async () => {
+    const options = [
+        'نعم Yes',
+        'Yes نعم',
+        '123 عربي بعد الأرقام',
+        'Привет مرحبا',
+        '你好 مرحبا',
+        '(QA-017) مرحبا',
+        'English only option',
+    ].map((title, index) => ({
+        title,
+        value: index + 1,
+        parentValue: null,
+        attachmentName: null,
+    }));
+
+    const text = await convertToText(options, false);
+    const lines = text.split('\n');
+    assert.equal(lines.length, options.length);
+    assert.ok(lines.every(line => /\u2066.+\u2069/.test(line)));
+    assert.deepEqual(getValidationErrors(text, false), []);
+    assert.deepEqual(convertToTable(text, false), options);
+});
+
 test('text-mode rows use independent bidi paragraphs without changing the editor direction', () => {
     const component = readFileSync(new URL('../src/views/OptionsEditor/components/OptionItemsAsStrings.vue', import.meta.url), 'utf8');
     const textarea = component.match(/<v-textarea\b[\s\S]*?>/)[0];

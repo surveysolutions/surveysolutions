@@ -776,13 +776,13 @@
         <value>คุณสามารถเริ่มต้นด้วยการใช้ปุ่ม {{-addQuestionBtn}} และ {{-addSubsectionBtn}}</value>
     </data>
     <data name="EmptySectionLine3" xml:space="preserve">
-        <value>ที่ด้านบนของบล็อกนี้หรือจัดการส่วนต่างๆ ด้วยแผงด้านซ้าย {{-panel}}</value>
+        <value>ที่ด้านบนของบล็อกนี้หรือจัดการส่วนต่างๆ ด้วยแผง {{-panel}}</value>
     </data>
     <data name="EmptySectionLine4" xml:space="preserve">
         <value>ชื่อแบบสอบถาม ตัวแปร การทำงานร่วมกัน และตัวเลือกอื่นๆ</value>
     </data>
     <data name="EmptySectionLine5" xml:space="preserve">
-        <value>สามารถพบได้ที่แผง {{-settingsBtn}} (มุมขวาบน)</value>
+        <value>สามารถพบได้ในการตั้งค่า {{-settingsBtn}}</value>
     </data>
     <data name="NothingFound" xml:space="preserve">
         <value>ไม่พบอะไรเลย</value>

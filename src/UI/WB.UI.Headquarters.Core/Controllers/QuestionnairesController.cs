@@ -106,9 +106,9 @@ namespace WB.UI.Headquarters.Controllers
                 CriticalityLevel = browseItem.CriticalityLevel.HasValue ?((int) browseItem.CriticalityLevel.Value).ToString() : "",
                 CriticalityLevels = new[]
                 {
-                    new ComboboxViewItem() { Key = ((int)CriticalityLevel.Ignore).ToString(), Value = CriticalityLevel.Ignore.ToString() },
-                    new ComboboxViewItem() { Key = ((int)CriticalityLevel.Warn).ToString(), Value = CriticalityLevel.Warn.ToString() },
-                    new ComboboxViewItem() { Key = ((int)CriticalityLevel.Block).ToString(), Value = CriticalityLevel.Block.ToString() },
+                    new ComboboxViewItem() { Key = ((int)CriticalityLevel.Ignore).ToString(), Value = Resources.QuestionnaireImport.ActionAtSubmissionIgnore },
+                    new ComboboxViewItem() { Key = ((int)CriticalityLevel.Warn).ToString(), Value = Resources.QuestionnaireImport.ActionAtSubmissionWarn },
+                    new ComboboxViewItem() { Key = ((int)CriticalityLevel.Block).ToString(), Value = Resources.QuestionnaireImport.ActionAtSubmissionBlock },
                 },
                 IsObserving = this.authorizedUser.IsObserving,
                 DefaultLanguageName = questionnaire.DefaultLanguageName,

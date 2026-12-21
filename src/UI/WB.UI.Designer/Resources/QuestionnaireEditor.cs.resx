@@ -337,13 +337,13 @@
     <value>Můžete začít pomocí tlačítek {{-addQuestionBtn}} a {{-addSubsectionBtn}}</value>
   </data>
   <data name="EmptySectionLine3" xml:space="preserve">
-    <value>v horní části tohoto bloku nebo spravovat sekce pomocí {{-panel}} levého panelu</value>
+    <value>v horní části tohoto bloku nebo spravovat sekce pomocí panelu {{-panel}}</value>
   </data>
   <data name="EmptySectionLine4" xml:space="preserve">
     <value>Název dotazníku, proměnná, spolupráce a další možnosti</value>
   </data>
   <data name="EmptySectionLine5" xml:space="preserve">
-    <value>najdete na panelu {{-settingsBtn}} (v pravém horním rohu)</value>
+    <value>najdete v nastavení {{-settingsBtn}}</value>
   </data>
   <data name="EnablingCondition" xml:space="preserve">
     <value>Podmínka povolení</value>

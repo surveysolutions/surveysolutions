@@ -776,13 +776,13 @@
         <value>Anda dapat memulai dengan menggunakan tombol {{-addQuestionBtn}} dan {{-addSubsectionBtn}}</value>
     </data>
     <data name="EmptySectionLine3" xml:space="preserve">
-        <value>di atas blok ini atau kelola bagian dengan panel kiri {{-panel}}</value>
+        <value>di atas blok ini atau kelola bagian dengan panel {{-panel}}</value>
     </data>
     <data name="EmptySectionLine4" xml:space="preserve">
         <value>Nama kuesioner, variabel, kolaborasi, dan opsi lainnya</value>
     </data>
     <data name="EmptySectionLine5" xml:space="preserve">
-        <value>dapat ditemukan di panel {{-settingsBtn}} (pojok kanan atas)</value>
+        <value>dapat ditemukan di pengaturan {{-settingsBtn}}</value>
     </data>
     <data name="NothingFound" xml:space="preserve">
         <value>Tidak ada yang ditemukan</value>

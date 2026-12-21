@@ -10,7 +10,7 @@
         </div>
         <div ref="itemContent" class="item-content" @click="showAdditionalDetails">
             <h4>
-                <span v-dompurify-html="item.title"></span>
+                <span dir="auto" v-dompurify-html="item.title"></span>
                 <template v-if="item.rosterTitle != null"><span> - </span>
                     <i v-if="item.rosterTitle != null" v-dompurify-html="item.rosterTitle"></i>
                 </template>

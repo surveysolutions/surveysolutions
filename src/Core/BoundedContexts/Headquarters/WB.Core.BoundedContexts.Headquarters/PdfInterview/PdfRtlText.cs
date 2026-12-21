@@ -40,17 +40,22 @@ namespace WB.Core.BoundedContexts.Headquarters.PdfInterview
 
             var chunk = new StringBuilder();
             var chunkLength = 0;
+            bool? isWhitespace = null;
             var enumerator = StringInfo.GetTextElementEnumerator(text);
             while (enumerator.MoveNext())
             {
-                chunk.Append(enumerator.GetTextElement());
-                chunkLength++;
-                if (chunkLength == maxChunkLength)
+                var element = enumerator.GetTextElement();
+                var whitespace = char.IsWhiteSpace(element, 0);
+                if (chunkLength > 0 && (whitespace != isWhitespace || (!whitespace && chunkLength == maxChunkLength)))
                 {
                     yield return chunk.ToString();
                     chunk.Clear();
                     chunkLength = 0;
                 }
+
+                isWhitespace = whitespace;
+                chunk.Append(element);
+                chunkLength++;
             }
 
             if (chunkLength > 0)

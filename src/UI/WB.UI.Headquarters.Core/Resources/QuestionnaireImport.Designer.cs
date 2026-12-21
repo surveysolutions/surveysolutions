@@ -167,6 +167,24 @@ namespace WB.UI.Headquarters.Resources {
                 return ResourceManager.GetString("LoginToDesignerError", resourceCulture);
             }
         }
+
+        public static string ActionAtSubmissionIgnore {
+            get {
+                return ResourceManager.GetString("ActionAtSubmissionIgnore", resourceCulture);
+            }
+        }
+
+        public static string ActionAtSubmissionWarn {
+            get {
+                return ResourceManager.GetString("ActionAtSubmissionWarn", resourceCulture);
+            }
+        }
+
+        public static string ActionAtSubmissionBlock {
+            get {
+                return ResourceManager.GetString("ActionAtSubmissionBlock", resourceCulture);
+            }
+        }
         
         /// <summary>
         ///   Looks up a localized string similar to Designer: My Questionnaires.

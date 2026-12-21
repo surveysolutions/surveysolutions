@@ -1,3 +1,5 @@
+const bidiIsolateControls = /[\u2066\u2067\u2068\u2069]/g;
+
 export function convertToText(items, isCascading) {
     var stringifiedOptions = '';
     const options = [...items];
@@ -25,11 +27,8 @@ export function convertToText(items, isCascading) {
                 const option = options[index];
 
                 if (option != null && option != '') {
-                    stringifiedOptions +=
-                        (option.title || '') +
-                        Array(maxLength + 1 - (option.title || '').length).join(
-                            '.'
-                        );
+                    stringifiedOptions += (option.title || '') + '\u2066' +
+                        Array(maxLength + 1 - (option.title || '').length).join('.');
 
                     if (isCascading)
                         stringifiedOptions +=
@@ -38,6 +37,8 @@ export function convertToText(items, isCascading) {
                                 : option.parentValue || '') + '/';
                     stringifiedOptions +=
                         option.value === 0 ? '0' : option.value || '';
+
+                    stringifiedOptions += '\u2069';
 
                     if (
                         option.attachmentName != null &&
@@ -70,7 +71,7 @@ export function convertToTable(stringified, isCascading) {
         ? /(.+?)(\.)+([-+]?\d+)\/([-+]?\d+)((\.\.\.)(.+?))?\s*$/
         : /(.+?)(\.)+([-+]?\d+)((\.\.\.)(.+?))?\s*$/;
 
-    var optionsStringList = (stringified || '').split('\n');
+    var optionsStringList = (stringified || '').replace(bidiIsolateControls, '').split('\n');
     optionsStringList = optionsStringList.filter(function(line) {
         return line.trim() != null && line.trim() != '';
     });
@@ -112,7 +113,7 @@ export function convertToTable(stringified, isCascading) {
 
 export function getValidationErrors(value, isCascading) {
     if (value == null || value === '') return [];
-    var options = (value || '').split(/\r\n|\r|\n/);
+    var options = (value || '').replace(bidiIsolateControls, '').split(/\r\n|\r|\n/);
 
     const regex = isCascading
         ? /(.+?)(\.)+([-+]?\d+)\/([-+]?\d+)((\.\.\.)(.+?))?$/

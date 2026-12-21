@@ -172,11 +172,6 @@ html[dir="rtl"] .item .item-text > [data-content-direction] {
     text-align: start;
 }
 
-[dir="rtl"] > .ace_editor {
-    direction: rtl;
-    text-align: start;
-}
-
 /* Mirror the Bootstrap 3 grid, which floats and offsets columns with physical properties. */
 .rtl-grid-columns(@class, @index: 12) when (@index > 0) {
     [dir="rtl"] .col-@{class}-@{index} {

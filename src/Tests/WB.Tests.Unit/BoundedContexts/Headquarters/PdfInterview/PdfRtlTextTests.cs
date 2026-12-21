@@ -73,9 +73,23 @@ public class ParagraphExtensionsRtlTests
             new string('a', 15),
             rtlText.Substring(0, 15),
             rtlText.Substring(15),
-            "عربي abcdefghij",
-            "klmnop",
+            "عربي",
+            " ",
+            "abcdefghijklmno",
+            "p",
         }));
+    }
+
+    [Test]
+    public void when_wrapping_mixed_text_should_not_split_short_words_at_chunk_boundaries()
+    {
+        var paragraph = new Document().AddSection().AddParagraph();
+        paragraph.AddWrapFormattedText("نص عربي طويل Latin text", PdfStyles.Default);
+
+        var texts = paragraph.Elements.OfType<FormattedText>()
+            .Select(text => string.Concat(text.Elements.OfType<Text>().Select(t => t.Content))).ToArray();
+
+        Assert.That(texts, Is.EqualTo(new[] { "نص", " ", "عربي", " ", "طويل", " ", "Latin", " ", "text" }));
     }
 
     [Test]

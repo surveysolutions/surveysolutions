@@ -337,13 +337,13 @@
     <value>Ви можете почати за допомогою кнопок {{-addQuestionBtn}} та {{-addSubsectionBtn}}</value>
   </data>
   <data name="EmptySectionLine3" xml:space="preserve">
-    <value>зверху цього блоку або керуйте розділами за допомогою лівої панелі {{-panel}}</value>
+    <value>зверху цього блоку або керуйте розділами за допомогою панелі {{-panel}}</value>
   </data>
   <data name="EmptySectionLine4" xml:space="preserve">
     <value>Назва анкети, змінна, співпраця та інші параметри</value>
   </data>
   <data name="EmptySectionLine5" xml:space="preserve">
-    <value>можна знайти на панелі {{-settingsBtn}} (верхній правий кут)</value>
+    <value>можна знайти в налаштуваннях {{-settingsBtn}}</value>
   </data>
   <data name="EnablingCondition" xml:space="preserve">
     <value>Умова включення</value>

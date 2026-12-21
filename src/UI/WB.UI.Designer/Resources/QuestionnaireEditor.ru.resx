@@ -651,13 +651,13 @@
     <value>Начать следует используя кнопки {{-addQuestionBtn}} и {{-addSubsectionBtn}}</value>
   </data>
   <data name="EmptySectionLine3" xml:space="preserve">
-    <value>вверху этого блока или изменить секции используя {{-panel}} панель слева</value>
+    <value>вверху этого блока или изменить секции используя панель {{-panel}}</value>
   </data>
   <data name="EmptySectionLine4" xml:space="preserve">
     <value>Переменная опросника, название, настройки доступа и другие опции </value>
   </data>
   <data name="EmptySectionLine5" xml:space="preserve">
-    <value>можно изменить используя {{-settingsBtn}} панель (вверху справа)</value>
+    <value>можно изменить в настройках {{-settingsBtn}}</value>
   </data>
   <data name="NothingFound" xml:space="preserve">
     <value>Ничего не найдено</value>

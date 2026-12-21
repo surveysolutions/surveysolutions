@@ -12,6 +12,7 @@ import webInterviewRtl from '../../tools/postcss-webinterview-rtl.js'
 const frontend = new URL('../../', import.meta.url)
 const ltr = ':where(html:not([dir="rtl"]))'
 const rtl = ':where(html[dir="rtl"])'
+const rosterRtl = ':where(html[dir=rtl])'
 
 async function transform(css, file = 'src/assets/css/markup.scss') {
     return postcss([webInterviewRtl()]).process(css, {
@@ -154,10 +155,17 @@ test('actual styles mirror desktop and mobile sidebar positions and retain numer
             assert.ok(declarations(root, `${ltr} .content`, 'left').includes('12px'))
             for (const state of ['has-error', 'has-warnings']) {
                 const selector = `.table-view .ag-theme-customStyles .cell-unit.${state}`
-                assert.deepEqual(declarations(root, `${rtl} ${selector}`, 'background-position'), ['100% 0'])
+                const tableRosterSelector = `.table-view .ag-theme-customStyles.roster-table .cell-unit.${state}`
+                assert.deepEqual(declarations(root, `${rosterRtl} ${tableRosterSelector}`, 'background-position'), ['0 0'])
                 assert.deepEqual(declarations(root, `${ltr} ${selector}`, 'background-position'), ['0 0'])
             }
-            assert.deepEqual(declarations(root, `${rtl} .has-instruction`, 'background-position'), ['100% 0'])
+            assert.deepEqual(
+                declarations(root, `${rosterRtl} .table-view .ag-theme-customStyles.roster-table .has-instruction`, 'background-position'),
+                ['0 0']
+            )
+            const marker = '.table-view .ag-theme-customStyles.roster-table .table-roster-marker-tooltip'
+            assert.deepEqual(declarations(root, `${rosterRtl} ${marker}`, 'left'), ['0'])
+            assert.deepEqual(declarations(root, `${rosterRtl} ${marker}`, 'right'), ['auto'])
             const trigger = '.table-view .ag-theme-customStyles.roster-matrix .ag-cell .tooltip-wrapper'
             assert.deepEqual(declarations(root, `${rtl} ${trigger}`, 'right'), ['0'])
             assert.deepEqual(declarations(root, `${ltr} ${trigger}`, 'left'), ['0'])
@@ -354,6 +362,10 @@ test('roster validation and instruction popovers open below their markers in RTL
         const source = readFileSync(new URL(`src/webinterview/components/questions/${file}`, frontend), 'utf8')
         assert.match(source, /<popover[\s\S]*?:placement="popoverPlacement"/, file)
         assert.match(source, /popoverPlacement: typeof document !== 'undefined' && document\.documentElement\.dir === 'rtl' \? 'bottom' : 'top'/, file)
+        if (file.startsWith('TableRoster.')) {
+            assert.match(source, /class="table-roster-marker-tooltip"/, file)
+            assert.match(source, /class="table-roster-marker-trigger"[\s\S]*?tabindex="0"/, file)
+        }
     }
 })
 
@@ -420,6 +432,52 @@ test('interview keys and questionnaire versions are isolated next to translated 
         ['hqapp/Views/HQ/Reports/MapReport.vue', /<bdi dir="ltr"\s+v-text="selectedTooltip\.interviewKey"><\/bdi>/],
     ]) {
         assert.match(readFileSync(new URL(`src/${file}`, frontend), 'utf8'), pattern, file)
+    }
+})
+
+test('HQ critical submission actions are localized and negative expected values stay isolated', () => {
+    const resources = readFileSync(new URL('../WB.UI.Headquarters.Core/Resources/QuestionnaireImport.resx', frontend), 'utf8')
+    const arabic = readFileSync(new URL('../WB.UI.Headquarters.Core/Resources/QuestionnaireImport.ar.resx', frontend), 'utf8')
+    for (const name of ['ActionAtSubmissionIgnore', 'ActionAtSubmissionWarn', 'ActionAtSubmissionBlock']) {
+        assert.match(resources, new RegExp(`<data name="${name}"[^>]*>\\s*<value>[^<]+</value>`))
+        assert.match(arabic, new RegExp(`<data name="${name}"[^>]*>\\s*<value>[^<]+</value>`))
+    }
+    for (const file of [
+        '../WB.UI.Headquarters.Core/Controllers/TemplateController.cs',
+        '../WB.UI.Headquarters.Core/Controllers/QuestionnairesController.cs',
+    ]) {
+        const source = readFileSync(new URL(file, frontend), 'utf8')
+        assert.doesNotMatch(source, /CriticalityLevel\.(Ignore|Warn|Block)\.ToString\(\)/)
+        assert.match(source, /Resources\.QuestionnaireImport\.ActionAtSubmissionIgnore/)
+    }
+
+    for (const file of [
+        'src/hqapp/Views/HQ/Assignments/CreateNew.vue',
+        'src/hqapp/Views/HQ/Assignments/Details.vue',
+        'src/hqapp/Views/HQ/Assignments/HqAssignments.vue',
+    ]) {
+        const source = readFileSync(new URL(file, frontend), 'utf8')
+        assert.ok(source.includes('[0-9]+'), file)
+        assert.match(source, /dir="ltr"/, file)
+    }
+    const hqAssignments = readFileSync(new URL('src/hqapp/Views/HQ/Assignments/HqAssignments.vue', frontend), 'utf8')
+    assert.match(hqAssignments, /toLocaleString\('en-US'\)/)
+    assert.match(hqAssignments, /<bdi dir="ltr">\$\{data\}<\/bdi>/)
+    const createNew = readFileSync(new URL('src/hqapp/Views/HQ/Assignments/CreateNew.vue', frontend), 'utf8')
+    assert.match(createNew, /name="email"[\s\S]*dir="ltr"/)
+    const footer = readFileSync(new URL('../WB.UI.Headquarters.Core/Views/Shared/Footer.cshtml', frontend), 'utf8')
+    assert.match(footer, /id="appVersion" dir="ltr"/)
+    const history = readFileSync(new URL('src/hqapp/Views/HQ/Assignments/Details.vue', frontend), 'utf8')
+    assert.match(history, /data\.Responsible === 'Unknown'/)
+    assert.match(history, /Common\.Unknown/)
+    for (const file of [
+        'src/hqapp/Views/HQ/Interviews/HqInterviews.vue',
+        'src/hqapp/Views/HQ/Reports/helpers.js',
+        'src/hqapp/Views/HQ/Reports/SpeedAndQuantity.vue',
+        'src/hqapp/Views/HQ/Reports/InterviewersAndDevices.vue',
+    ]) {
+        const source = readFileSync(new URL(file, frontend), 'utf8')
+        assert.doesNotMatch(source, /navigator\.(languages|language|userLanguage)/, file)
     }
 })
 

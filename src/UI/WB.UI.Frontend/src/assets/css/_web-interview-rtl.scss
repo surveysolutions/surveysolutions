@@ -102,6 +102,22 @@ html[dir="rtl"] {
         }
     }
 
+    .webtester .flatpickr-calendar {
+        direction: rtl;
+
+        .flatpickr-prev-month {
+            left: auto;
+            right: 0;
+            transform: scaleX(-1);
+        }
+
+        .flatpickr-next-month {
+            left: 0;
+            right: auto;
+            transform: scaleX(-1);
+        }
+    }
+
     .audio-question .modal {
         .modal-header .close {
             float: left;

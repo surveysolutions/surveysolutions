@@ -262,10 +262,10 @@
     <value>Mund të filloni duke përdorur butonat {{-addQuestionBtn}} dhe {{-addSubsectionBtn}} </value>
   </data>
   <data name="EmptySectionLine3" xml:space="preserve">
-    <value>në krue të këtij blloku ose menaxhoni rubrikat me {{-panel}} panelin e majtë</value>
+    <value>në krue të këtij blloku ose menaxhoni rubrikat me panelin {{-panel}}</value>
   </data>
   <data name="EmptySectionLine5" xml:space="preserve">
-    <value>mund të gjendet në panelin {{-settingsBtn}} (sipër në të djathë)</value>
+    <value>mund të gjendet te cilësimet {{-settingsBtn}}</value>
   </data>
   <data name="EnablingCondition" xml:space="preserve">
     <value>Kushti i aktivizimit</value>

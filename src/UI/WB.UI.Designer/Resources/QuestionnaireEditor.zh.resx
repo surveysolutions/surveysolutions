@@ -223,10 +223,10 @@
     <value>您可以从使用{{-addQuestionBtn}}和{{-addSubsectionBtn}}键开始</value>
   </data>
   <data name="EmptySectionLine3" xml:space="preserve">
-    <value>在此区域的上端，或使用{{-panel}}作面板的管理菜单</value>
+    <value>在此区域的上端，或使用{{-panel}}面板管理菜单</value>
   </data>
   <data name="EmptySectionLine5" xml:space="preserve">
-    <value>可以在 {{-settingsBtn}}面板（右上角）找到</value>
+    <value>可以在 {{-settingsBtn}}设置中找到</value>
   </data>
   <data name="EnablingCondition" xml:space="preserve">
     <value>启用条件</value>

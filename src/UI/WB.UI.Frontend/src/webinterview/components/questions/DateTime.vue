@@ -55,6 +55,9 @@ export default {
         return {
             pickerOpts: {
                 dateFormat: 'Y-m-d',
+                position: window.CONFIG?.inWebTesterMode && document.documentElement.dir === 'rtl'
+                    ? 'auto right'
+                    : 'auto',
                 onChange: (selectedDate) => {
                     this.answerDate(selectedDate[0])
                 },

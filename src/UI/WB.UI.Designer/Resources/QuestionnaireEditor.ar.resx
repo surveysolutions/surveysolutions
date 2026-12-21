@@ -774,13 +774,13 @@
     <value>يمكنك البدء باستخدام أزرار {{-addQuestionBtn}} و{{-addSubsectionBtn}}</value>
   </data>
   <data name="EmptySectionLine3" xml:space="preserve">
-    <value>في أعلى هذا الكتلة أو إدارة الأقسام باستخدام اللوحة اليسرى {{-panel}}</value>
+    <value>في أعلى هذا الكتلة أو إدارة الأقسام باستخدام اللوحة الجانبية {{-panel}}</value>
   </data>
   <data name="EmptySectionLine4" xml:space="preserve">
     <value>اسم الاستبيان، المتغير، التعاون وخيارات أخرى</value>
   </data>
   <data name="EmptySectionLine5" xml:space="preserve">
-    <value>يمكن العثور عليها في لوحة {{-settingsBtn}} (الزاوية العلوية اليمنى)</value>
+    <value>يمكن العثور عليها في لوحة الإعدادات {{-settingsBtn}}</value>
   </data>
   <data name="NothingFound" xml:space="preserve">
     <value>لم يتم العثور على شيء</value>

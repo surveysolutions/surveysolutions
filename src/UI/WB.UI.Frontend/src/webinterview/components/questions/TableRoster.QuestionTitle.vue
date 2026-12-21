@@ -1,13 +1,8 @@
 <template>
-    <popover class="w-100 d-block"
-        :placement="popoverPlacement"
-        :enable="hasInstructions"
-        trigger="hover-focus"
-        append-to="body">
+    <div class="table-roster-question-title w-100">
         <div class="ag-cell-label-container"
             v-bind:class="{ 'has-instruction': hasInstructions }">
             <div class="ag-header-cell-label">
-
                 <a class="open-designer"
                     style="word-break: break-all;"
                     v-if="this.$config.inWebTesterMode && name"
@@ -19,13 +14,21 @@
                     v-dompurify-html="title"></span>
             </div>
         </div>
-        <template v-slot:popover>
-            <div class="instruction-tooltip">
-                <span v-dateTimeFormatting
-                    v-dompurify-html="instruction"></span>
-            </div>
-        </template>
-    </popover>
+        <popover v-if="hasInstructions"
+            class="table-roster-marker-tooltip"
+            :placement="popoverPlacement"
+            trigger="hover-focus"
+            append-to="body">
+            <span class="table-roster-marker-trigger"
+                tabindex="0"></span>
+            <template v-slot:popover>
+                <div class="instruction-tooltip">
+                    <span v-dateTimeFormatting
+                        v-dompurify-html="instruction"></span>
+                </div>
+            </template>
+        </popover>
+    </div>
 </template>
 
 <script lang="js">
