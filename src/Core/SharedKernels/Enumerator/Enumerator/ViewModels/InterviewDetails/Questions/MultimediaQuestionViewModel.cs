@@ -143,6 +143,7 @@ namespace WB.Core.SharedKernels.Enumerator.ViewModels.InterviewDetails.Questions
                 {
                     var pictureFileName = this.GetPictureFileName();
                     var oldFileName = this.AnswerFileName;
+                    var oldAnswerTimeUtc = this.GetCurrentAnswerTimeUtc();
                     var oldFileData = !string.IsNullOrEmpty(oldFileName) &&
                                       oldFileName == pictureFileName
                         ? await this.imageFileStorage.GetInterviewBinaryDataAsync(this.interviewId, oldFileName)
@@ -161,7 +162,8 @@ namespace WB.Core.SharedKernels.Enumerator.ViewModels.InterviewDetails.Questions
                     {
                         if (!await this.Answering.SendQuestionCommandAndGetResultAsync(command))
                         {
-                            await this.RestorePictureAfterFailedAnswerAsync(pictureFileName, oldFileName, oldFileData);
+                            await this.RestorePictureAfterFailedAnswerAsync(
+                                pictureFileName, oldFileName, oldAnswerTimeUtc, oldFileData);
                             return;
                         }
                         await this.ApplyCommittedPictureAnswerAsync(oldFileName, pictureFileName);
@@ -171,7 +173,8 @@ namespace WB.Core.SharedKernels.Enumerator.ViewModels.InterviewDetails.Questions
                         if (await this.TryHandleCommittedPictureAnswerAsync(command, oldFileName, pictureFileName))
                             return;
 
-                        await this.RestorePictureAfterFailedAnswerAsync(pictureFileName, oldFileName, oldFileData);
+                        await this.RestorePictureAfterFailedAnswerAsync(
+                            pictureFileName, oldFileName, oldAnswerTimeUtc, oldFileData);
                         if (ex is InterviewException interviewException)
                         {
                             await this.QuestionState.Validity.ProcessException(interviewException);
@@ -217,6 +220,7 @@ namespace WB.Core.SharedKernels.Enumerator.ViewModels.InterviewDetails.Questions
                         using (pictureStream)
                         {
                             var oldFileName = this.AnswerFileName;
+                            var oldAnswerTimeUtc = this.GetCurrentAnswerTimeUtc();
                             var oldFileData = !string.IsNullOrEmpty(oldFileName) &&
                                               oldFileName == pictureFileName
                                 ? await this.imageFileStorage.GetInterviewBinaryDataAsync(this.interviewId, oldFileName)
@@ -235,7 +239,8 @@ namespace WB.Core.SharedKernels.Enumerator.ViewModels.InterviewDetails.Questions
                             {
                                 if (!await this.Answering.SendQuestionCommandAndGetResultAsync(command))
                                 {
-                                    await this.RestorePictureAfterFailedAnswerAsync(pictureFileName, oldFileName, oldFileData);
+                                    await this.RestorePictureAfterFailedAnswerAsync(
+                                        pictureFileName, oldFileName, oldAnswerTimeUtc, oldFileData);
                                     return;
                                 }
                                 await this.ApplyCommittedPictureAnswerAsync(oldFileName, pictureFileName,
@@ -251,7 +256,8 @@ namespace WB.Core.SharedKernels.Enumerator.ViewModels.InterviewDetails.Questions
                                                 pictureFileName)))
                                     return;
 
-                                await this.RestorePictureAfterFailedAnswerAsync(pictureFileName, oldFileName, oldFileData);
+                                await this.RestorePictureAfterFailedAnswerAsync(
+                                    pictureFileName, oldFileName, oldAnswerTimeUtc, oldFileData);
                                 if (ex is InterviewException interviewException)
                                 {
                                     await this.QuestionState.Validity.ProcessException(interviewException);
@@ -328,13 +334,14 @@ namespace WB.Core.SharedKernels.Enumerator.ViewModels.InterviewDetails.Questions
         }
 
         private async Task RestorePictureAfterFailedAnswerAsync(
-            string pictureFileName, string oldFileName, byte[] oldFileData)
+            string pictureFileName, string oldFileName, DateTime? oldAnswerTimeUtc, byte[] oldFileData)
         {
             var currentAnswer = this.interviewRepository.Get(this.interviewId.ToString("N"))
                 ?.GetMultimediaQuestion(this.questionIdentity)
                 ?.GetAnswer();
 
-            if (!string.Equals(currentAnswer?.FileName, oldFileName, StringComparison.Ordinal))
+            if (!string.Equals(currentAnswer?.FileName, oldFileName, StringComparison.Ordinal)
+                || currentAnswer?.AnswerTimeUtc != oldAnswerTimeUtc)
             {
                 if (!string.Equals(currentAnswer?.FileName, pictureFileName, StringComparison.Ordinal))
                     await this.imageFileStorage.RemoveInterviewBinaryData(this.interviewId, pictureFileName);
@@ -367,6 +374,12 @@ namespace WB.Core.SharedKernels.Enumerator.ViewModels.InterviewDetails.Questions
                 this.AnswerFileName = null;
             }
         }
+
+        private DateTime? GetCurrentAnswerTimeUtc() =>
+            this.interviewRepository.Get(this.interviewId.ToString("N"))
+                ?.GetMultimediaQuestion(this.questionIdentity)
+                ?.GetAnswer()
+                ?.AnswerTimeUtc;
 
         private async Task RemoveOldPictureAsync(string oldFileName, string pictureFileName)
         {

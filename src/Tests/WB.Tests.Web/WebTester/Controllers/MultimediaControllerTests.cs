@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Threading.Tasks;
 using Main.Core.Entities.SubEntities;
 using Microsoft.AspNetCore.Http;
 using Moq;
@@ -25,7 +24,7 @@ namespace WB.Tests.Web.WebTester.Controllers;
 public class MultimediaControllerTests
 {
     [Test]
-    public async Task when_uploading_audio_and_post_commit_exception_occurs_should_not_rollback_committed_file()
+    public void when_uploading_audio_and_post_commit_exception_occurs_should_not_rollback_committed_file()
     {
         var interviewId = Guid.NewGuid();
         var interviewIdString = interviewId.FormatGuid();
@@ -94,7 +93,7 @@ public class MultimediaControllerTests
             ContentType = "audio/aac"
         };
 
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(async () => await controller.Audio(interviewIdString, questionIdentity.ToString(), "1", formFile));
+        var exception = Assert.ThrowsAsync<InvalidOperationException>(() => controller.Audio(interviewIdString, questionIdentity.ToString(), "1", formFile));
         Assert.That(exception, Is.Not.Null);
 
         mediaStorage.Verify(x => x.Store(It.Is<MultimediaFile>(file => file.Filename == fileName && file.MimeType == "audio/aac"), fileName, interviewId), Times.Once);
@@ -106,7 +105,7 @@ public class MultimediaControllerTests
     [TestCase("photo__.jpg")]
     [TestCase("photo__.png")]
     [TestCase(null)]
-    public async Task when_uploading_picture_and_post_commit_exception_occurs_should_cleanup_old_file_without_marking_unsaved(string oldFileName)
+    public void when_uploading_picture_and_post_commit_exception_occurs_should_cleanup_old_file_without_marking_unsaved(string oldFileName)
     {
         var interviewId = Guid.NewGuid();
         var interviewIdString = interviewId.FormatGuid();
@@ -171,7 +170,7 @@ public class MultimediaControllerTests
             ContentType = "image/png"
         };
 
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(async () => await controller.Image(interviewIdString, questionIdentity.ToString(), formFile));
+        var exception = Assert.ThrowsAsync<InvalidOperationException>(() => controller.Image(interviewIdString, questionIdentity.ToString(), formFile));
         Assert.That(exception, Is.Not.Null);
 
         mediaStorage.Verify(x => x.Store(It.Is<MultimediaFile>(file =>
@@ -187,7 +186,7 @@ public class MultimediaControllerTests
     }
 
     [Test]
-    public async Task when_uploading_picture_and_command_is_not_committed_should_restore_previous_file_by_new_name_and_mark_unsaved()
+    public void when_uploading_picture_and_command_is_not_committed_should_restore_previous_file_by_new_name_and_mark_unsaved()
     {
         var interviewId = Guid.NewGuid();
         var interviewIdString = interviewId.FormatGuid();
@@ -241,7 +240,7 @@ public class MultimediaControllerTests
             ContentType = "image/png"
         };
 
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(async () => await controller.Image(interviewIdString, questionIdentity.ToString(), formFile));
+        var exception = Assert.ThrowsAsync<InvalidOperationException>(() => controller.Image(interviewIdString, questionIdentity.ToString(), formFile));
         Assert.That(exception, Is.Not.Null);
 
         mediaStorage.Verify(x => x.Store(It.Is<MultimediaFile>(file =>
