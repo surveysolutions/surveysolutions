@@ -54,7 +54,7 @@ public class WebInterviewBinaryControllerTests
         var storage = new Mock<IImageFileStorage>();
         var controller = new WebInterviewBinaryController(repository.Object, Mock.Of<ICommandService>(),
             Mock.Of<IWebInterviewNotificationService>(), CreateBinaryServices(storage.Object),
-            Mock.Of<ILogger<WebInterviewBinaryController>>(), CreateUnitOfWork(), Mock.Of<IAggregateRootCache>(),
+            Mock.Of<ILogger<WebInterviewBinaryController>>(), CreateUnitOfWork(), CreateAggregateRootCache(),
             Mock.Of<IInterviewAudioFileBackupReader>());
         var bytes = Encoding.UTF8.GetBytes(content);
         var file = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", fileName)
@@ -103,7 +103,7 @@ public class WebInterviewBinaryControllerTests
         statefulInterviewRepository.Setup(x => x.Get(It.IsAny<string>())).Returns(interview.Object);
 
         var imageFileStorage = new Mock<IImageFileStorage>();
-        var aggregateRootCache = new Mock<IAggregateRootCache>();
+        var aggregateRootCache = CreateAggregateRootCacheMock();
         var controller = new WebInterviewBinaryController(
             statefulInterviewRepository.Object,
             Mock.Of<ICommandService>(),
@@ -121,7 +121,10 @@ public class WebInterviewBinaryControllerTests
 
         await controller.Image(interviewId, questionIdentity.ToString(), formFile);
 
-        aggregateRootCache.Verify(x => x.Evict(interviewId), Times.Once);
+        aggregateRootCache.Verify(x => x.CreateEntry(
+            interviewId,
+            It.IsAny<Func<AggregateRootCacheItem, AggregateRootCacheItem>>(),
+            It.IsAny<TimeSpan?>()), Times.Once);
         imageFileStorage.Verify(x => x.StoreInterviewBinaryData(interviewId, "photo__.png", It.IsAny<byte[]>(), "image/png"), Times.Once);
         imageFileStorage.Verify(x => x.RemoveInterviewBinaryData(interviewId, oldFileName), Times.Once);
     }
@@ -166,7 +169,7 @@ public class WebInterviewBinaryControllerTests
             Mock.Of<IWebInterviewNotificationService>(),
             CreateBinaryServices(imageFileStorage.Object),
             Mock.Of<ILogger<WebInterviewBinaryController>>(),
-            CreateUnitOfWork(), Mock.Of<IAggregateRootCache>(), Mock.Of<IInterviewAudioFileBackupReader>());
+            CreateUnitOfWork(), CreateAggregateRootCache(), Mock.Of<IInterviewAudioFileBackupReader>());
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "newphoto.png")
@@ -229,7 +232,7 @@ public class WebInterviewBinaryControllerTests
             Mock.Of<IWebInterviewNotificationService>(),
             CreateBinaryServices(imageFileStorage.Object),
             Mock.Of<ILogger<WebInterviewBinaryController>>(),
-            CreateUnitOfWork(), Mock.Of<IAggregateRootCache>(), Mock.Of<IInterviewAudioFileBackupReader>());
+            CreateUnitOfWork(), CreateAggregateRootCache(), Mock.Of<IInterviewAudioFileBackupReader>());
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "newphoto.png")
@@ -291,7 +294,7 @@ public class WebInterviewBinaryControllerTests
             Mock.Of<IWebInterviewNotificationService>(),
             CreateBinaryServices(imageFileStorage.Object),
             Mock.Of<ILogger<WebInterviewBinaryController>>(),
-            CreateUnitOfWork(), Mock.Of<IAggregateRootCache>(), Mock.Of<IInterviewAudioFileBackupReader>());
+            CreateUnitOfWork(), CreateAggregateRootCache(), Mock.Of<IInterviewAudioFileBackupReader>());
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "newphoto.png")
@@ -350,7 +353,7 @@ public class WebInterviewBinaryControllerTests
             Mock.Of<IWebInterviewNotificationService>(),
             CreateBinaryServices(imageFileStorage.Object),
             Mock.Of<ILogger<WebInterviewBinaryController>>(),
-            CreateUnitOfWork(), Mock.Of<IAggregateRootCache>(), Mock.Of<IInterviewAudioFileBackupReader>());
+            CreateUnitOfWork(), CreateAggregateRootCache(), Mock.Of<IInterviewAudioFileBackupReader>());
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "newphoto.png")
@@ -422,7 +425,7 @@ public class WebInterviewBinaryControllerTests
             webInterviewNotificationService.Object,
             CreateBinaryServices(imageFileStorage.Object),
             Mock.Of<ILogger<WebInterviewBinaryController>>(),
-            CreateUnitOfWork(), Mock.Of<IAggregateRootCache>(), Mock.Of<IInterviewAudioFileBackupReader>());
+            CreateUnitOfWork(), CreateAggregateRootCache(), Mock.Of<IInterviewAudioFileBackupReader>());
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "newphoto.png")
@@ -495,7 +498,7 @@ public class WebInterviewBinaryControllerTests
             webInterviewNotificationService.Object,
             CreateBinaryServices(imageFileStorage.Object),
             Mock.Of<ILogger<WebInterviewBinaryController>>(),
-            CreateUnitOfWork(), Mock.Of<IAggregateRootCache>(), Mock.Of<IInterviewAudioFileBackupReader>());
+            CreateUnitOfWork(), CreateAggregateRootCache(), Mock.Of<IInterviewAudioFileBackupReader>());
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "newphoto.png")
@@ -559,7 +562,7 @@ public class WebInterviewBinaryControllerTests
             Mock.Of<IWebInterviewNotificationService>(),
             CreateBinaryServices(Mock.Of<IImageFileStorage>(), audioFileStorage.Object),
             Mock.Of<ILogger<WebInterviewBinaryController>>(),
-            CreateUnitOfWork(), Mock.Of<IAggregateRootCache>(), audioFileBackupReader.Object);
+            CreateUnitOfWork(), CreateAggregateRootCache(), audioFileBackupReader.Object);
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "audio.aac")
@@ -622,7 +625,7 @@ public class WebInterviewBinaryControllerTests
             webInterviewNotificationService.Object,
             CreateBinaryServices(Mock.Of<IImageFileStorage>(), audioFileStorage.Object),
             Mock.Of<ILogger<WebInterviewBinaryController>>(),
-            CreateUnitOfWork(), Mock.Of<IAggregateRootCache>(), audioFileBackupReader.Object);
+            CreateUnitOfWork(), CreateAggregateRootCache(), audioFileBackupReader.Object);
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "audio.aac")
@@ -700,7 +703,7 @@ public class WebInterviewBinaryControllerTests
             webInterviewNotificationService.Object,
             CreateBinaryServices(Mock.Of<IImageFileStorage>(), audioFileStorage.Object),
             Mock.Of<ILogger<WebInterviewBinaryController>>(),
-            CreateUnitOfWork(), Mock.Of<IAggregateRootCache>(), Mock.Of<IInterviewAudioFileBackupReader>());
+            CreateUnitOfWork(), CreateAggregateRootCache(), Mock.Of<IInterviewAudioFileBackupReader>());
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "audio.aac")
@@ -779,7 +782,7 @@ public class WebInterviewBinaryControllerTests
             webInterviewNotificationService.Object,
             CreateBinaryServices(Mock.Of<IImageFileStorage>(), audioFileStorage.Object),
             Mock.Of<ILogger<WebInterviewBinaryController>>(),
-            CreateUnitOfWork(), Mock.Of<IAggregateRootCache>(), Mock.Of<IInterviewAudioFileBackupReader>());
+            CreateUnitOfWork(), CreateAggregateRootCache(), Mock.Of<IInterviewAudioFileBackupReader>());
 
         var bytes = new byte[] { 1, 2, 3 };
         var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "audio.aac")
@@ -817,5 +820,23 @@ public class WebInterviewBinaryControllerTests
         var unitOfWork = new Mock<IUnitOfWork>();
         unitOfWork.SetupGet(x => x.Session).Returns(session.Object);
         return unitOfWork.Object;
+    }
+
+    private static IAggregateRootCache CreateAggregateRootCache() => CreateAggregateRootCacheMock().Object;
+
+    private static Mock<IAggregateRootCache> CreateAggregateRootCacheMock()
+    {
+        var aggregateRootCache = new Mock<IAggregateRootCache>();
+        aggregateRootCache
+            .Setup(x => x.CreateEntry(
+                It.IsAny<Guid>(),
+                It.IsAny<Func<AggregateRootCacheItem, AggregateRootCacheItem>>(),
+                It.IsAny<TimeSpan?>()))
+            .Returns((Guid id, Func<AggregateRootCacheItem, AggregateRootCacheItem> factory, TimeSpan? _) =>
+            {
+                var entry = new AggregateRootCacheItem(id);
+                return factory?.Invoke(entry) ?? entry;
+            });
+        return aggregateRootCache;
     }
 }

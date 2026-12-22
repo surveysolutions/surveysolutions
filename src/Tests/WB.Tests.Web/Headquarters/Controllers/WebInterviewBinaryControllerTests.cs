@@ -63,7 +63,7 @@ namespace WB.Tests.Web.Headquarters.Controllers
                 notificationService.Object,
                 binaryServices.Object,
                 NullLogger<WebInterviewBinaryController>.Instance,
-                CreateUnitOfWork(), Mock.Of<IAggregateRootCache>(), Mock.Of<IInterviewAudioFileBackupReader>());
+                CreateUnitOfWork(), CreateAggregateRootCache(), Mock.Of<IInterviewAudioFileBackupReader>());
 
             var file = CreateFormFile(uploadedBytes, "photo.heic", "image/heic");
 
@@ -113,6 +113,22 @@ namespace WB.Tests.Web.Headquarters.Controllers
             var unitOfWork = new Mock<IUnitOfWork>();
             unitOfWork.SetupGet(x => x.Session).Returns(session.Object);
             return unitOfWork.Object;
+        }
+
+        private static IAggregateRootCache CreateAggregateRootCache()
+        {
+            var aggregateRootCache = new Mock<IAggregateRootCache>();
+            aggregateRootCache
+                .Setup(x => x.CreateEntry(
+                    It.IsAny<Guid>(),
+                    It.IsAny<Func<AggregateRootCacheItem, AggregateRootCacheItem>>(),
+                    It.IsAny<TimeSpan?>()))
+                .Returns((Guid id, Func<AggregateRootCacheItem, AggregateRootCacheItem> factory, TimeSpan? _) =>
+                {
+                    var entry = new AggregateRootCacheItem(id);
+                    return factory?.Invoke(entry) ?? entry;
+                });
+            return aggregateRootCache.Object;
         }
 
         private static readonly Guid interviewId = Guid.Parse("11111111-1111-1111-1111-111111111111");
