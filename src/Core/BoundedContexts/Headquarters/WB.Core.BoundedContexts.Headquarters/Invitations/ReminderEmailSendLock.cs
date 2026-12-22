@@ -14,7 +14,8 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
         public static async Task<bool> TryAcquireDeliveryAsync(IUnitOfWork unitOfWork,
             QuestionnaireIdentity questionnaireIdentity)
         {
-            var lockKey = questionnaireIdentity.ToString();
+            // Unresolved delivery index is shared by all versions of a questionnaire, so is the lock.
+            var lockKey = questionnaireIdentity.QuestionnaireId.ToString("N");
             return await TryAcquireAsync(unitOfWork, $"ReminderDelivery-{lockKey}").ConfigureAwait(false);
         }
 

@@ -1,4 +1,6 @@
 using System;
+using System.Threading.Tasks;
+using Amazon.Runtime;
 using Moq;
 using NUnit.Framework;
 using WB.Core.BoundedContexts.Headquarters.EmailProviders;
@@ -54,6 +56,35 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
             Assert.That(exception.DeliveryIsAmbiguous, Is.False);
             Assert.That(active, Is.False);
             storage.Verify(s => s.GetById(AppSetting.EmailProviderSettings), Times.Exactly(4));
+        }
+
+        [Test]
+        public void when_reading_provider_settings_fails_should_not_report_ambiguous_delivery()
+        {
+            var executor = new Mock<IInScopeExecutor<IPlainKeyValueStorage<EmailProviderSettings>>>();
+            executor.Setup(e => e.Execute(It.IsAny<Func<IPlainKeyValueStorage<EmailProviderSettings>, EmailProviderSettings>>(), null))
+                .Throws(new InvalidOperationException());
+            var service = new EmailService(executor.Object, Mock.Of<ISerializer>());
+
+            var exception = Assert.Throws<EmailServiceException>(() =>
+                service.SendEmailAsync("recipient@example.com", "subject", "html", "text", null));
+
+            Assert.That(exception.DeliveryIsAmbiguous, Is.False);
+        }
+
+        [TestCase("Throttling", 4)]
+        [TestCase("InternalFailure", 1)]
+        public void ses_send_should_retry_only_throttling_rejections(string errorCode, int expectedAttempts)
+        {
+            var attempts = 0;
+
+            Assert.ThrowsAsync<AmazonServiceException>(() => AmazonEmailService.RetryThrottledAsync<string>(() =>
+            {
+                attempts++;
+                throw new AmazonServiceException("error") { ErrorCode = errorCode };
+            }, _ => Task.CompletedTask));
+
+            Assert.That(attempts, Is.EqualTo(expectedAttempts));
         }
     }
 }

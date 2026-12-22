@@ -118,21 +118,15 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
         public async Task<bool> ReconcileAsync(QuestionnaireIdentity questionnaireIdentity, int invitationId,
             Guid attemptId, bool delivered)
         {
-            var initialClaim = ReminderEmailUnresolvedDeliveryStorage.Get(deliveries, questionnaireIdentity,
-                invitationId);
-            if (initialClaim == null || initialClaim.AttemptId != attemptId ||
-                initialClaim.QuestionnaireIdentity?.QuestionnaireId != questionnaireIdentity.QuestionnaireId)
-                throw new ReminderDeliveryAttemptConflictException();
-
-            var claimIdentity = initialClaim.QuestionnaireIdentity ?? questionnaireIdentity;
-            if (!await ReminderEmailSendLock.TryAcquireDeliveryAsync(unitOfWork, claimIdentity)
+            if (!await ReminderEmailSendLock.TryAcquireDeliveryAsync(unitOfWork, questionnaireIdentity)
                     .ConfigureAwait(false))
                 throw new ReminderDeliveryInProgressException();
 
             await ReminderEmailSendLock.AcquireInvitationDeliveryAsync(unitOfWork, invitationId)
                 .ConfigureAwait(false);
-            var claim = ReminderEmailUnresolvedDeliveryStorage.Get(deliveries, claimIdentity, invitationId);
-            if (claim == null || claim.AttemptId != attemptId || claim.QuestionnaireIdentity != claimIdentity)
+            var claim = ReminderEmailUnresolvedDeliveryStorage.Get(deliveries, questionnaireIdentity, invitationId);
+            if (claim == null || claim.AttemptId != attemptId ||
+                claim.QuestionnaireIdentity.QuestionnaireId != questionnaireIdentity.QuestionnaireId)
                 throw new ReminderDeliveryAttemptConflictException();
 
             if (claim.RequestId.HasValue)

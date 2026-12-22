@@ -69,7 +69,7 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
 
             Assert.That(lockKeys, Has.Count.EqualTo(2));
             Assert.That(lockKeys[0], Is.EqualTo(lockKeys[1]));
-            Assert.That(lockKeys[0], Does.Contain(identity.ToString()));
+            Assert.That(lockKeys[0], Does.Contain(identity.QuestionnaireId.ToString("N")));
         }
 
         [TestCase(EmailTextTemplateType.Reminder_NoResponse)]
@@ -228,10 +228,10 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
                     It.IsAny<string>(), It.IsAny<string>()))
                 .ThrowsAsync(new InvalidOperationException("Provider timed out"));
             delivery.SetRecipients(EmailTextTemplateType.Reminder_NoResponse, 1);
-            delivery.SetRecipients(EmailTextTemplateType.Reminder_PartialResponse, 1);
 
             var firstResult = await delivery.Sender.SendRemindersAsync(delivery.Identity, "Survey",
                 EmailTextTemplateType.Reminder_NoResponse, 0);
+            delivery.SetRecipients(EmailTextTemplateType.Reminder_PartialResponse, 1);
             var secondResult = await delivery.Sender.SendRemindersAsync(delivery.Identity, "Survey",
                 EmailTextTemplateType.Reminder_PartialResponse, 0);
 
@@ -353,7 +353,7 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
                         .Returns(CreateEligibleInvitation(Identity, id, type));
             }
 
-            private static Invitation CreateEligibleInvitation(QuestionnaireIdentity identity, int id,
+            public static Invitation CreateEligibleInvitation(QuestionnaireIdentity identity, int id,
                 EmailTextTemplateType type, string email = "respondent@email.com")
             {
                 var interview = type switch
@@ -410,8 +410,10 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
         {
             var questionnaireIdentity = Create.Entity.QuestionnaireIdentity(Id.g1, 10);
             var invitation = Create.Entity.Invitation(1,
-                Create.Entity.Assignment(email: "respondent@email.com", password: "password"),
+                Create.Entity.Assignment(questionnaireIdentity: questionnaireIdentity,
+                    email: "respondent@email.com", password: "password"),
                 token: "token");
+            invitation.InvitationWasSent("invitation-email");
             var invitationService = new Mock<IInvitationService>();
             invitationService.Setup(x => x.GetNoResponseInvitations(questionnaireIdentity, 0))
                 .Returns(new[] { invitation.Id });
@@ -541,9 +543,9 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
         {
             var delivery = new DeliveryContext();
             delivery.SetRecipients(EmailTextTemplateType.Reminder_NoResponse, 1);
-            var eligibleInvitation = CreateEligibleInvitation(delivery.Identity, 1,
+            var eligibleInvitation = DeliveryContext.CreateEligibleInvitation(delivery.Identity, 1,
                 EmailTextTemplateType.Reminder_NoResponse);
-            var ineligibleInvitation = CreateEligibleInvitation(delivery.Identity, 1,
+            var ineligibleInvitation = DeliveryContext.CreateEligibleInvitation(delivery.Identity, 1,
                 EmailTextTemplateType.Reminder_NoResponse, email: " ");
             delivery.Invitations.SetupSequence(x => x.GetInvitation(1))
                 .Returns(eligibleInvitation)
@@ -627,8 +629,8 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
             var requestId = Guid.NewGuid();
             delivery.SetRecipients(EmailTextTemplateType.Reminder_NoResponse, Enumerable.Range(1, 101).ToArray());
             delivery.Invitations.Setup(x => x.GetInvitation(It.IsAny<int>()))
-                .Returns((int id) => Create.Entity.Invitation(id,
-                    Create.Entity.Assignment(email: $"recipient-{id}@email.com"), token: "token"));
+                .Returns((int id) => DeliveryContext.CreateEligibleInvitation(delivery.Identity, id,
+                    EmailTextTemplateType.Reminder_NoResponse, email: $"recipient-{id}@email.com"));
 
             await delivery.Sender.SendRemindersAsync(delivery.Identity, "Survey",
                 EmailTextTemplateType.Reminder_NoResponse, 0, requestId);
@@ -849,8 +851,12 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
                 .WithQuestionnaires(Create.Entity.QuestionnaireBrowseItem(Id.g1, 10, title: "Web Survey"))
                 .WithPartialInvitations(questionnaireIdentity, 2, 4)
                 .WithInvitations(
-                    Create.Entity.Invitation(2, Create.Entity.Assignment(email: "one@email.com", password: "AAAAAAAA"), token: "token1"), 
-                    Create.Entity.Invitation(4, Create.Entity.Assignment(email: "two@email.com", password: "BBBBBBBB"), token: "token2"));
+                    Create.Entity.Invitation(2, Create.Entity.Assignment(questionnaireIdentity: questionnaireIdentity,
+                            email: "one@email.com", password: "AAAAAAAA"), token: "token1", interviewId: "interview1",
+                        interview: Create.Entity.InterviewSummary(status: InterviewStatus.InterviewerAssigned)),
+                    Create.Entity.Invitation(4, Create.Entity.Assignment(questionnaireIdentity: questionnaireIdentity,
+                            email: "two@email.com", password: "BBBBBBBB"), token: "token2", interviewId: "interview2",
+                        interview: Create.Entity.InterviewSummary(status: InterviewStatus.InterviewerAssigned)));
             
             var settingsMock = new Mock<IWebInterviewConfigProvider>();
             var settings = Mock.Of<WebInterviewConfig>(_ => 
@@ -911,7 +917,9 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
             var invitationServiceMock = CreateInvitationService()
                 .WithQuestionnaires(Create.Entity.QuestionnaireBrowseItem(Id.g2, 2, title: "Web Survey"))
                 .WithNoResponseInvitations(questionnaireIdentity, 1)
-                .WithInvitations(Create.Entity.Invitation(1, Create.Entity.Assignment(email: "some@email.com", password: "AAAAAAAA"), token: "token"));
+                .WithInvitations(Create.Entity.Invitation(1, Create.Entity.Assignment(
+                    questionnaireIdentity: questionnaireIdentity, email: "some@email.com", password: "AAAAAAAA"),
+                    token: "token"));
             
             var emailParameters = new TestInMemoryKeyValueStorage<EmailParameters>();
 
@@ -963,7 +971,8 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
             var rejection = Create.Entity.InterviewCommentedStatus(InterviewExportedAction.RejectedBySupervisor);
             rejection.Position = 7;
             var invitation = Create.Entity.Invitation(1, 
-                Create.Entity.Assignment(email: "some@email.com", password: "AAAAAAAA"),
+                Create.Entity.Assignment(questionnaireIdentity: questionnaireIdentity, email: "some@email.com",
+                    password: "AAAAAAAA"),
                 interview: Create.Entity.InterviewSummary(status: InterviewStatus.RejectedBySupervisor,
                     statuses: new[] { rejection }),
                 token: "token");

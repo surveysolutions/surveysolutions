@@ -1,7 +1,9 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Moq;
+using ReflectionMagic;
 using WB.Core.BoundedContexts.Headquarters.Assignments;
 using WB.Core.BoundedContexts.Headquarters.EmailProviders;
 using WB.Core.BoundedContexts.Headquarters.Invitations;
@@ -62,6 +64,8 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
         {
             foreach (var invitation in invitations)
             {
+                // Reminders are only sent for invitations emailed before the configured waiting period.
+                invitation.AsDynamic().SentOnUtc = DateTime.UtcNow.AddDays(-30);
                 invitationsService.Setup(x => x.GetInvitation(invitation.Id)).Returns(invitation);
             }
             

@@ -22,6 +22,7 @@ namespace WB.Core.BoundedContexts.Headquarters.EmailProviders
 {
     public class AmazonEmailService : IEmailService
     {
+        private const int MaxThrottlingRetries = 3;
         private readonly IPlainKeyValueStorage<EmailProviderSettings> emailProviderSettingsStorage;
 
         public AmazonEmailService(IPlainKeyValueStorage<EmailProviderSettings> emailProviderSettingsStorage)
@@ -45,6 +46,8 @@ namespace WB.Core.BoundedContexts.Headquarters.EmailProviders
                     RegionEndpoint = regionEndpoint,
                     RetryMode = RequestRetryMode.Adaptive,
                     ThrottleRetries = true,
+                    // SDK retries could hide an earlier attempt with unknown outcome behind a later rejection.
+                    MaxErrorRetry = 0,
                 });
 
                 var message = new MimeMessage();
@@ -82,7 +85,8 @@ namespace WB.Core.BoundedContexts.Headquarters.EmailProviders
                 };
 
                 sendStarted = true;
-                var response = await client.SendRawEmailAsync(sendRequest).ConfigureAwait(false);
+                var response = await RetryThrottledAsync(() => client.SendRawEmailAsync(sendRequest))
+                    .ConfigureAwait(false);
                 return response.MessageId;
             }
             catch (AggregateException ae)
@@ -112,6 +116,26 @@ namespace WB.Core.BoundedContexts.Headquarters.EmailProviders
             {
                 var statusCode = sendStarted ? HttpStatusCode.Accepted : HttpStatusCode.BadGateway;
                 throw new EmailServiceException(to, statusCode, sendStarted, ex, ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Retries only explicit throttling rejections: SES did not accept the message, so resending is safe.
+        /// </summary>
+        public static async Task<T> RetryThrottledAsync<T>(Func<Task<T>> send, Func<TimeSpan, Task>? delay = null)
+        {
+            delay ??= Task.Delay;
+            for (var attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    return await send().ConfigureAwait(false);
+                }
+                catch (AmazonServiceException exception)
+                    when (exception.ErrorCode == "Throttling" && attempt < MaxThrottlingRetries)
+                {
+                    await delay(TimeSpan.FromSeconds(1 << attempt)).ConfigureAwait(false);
+                }
             }
         }
 
