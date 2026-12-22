@@ -164,6 +164,8 @@ jobs:
 
   mobile:
     needs: [prepare, tests-unit-web, tests-integration]
+    permissions:
+      contents: read
     runs-on: windows-2022
     environment: ${{ needs.prepare.outputs.environment }}
 
