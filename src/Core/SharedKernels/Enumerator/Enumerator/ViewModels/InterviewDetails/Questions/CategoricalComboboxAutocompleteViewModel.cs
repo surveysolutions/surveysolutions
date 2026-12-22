@@ -162,6 +162,9 @@ namespace WB.Core.SharedKernels.Enumerator.ViewModels.InterviewDetails.Questions
 
         private void SaveAnswerBySelectedOption(OptionWithSearchTerm option)
         {
+            if (option == null || option.IsHint)
+                return;
+
             // When options is selected, FocusOut will be always fired after. 
             // We change filter text and we safe answer on focus out event
             this.FilterText = option.Title;
@@ -228,16 +231,32 @@ namespace WB.Core.SharedKernels.Enumerator.ViewModels.InterviewDetails.Questions
             {
                 Loading = true;
                 
-                List<CategoricalOption> filteredOptions = this.filteredOptionsViewModel.GetOptions(filter, this.excludedOptions, 20);
+                const int optionsCount = 20;
+                List<CategoricalOption> filteredOptions = this.filteredOptionsViewModel.GetOptions(filter, this.excludedOptions, optionsCount + 1);
 
                 var categoricalOptions = filteredOptions.Count == 1 && displaySelectedValue
                     ? filteredOptions
                     : filteredOptions.Where(x => !this.excludedOptions.Contains(x.Value));
 
-                var options = categoricalOptions
+                var optionsToShow = categoricalOptions
                     .Where(m => !m.Title.IsNullOrEmpty())
+                    .Take(optionsCount + 1)
+                    .ToList();
+                var hasMoreOptions = optionsToShow.Count > optionsCount;
+                var options = optionsToShow
+                    .Take(optionsCount)
                     .Select(m => ToOptionWithSearchTerm(filter, m))
                     .ToList();
+
+                if (hasMoreOptions)
+                {
+                    var hint = UIResources.ResourceManager.GetString("TypeToFilterForMore") ?? string.Empty;
+                    options.Add(new OptionWithSearchTerm
+                    {
+                        Title = string.Format(hint, optionsCount),
+                        IsHint = true
+                    });
+                }
 
                 return options;
             }

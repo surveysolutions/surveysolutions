@@ -969,4 +969,7 @@ chưa trả lời</value>
   <data name="MissingPermissions_Microphone_Interview" xml:space="preserve">
     <value>Cần có quyền truy cập micro để tiến hành cuộc phỏng vấn này. Không thể bắt đầu cuộc phỏng vấn cho đến khi được cấp quyền.</value>
   </data>
+  <data name="TypeToFilterForMore" xml:space="preserve">
+    <value>Đang hiển thị {0} lựa chọn đầu tiên. Hãy nhập để tìm thêm.</value>
+  </data>
 </root>

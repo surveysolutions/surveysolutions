@@ -1225,4 +1225,7 @@ belum dijawab</value>
   <data name="MissingPermissions_Microphone_Interview" xml:space="preserve">
     <value>Akses mikrofon diperlukan untuk melakukan wawancara ini. Wawancara tidak dapat dimulai sampai akses diberikan.</value>
   </data>
+  <data name="TypeToFilterForMore" xml:space="preserve">
+    <value>Menampilkan {0} opsi pertama. Ketik untuk mencari lebih banyak.</value>
+  </data>
 </root>

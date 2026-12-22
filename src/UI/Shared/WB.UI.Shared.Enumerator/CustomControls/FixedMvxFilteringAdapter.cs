@@ -10,6 +10,7 @@ using MvvmCross.Binding.Extensions;
 using MvvmCross.Platforms.Android;
 using MvvmCross.Platforms.Android.Binding.BindingContext;
 using MvvmCross.Platforms.Android.Binding.Views;
+using WB.Core.SharedKernels.Enumerator.ViewModels.InterviewDetails.Questions;
 using WB.Core.SharedKernels.Enumerator.Properties;
 
 namespace WB.UI.Shared.Enumerator.CustomControls
@@ -77,7 +78,8 @@ namespace WB.UI.Shared.Enumerator.CustomControls
 
         public override bool AreAllItemsEnabled() => false;
 
-        public override bool IsEnabled(int position) => !Loading;
+        public override bool IsEnabled(int position)
+            => !Loading && (GetRawItem(position) as OptionWithSearchTerm)?.IsHint != true;
 
         public int FilterSetCounter = 0;
         

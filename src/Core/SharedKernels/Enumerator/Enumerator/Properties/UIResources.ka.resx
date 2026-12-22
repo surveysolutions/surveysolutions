@@ -1162,4 +1162,7 @@
   <data name="MissingPermissions_Microphone_Interview" xml:space="preserve">
     <value>ინტერვიუს ჩასატარებლად საჭიროა მიკროფონზე წვდომა. ინტერვიუს დაწყება შეუძლებელია, სანამ წვდომა არ იქნება მინიჭებული.</value>
   </data>
+  <data name="TypeToFilterForMore" xml:space="preserve">
+    <value>ნაჩვენებია პირველი {0} ვარიანტი. მეტის საპოვნელად აკრიფეთ.</value>
+  </data>
 </root>

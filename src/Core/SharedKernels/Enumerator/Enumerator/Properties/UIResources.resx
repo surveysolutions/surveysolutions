@@ -1018,4 +1018,7 @@ questions</value>
   <data name="MissingPermissions_Microphone_Interview" xml:space="preserve">
     <value>Microphone access is required to conduct this interview. The interview cannot be started until access is granted.</value>
   </data>
+  <data name="TypeToFilterForMore" xml:space="preserve">
+    <value>Showing first {0} options. Type to search for more.</value>
+  </data>
 </root>

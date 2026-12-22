@@ -82,5 +82,28 @@ namespace WB.Tests.Unit.SharedKernels.Enumerator.ViewModels
             Assert.That(vm.AutoCompleteSuggestions.Count, Is.EqualTo(2));
             Assert.That(vm.AutoCompleteSuggestions.Select(x => x.Value), Is.EquivalentTo(new[] {2, 3}));
         }
+
+        [TestCase(20, false)]
+        [TestCase(21, true)]
+        public async Task when_FilterCommand_then_hint_should_only_be_shown_when_more_options_exist(int optionCount, bool expectedHint)
+        {
+            var autocompleteQuestionId = Guid.Parse("11111111111111111111111111111111");
+            var questionnaire = Create.Entity.QuestionnaireDocumentWithOneChapter(
+                Create.Entity.MultyOptionsQuestion(autocompleteQuestionId,
+                    Enumerable.Range(1, optionCount)
+                        .Select(value => Create.Entity.Answer(value.ToString(), value))
+                        .ToArray()));
+
+            var interview = SetUp.StatefulInterview(questionnaire);
+            var filteredViewModel = Create.ViewModel.FilteredOptionsViewModel(
+                Identity.Create(autocompleteQuestionId, RosterVector.Empty), questionnaire, interview);
+            var vm = Create.ViewModel.CategoricalComboboxAutocompleteViewModel(filteredViewModel);
+
+            await vm.FilterCommand.ExecuteAsync(string.Empty);
+            Thread.Sleep(1000);
+
+            Assert.That(vm.AutoCompleteSuggestions.Count(x => x.IsHint), Is.EqualTo(expectedHint ? 1 : 0));
+            Assert.That(vm.AutoCompleteSuggestions.Count(x => !x.IsHint), Is.EqualTo(Math.Min(optionCount, 20)));
+        }
     }
 }
