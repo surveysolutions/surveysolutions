@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 using Quartz;
 using WB.Core.BoundedContexts.Headquarters.QuartzIntegration;
 using WB.Core.BoundedContexts.Headquarters.WebInterview;
@@ -37,17 +38,20 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
         private readonly IScheduledTask<SendRemindersNowJob, SendRemindersNowRequest> sendRemindersTask;
         private readonly ISchedulerFactory schedulerFactory;
         private readonly IWorkspaceContextAccessor workspaceContextAccessor;
+        private readonly ILogger<SendRemindersNowService> logger;
 
         public SendRemindersNowService(
             IRootScopeExecutor rootScopeExecutor,
             IScheduledTask<SendRemindersNowJob, SendRemindersNowRequest> sendRemindersTask,
             ISchedulerFactory schedulerFactory,
-            IWorkspaceContextAccessor workspaceContextAccessor)
+            IWorkspaceContextAccessor workspaceContextAccessor,
+            ILogger<SendRemindersNowService> logger)
         {
             this.rootScopeExecutor = rootScopeExecutor;
             this.sendRemindersTask = sendRemindersTask;
             this.schedulerFactory = schedulerFactory;
             this.workspaceContextAccessor = workspaceContextAccessor;
+            this.logger = logger;
         }
 
         public async Task<SendRemindersNowStatus> SendAsync(QuestionnaireIdentity questionnaireIdentity,
@@ -165,21 +169,38 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
             foreach (var requestId in requestIds)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var status = await rootScopeExecutor.ExecuteAsync(locator =>
+                try
                 {
-                    var storage = locator.GetInstance<IPlainKeyValueStorage<SendRemindersNowStatus>>();
-                    return Task.FromResult(storage.GetByIdUncached(
-                        SendRemindersNowRequest.GetStatusStorageKey(requestId)));
-                }).ConfigureAwait(false);
+                    var status = await rootScopeExecutor.ExecuteAsync(locator =>
+                    {
+                        var storage = locator.GetInstance<IPlainKeyValueStorage<SendRemindersNowStatus>>();
+                        return Task.FromResult(storage.GetByIdUncached(
+                            SendRemindersNowRequest.GetStatusStorageKey(requestId)));
+                    }).ConfigureAwait(false);
 
-                if (IsPending(status))
-                    await EnsureScheduledAsync(status, cancellationToken).ConfigureAwait(false);
-                else
-                    await RemovePendingRequestAsync(requestId, cancellationToken).ConfigureAwait(false);
+                    if (IsPending(status))
+                        await EnsureScheduledAsync(status, cancellationToken).ConfigureAwait(false);
+                    else if (IsTerminal(status))
+                        await EnsureScheduledAsync(status, cancellationToken, allowTerminalCleanup: true)
+                            .ConfigureAwait(false);
+                    else
+                        await RemovePendingRequestAsync(requestId, cancellationToken).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception exception)
+                {
+                    logger.LogError(exception,
+                        "Could not recover immediate reminder request {RequestId}; recovery will retry later.",
+                        requestId);
+                }
             }
         }
 
-        private async Task EnsureScheduledAsync(SendRemindersNowStatus status, CancellationToken cancellationToken)
+        private async Task EnsureScheduledAsync(SendRemindersNowStatus status, CancellationToken cancellationToken,
+            bool allowTerminalCleanup = false)
         {
             if (status == null)
                 return;
@@ -193,7 +214,7 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
                 var storage = locator.GetInstance<IPlainKeyValueStorage<SendRemindersNowStatus>>();
                 var statusStorageKey = SendRemindersNowRequest.GetStatusStorageKey(status.RequestId);
                 var currentStatus = storage.GetByIdUncached(statusStorageKey);
-                if (currentStatus?.State is not (SendRemindersNowState.Queued or SendRemindersNowState.InProgress))
+                if (!IsPending(currentStatus) && !(allowTerminalCleanup && IsTerminal(currentStatus)))
                     return true;
 
                 var request = new SendRemindersNowRequest
@@ -293,6 +314,10 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
 
         private static bool IsPending(SendRemindersNowStatus status) =>
             status?.State is SendRemindersNowState.Queued or SendRemindersNowState.InProgress;
+
+        private static bool IsTerminal(SendRemindersNowStatus status) =>
+            status?.State is SendRemindersNowState.Completed or SendRemindersNowState.Failed
+                or SendRemindersNowState.PartiallyFailed;
 
         private static void CopyStatus(SendRemindersNowStatus source, SendRemindersNowStatus destination)
         {

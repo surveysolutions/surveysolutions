@@ -173,7 +173,7 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
         public Dictionary<Guid, int> RequestCounts { get; set; } = new Dictionary<Guid, int>();
 
         public static string GetStorageKey(QuestionnaireIdentity questionnaireIdentity) =>
-            $"ReminderUnresolvedDeliveryIndex-{questionnaireIdentity}";
+            $"ReminderUnresolvedDeliveryIndex-{questionnaireIdentity.QuestionnaireId}";
     }
 
     public class ReminderEmailUnresolvedDeliveryChunk : AppSetting
@@ -181,7 +181,7 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
         public List<int> InvitationIds { get; set; } = new List<int>();
 
         public static string GetStorageKey(QuestionnaireIdentity questionnaireIdentity, int chunkIndex) =>
-            $"ReminderUnresolvedDeliveryChunk-{questionnaireIdentity}-{chunkIndex}";
+            $"ReminderUnresolvedDeliveryChunk-{questionnaireIdentity.QuestionnaireId}-{chunkIndex}";
     }
 
     public class SendRemindersNowJob : IJobWithData<SendRemindersNowRequest>
@@ -291,6 +291,7 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
 
             await StoreStatusAsync(status, request.StorageKey).ConfigureAwait(false);
             await CleanupDeliveryRecordsAsync(request.RequestId).ConfigureAwait(false);
+            await RemovePendingRequestAsync(request.RequestId).ConfigureAwait(false);
         }
 
         private async Task<ReminderEmailSendResult> GetDeliveryResultAsync(Guid requestId,
@@ -383,13 +384,6 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
                         var storage = locator.GetInstance<IPlainKeyValueStorage<SendRemindersNowStatus>>();
                         storage.Store(status, SendRemindersNowRequest.GetStatusStorageKey(status.RequestId));
                         storage.Store(status, storageKey);
-                        if (status.State is SendRemindersNowState.Completed or SendRemindersNowState.Failed
-                            or SendRemindersNowState.PartiallyFailed)
-                        {
-                            var unitOfWork = locator.GetInstance<IUnitOfWork>();
-                            return RemovePendingRequestAsync(locator, status.RequestId, unitOfWork);
-                        }
-
                         return Task.FromResult(true);
                     }).ConfigureAwait(false);
                     return;

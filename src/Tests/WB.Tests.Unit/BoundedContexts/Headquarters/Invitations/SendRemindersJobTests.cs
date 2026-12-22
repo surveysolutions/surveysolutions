@@ -285,11 +285,12 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
             public readonly TestInMemoryKeyValueStorage<ReminderEmailUnresolvedDeliveryChunk> UnresolvedChunks =
                 new TestInMemoryKeyValueStorage<ReminderEmailUnresolvedDeliveryChunk>();
             public readonly Invitation Invitation = Create.Entity.Invitation(1,
-                Create.Entity.Assignment(email: "respondent@email.com"), token: "token",
-                interview: CreateRejectedInterviewSummary());
+                Create.Entity.Assignment(questionnaireIdentity: Create.Entity.QuestionnaireIdentity(Id.g1, 1),
+                    quantity: 1, email: "respondent@email.com"), token: "token");
 
             public DeliveryContext()
             {
+                Invitation.InvitationWasSent("invitation-email");
                 Invitations.Setup(x => x.GetInvitation(1)).Returns(Invitation);
                 Invitations.Setup(x => x.GetInvitation(2)).Returns(Create.Entity.Invitation(2,
                     Create.Entity.Assignment(email: "second@email.com"), token: "second",
@@ -346,6 +347,27 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
                     Invitations.Setup(x => x.GetPartialResponseInvitations(Identity, 0)).Returns(ids);
                 else
                     Invitations.Setup(x => x.GetInvitationsWithRejectedInterview(Identity)).Returns(ids);
+
+                foreach (var id in ids)
+                    Invitations.Setup(x => x.GetInvitation(id))
+                        .Returns(CreateEligibleInvitation(Identity, id, type));
+            }
+
+            private static Invitation CreateEligibleInvitation(QuestionnaireIdentity identity, int id,
+                EmailTextTemplateType type, string email = "respondent@email.com")
+            {
+                var interview = type switch
+                {
+                    EmailTextTemplateType.Reminder_PartialResponse =>
+                        Create.Entity.InterviewSummary(status: InterviewStatus.InterviewerAssigned),
+                    EmailTextTemplateType.RejectEmail => CreateRejectedInterviewSummary(),
+                    _ => null
+                };
+                var invitation = Create.Entity.Invitation(id,
+                    Create.Entity.Assignment(questionnaireIdentity: identity, quantity: 1, email: email),
+                    token: "token", interviewId: interview == null ? null : "interview", interview: interview);
+                invitation.InvitationWasSent("invitation-email");
+                return invitation;
             }
 
             private static WB.Core.BoundedContexts.Headquarters.Views.Interview.InterviewSummary
@@ -493,6 +515,50 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
                 1)), Is.Null);
             Assert.That(ReminderEmailUnresolvedDeliveryStorage.GetCount(delivery.UnresolvedIndexes, delivery.Identity),
                 Is.Zero);
+        }
+
+        [Test]
+        public async Task when_provider_setup_fails_then_delivery_is_not_quarantined()
+        {
+            var delivery = new DeliveryContext();
+            delivery.Email.Setup(x => x.SendEmailAsync(It.IsAny<string>(), It.IsAny<string>(),
+                    It.IsAny<string>(), It.IsAny<string>()))
+                .ThrowsAsync(new EmailServiceException("recipient@email.com",
+                    System.Net.HttpStatusCode.ServiceUnavailable, deliveryIsAmbiguous: false));
+            delivery.SetRecipients(EmailTextTemplateType.Reminder_NoResponse, 1);
+
+            var result = await delivery.Sender.SendRemindersAsync(delivery.Identity, "Survey",
+                EmailTextTemplateType.Reminder_NoResponse, 0);
+
+            Assert.That(result.FailedCount, Is.EqualTo(1));
+            Assert.That(result.UnconfirmedCount, Is.Zero);
+            Assert.That(ReminderEmailUnresolvedDeliveryStorage.GetCount(delivery.UnresolvedIndexes,
+                delivery.Identity), Is.Zero);
+        }
+
+        [Test]
+        public async Task when_recipient_becomes_ineligible_before_reservation_then_email_is_not_sent()
+        {
+            var delivery = new DeliveryContext();
+            delivery.SetRecipients(EmailTextTemplateType.Reminder_NoResponse, 1);
+            var eligibleInvitation = CreateEligibleInvitation(delivery.Identity, 1,
+                EmailTextTemplateType.Reminder_NoResponse);
+            var ineligibleInvitation = CreateEligibleInvitation(delivery.Identity, 1,
+                EmailTextTemplateType.Reminder_NoResponse, email: " ");
+            delivery.Invitations.SetupSequence(x => x.GetInvitation(1))
+                .Returns(eligibleInvitation)
+                .Returns(ineligibleInvitation);
+
+            var result = await delivery.Sender.SendRemindersAsync(delivery.Identity, "Survey",
+                EmailTextTemplateType.Reminder_NoResponse, 0);
+
+            Assert.That(result.SentCount, Is.Zero);
+            Assert.That(result.FailedCount, Is.Zero);
+            Assert.That(result.UnconfirmedCount, Is.Zero);
+            delivery.Email.Verify(x => x.SendEmailAsync(It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+            Assert.That(delivery.UnresolvedDeliveries.GetById(
+                ReminderEmailUnresolvedDelivery.GetStorageKey(1)), Is.Null);
         }
 
         [Test]
@@ -1699,7 +1765,7 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
             workspaceContextAccessor.Setup(x => x.CurrentWorkspace())
                 .Returns(new WorkspaceContext("test", "Test"));
             var service = new SendRemindersNowService(rootScopeExecutor.Object, scheduledTask.Object,
-                schedulerFactory.Object, workspaceContextAccessor.Object);
+                schedulerFactory.Object, workspaceContextAccessor.Object, Mock.Of<ILogger<SendRemindersNowService>>());
             return (service, storage, scheduledTask, scheduler);
         }
 
@@ -1745,7 +1811,7 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
 
             Assert.That(claim.AttemptId, Is.EqualTo(originalAttemptId));
             Assert.That(ReminderEmailUnresolvedDeliveryStorage.GetCount(indexes, oldIdentity), Is.EqualTo(1));
-            Assert.That(ReminderEmailUnresolvedDeliveryStorage.GetCount(indexes, newIdentity), Is.Zero);
+            Assert.That(ReminderEmailUnresolvedDeliveryStorage.GetCount(indexes, newIdentity), Is.EqualTo(1));
         }
 
         [Test]

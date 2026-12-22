@@ -284,6 +284,10 @@
                                                         class="btn btn-md btn-warning">
                                                         {{ $t('WebInterviewSettings.SendNow') }}
                                                     </button>
+                                                    <p v-if="isReminderTemplate(emailTemplate)" class="text-warning"
+                                                        role="note">
+                                                        {{ $t('WebInterviewSettings.SendNowTooltip', { reminderType: emailTemplate.buttonTitle }) }}
+                                                    </p>
                                                 </div>
                                             </div>
                                         </div>
@@ -1139,6 +1143,7 @@ export default {
 
                 const statusRequestId = status.requestId || requestId
                 const terminalStates = [2, 3, 4, 'Completed', 'Failed', 'PartiallyFailed']
+                let consecutiveStatusFailures = 0
 
                 while (!terminalStates.includes(status.state)) {
                     await new Promise(resolve => {
@@ -1147,7 +1152,8 @@ export default {
                             signal.removeEventListener('abort', finish)
                             resolve()
                         }
-                        const timer = setTimeout(finish, 2000)
+                        const delay = Math.min(2000 * 2 ** consecutiveStatusFailures, 30000)
+                        const timer = setTimeout(finish, delay)
                         signal.addEventListener('abort', finish, { once: true })
                     })
                     if (signal.aborted) return
@@ -1164,7 +1170,11 @@ export default {
                         if (error.response && statusCode < 500 && statusCode !== 408 && statusCode !== 429) {
                             throw error
                         }
+                        consecutiveStatusFailures++
+                        if (consecutiveStatusFailures >= 5) throw error
+                        continue
                     }
+                    consecutiveStatusFailures = 0
                     if (signal.aborted) return
                 }
 

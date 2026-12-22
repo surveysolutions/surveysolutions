@@ -45,7 +45,6 @@ namespace WB.Core.BoundedContexts.Headquarters.EmailProviders
                     RegionEndpoint = regionEndpoint,
                     RetryMode = RequestRetryMode.Adaptive,
                     ThrottleRetries = true,
-                    MaxErrorRetry = 0,
                 });
 
                 var message = new MimeMessage();

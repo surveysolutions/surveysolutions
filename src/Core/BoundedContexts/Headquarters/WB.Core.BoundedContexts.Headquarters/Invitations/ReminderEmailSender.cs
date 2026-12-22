@@ -117,17 +117,16 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
                     continue;
 
                 var invitation = invitationService.GetInvitation(invitationId);
-                if (string.IsNullOrWhiteSpace(invitation.Assignment.Email))
+                if (invitation?.Assignment == null || string.IsNullOrWhiteSpace(invitation.Assignment.Email))
                     continue;
 
                 var rejectedStatusPosition = reminderType == EmailTextTemplateType.RejectEmail
                     ? invitation.Interview?.InterviewCommentedStatuses?.LastOrDefault(
                         status => status.Status == InterviewExportedAction.RejectedBySupervisor)?.Position
                     : null;
-                if (reminderType == EmailTextTemplateType.RejectEmail && !rejectedStatusPosition.HasValue)
-                    continue;
                 var deliveryResult = await SendReminderAsync(invitation, questionnaireIdentity, questionnaireTitle,
-                    emailTemplate, senderInfo, reminderType, requestId, rejectedStatusPosition).ConfigureAwait(false);
+                    emailTemplate, senderInfo, reminderType, requestId, rejectedStatusPosition, thresholdDays)
+                    .ConfigureAwait(false);
                 switch (deliveryResult)
                 {
                     case ReminderDeliveryResult.Sent:
@@ -150,7 +149,7 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
         private async Task<ReminderDeliveryResult> SendReminderAsync(Invitation invitation,
             QuestionnaireIdentity questionnaireIdentity, string questionnaireTitle,
             WebInterviewEmailTemplate emailTemplate, ISenderInformation senderInfo,
-            EmailTextTemplateType reminderType, Guid? requestId, int? rejectedStatusPosition)
+            EmailTextTemplateType reminderType, Guid? requestId, int? rejectedStatusPosition, int thresholdDays)
         {
             var rejected = reminderType == EmailTextTemplateType.RejectEmail;
             var password = invitation.Assignment.Password;
@@ -195,6 +194,15 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
                     return;
                 }
 
+                var currentInvitation = locator.GetInstance<IInvitationService>().GetInvitation(invitation.Id);
+                if (!IsEligibleForReminder(currentInvitation, questionnaireIdentity, reminderType, thresholdDays,
+                        out var currentRejectedStatusPosition))
+                {
+                    existingClaimResult = ReminderDeliveryResult.Skipped;
+                    return;
+                }
+
+                rejectedStatusPosition = currentRejectedStatusPosition;
                 locator.GetInstance<IPlainKeyValueStorage<EmailParameters>>().Store(emailParams, emailParamsId);
                 ReminderEmailUnresolvedDeliveryStorage.Store(
                     scopedDeliveries,
@@ -321,6 +329,42 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
             return emailException.DeliveryIsAmbiguous;
         }
 
+        private static bool IsEligibleForReminder(Invitation invitation, QuestionnaireIdentity questionnaireIdentity,
+            EmailTextTemplateType reminderType, int thresholdDays, out int? rejectedStatusPosition)
+        {
+            rejectedStatusPosition = null;
+            var assignment = invitation?.Assignment;
+            if (assignment == null || assignment.QuestionnaireId != questionnaireIdentity ||
+                string.IsNullOrWhiteSpace(assignment.Email))
+                return false;
+
+            var thresholdDate = DateTime.UtcNow.AddDays(-thresholdDays);
+            var reminderIsExpired = invitation.LastReminderSentOnUtc.HasValue
+                ? invitation.LastReminderSentOnUtc.Value < thresholdDate
+                : invitation.SentOnUtc.HasValue && invitation.SentOnUtc.Value < thresholdDate;
+
+            switch (reminderType)
+            {
+                case EmailTextTemplateType.Reminder_NoResponse:
+                    return !assignment.Archived && invitation.InterviewId == null && reminderIsExpired &&
+                           (assignment.Quantity ?? int.MaxValue) - assignment.InterviewSummaries.Count > 0;
+                case EmailTextTemplateType.Reminder_PartialResponse:
+                    return invitation.InterviewId != null && reminderIsExpired &&
+                           invitation.Interview?.Status < InterviewStatus.Completed;
+                case EmailTextTemplateType.RejectEmail:
+                    if (invitation.Interview?.Status != InterviewStatus.RejectedBySupervisor)
+                        return false;
+
+                    rejectedStatusPosition = invitation.Interview.InterviewCommentedStatuses?.LastOrDefault(
+                        status => status.Status == InterviewExportedAction.RejectedBySupervisor)?.Position;
+                    return rejectedStatusPosition.HasValue &&
+                           (!invitation.LastRejectedStatusPosition.HasValue ||
+                            rejectedStatusPosition.Value > invitation.LastRejectedStatusPosition.Value);
+                default:
+                    return false;
+            }
+        }
+
         private async Task<bool> MarkDeliveryUnconfirmedAsync(Guid requestId,
             QuestionnaireIdentity questionnaireIdentity, int invitationId, EmailTextTemplateType reminderType)
         {
@@ -356,7 +400,8 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
             Sent,
             Failed,
             Unconfirmed,
-            AlreadyUnconfirmed
+            AlreadyUnconfirmed,
+            Skipped
         }
     }
 }
