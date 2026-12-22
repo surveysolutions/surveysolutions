@@ -1841,6 +1841,28 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
         }
 
         [Test]
+        public void when_questionnaire_version_is_deleted_then_only_its_unresolved_claims_are_removed()
+        {
+            var oldIdentity = Create.Entity.QuestionnaireIdentity(Id.g1, 1);
+            var newIdentity = Create.Entity.QuestionnaireIdentity(Id.g1, 2);
+            var deliveries = new TestInMemoryKeyValueStorage<ReminderEmailUnresolvedDelivery>();
+            var indexes = new TestInMemoryKeyValueStorage<ReminderEmailUnresolvedDeliveryIndex>();
+            var chunks = new TestInMemoryKeyValueStorage<ReminderEmailUnresolvedDeliveryChunk>();
+            ReminderEmailUnresolvedDeliveryStorage.Store(deliveries, indexes, chunks, oldIdentity, 1,
+                EmailTextTemplateType.Reminder_NoResponse, null);
+            ReminderEmailUnresolvedDeliveryStorage.Store(deliveries, indexes, chunks, newIdentity, 2,
+                EmailTextTemplateType.Reminder_NoResponse, null);
+
+            ReminderEmailUnresolvedDeliveryStorage.RemoveForQuestionnaire(deliveries, indexes, chunks, oldIdentity);
+
+            Assert.That(deliveries.GetById(ReminderEmailUnresolvedDelivery.GetStorageKey(1)), Is.Null);
+            Assert.That(deliveries.GetById(ReminderEmailUnresolvedDelivery.GetStorageKey(2)), Is.Not.Null);
+            Assert.That(ReminderEmailUnresolvedDeliveryStorage.GetCount(indexes, oldIdentity), Is.EqualTo(1));
+            Assert.That(chunks.GetById(ReminderEmailUnresolvedDeliveryChunk.GetStorageKey(oldIdentity, 0))
+                .InvitationIds, Is.EqualTo(new[] { 2 }));
+        }
+
+        [Test]
         public async Task when_getting_a_page_then_claims_before_the_offset_are_not_fetched()
         {
             var identity = Create.Entity.QuestionnaireIdentity(Id.g1, 1);

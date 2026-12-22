@@ -1,4 +1,5 @@
 ﻿using WB.Core.BoundedContexts.Headquarters.Assignments;
+using WB.Core.Infrastructure.PlainStorage;
 using WB.Core.SharedKernels.DataCollection.Implementation.Entities;
 using WB.Infrastructure.Native.Storage.Postgre;
 
@@ -7,10 +8,20 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
     internal class InvitationsDeletionService : IInvitationsDeletionService
     {
         private readonly IUnitOfWork sessionFactory;
+        private readonly IPlainKeyValueStorage<ReminderEmailUnresolvedDelivery> unresolvedDeliveries;
+        private readonly IPlainKeyValueStorage<ReminderEmailUnresolvedDeliveryIndex> unresolvedDeliveryIndexes;
+        private readonly IPlainKeyValueStorage<ReminderEmailUnresolvedDeliveryChunk> unresolvedDeliveryChunks;
 
-        public InvitationsDeletionService(IUnitOfWork sessionFactory)
+        public InvitationsDeletionService(
+            IUnitOfWork sessionFactory,
+            IPlainKeyValueStorage<ReminderEmailUnresolvedDelivery> unresolvedDeliveries,
+            IPlainKeyValueStorage<ReminderEmailUnresolvedDeliveryIndex> unresolvedDeliveryIndexes,
+            IPlainKeyValueStorage<ReminderEmailUnresolvedDeliveryChunk> unresolvedDeliveryChunks)
         {
             this.sessionFactory = sessionFactory;
+            this.unresolvedDeliveries = unresolvedDeliveries;
+            this.unresolvedDeliveryIndexes = unresolvedDeliveryIndexes;
+            this.unresolvedDeliveryChunks = unresolvedDeliveryChunks;
         }
 
         public void Delete(QuestionnaireIdentity questionnaireIdentity)
@@ -26,6 +37,12 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
             query.SetParameter("questionnaireVersion", questionnaireIdentity.Version);
             query.SetTimeout(300);
             query.ExecuteUpdate();
+
+            ReminderEmailUnresolvedDeliveryStorage.RemoveForQuestionnaire(
+                unresolvedDeliveries,
+                unresolvedDeliveryIndexes,
+                unresolvedDeliveryChunks,
+                questionnaireIdentity);
         }
     }
 

@@ -426,7 +426,11 @@ namespace WB.Tests.Integration.DeleteQuestionnaireServiceTests
                 lookupTablesStorage,
                 hqQuestionnaireStorage,
                 null,
-                new InvitationsDeletionService(unitOfWork),
+                new InvitationsDeletionService(
+                    unitOfWork,
+                    Mock.Of<IPlainKeyValueStorage<ReminderEmailUnresolvedDelivery>>(),
+                    Mock.Of<IPlainKeyValueStorage<ReminderEmailUnresolvedDeliveryIndex>>(),
+                    Mock.Of<IPlainKeyValueStorage<ReminderEmailUnresolvedDeliveryChunk>>()),
                 Mock.Of<IAggregateRootCache>(),
                 new AssignmentsToDeleteFactory(unitOfWork, Mock.Of<ILogger<AssignmentsToDeleteFactory>>()),
                 new ReusableCategoriesStorage(new PostgresPlainStorageRepository<ReusableCategoricalOptions>(unitOfWork)),

@@ -181,6 +181,33 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
             return claim;
         }
 
+        public static void RemoveForQuestionnaire(
+            IPlainKeyValueStorage<ReminderEmailUnresolvedDelivery> deliveries,
+            IPlainKeyValueStorage<ReminderEmailUnresolvedDeliveryIndex> indexes,
+            IPlainKeyValueStorage<ReminderEmailUnresolvedDeliveryChunk> chunks,
+            QuestionnaireIdentity questionnaireIdentity)
+        {
+            var index = indexes.GetByIdUncached(
+                ReminderEmailUnresolvedDeliveryIndex.GetStorageKey(questionnaireIdentity));
+            if (index == null)
+                return;
+
+            for (var chunkIndex = 0; chunkIndex < index.ChunkCount; chunkIndex++)
+            {
+                var chunk = chunks.GetByIdUncached(
+                    ReminderEmailUnresolvedDeliveryChunk.GetStorageKey(questionnaireIdentity, chunkIndex));
+                if (chunk?.InvitationIds == null)
+                    continue;
+
+                foreach (var invitationId in chunk.InvitationIds.ToArray())
+                {
+                    var claim = Get(deliveries, questionnaireIdentity, invitationId);
+                    if (claim?.QuestionnaireIdentity == questionnaireIdentity)
+                        Remove(deliveries, indexes, chunks, questionnaireIdentity, invitationId);
+                }
+            }
+        }
+
         public static int GetCount(
             IPlainKeyValueStorage<ReminderEmailUnresolvedDeliveryIndex> indexes,
             QuestionnaireIdentity questionnaireIdentity,
