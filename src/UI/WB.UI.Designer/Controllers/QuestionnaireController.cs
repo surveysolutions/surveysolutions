@@ -1,7 +1,8 @@
-﻿using System;
+using System;
 using System.ComponentModel.DataAnnotations;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
@@ -49,6 +50,7 @@ namespace WB.UI.Designer.Controllers
     [QuestionnairePermissions]
     public partial class QuestionnaireController : QControllerBase
     {
+        private const int AnonymousSharingEmailTimeoutSeconds = 30;
         public class QuestionnaireCloneModel
         {
             [Key]
@@ -103,6 +105,7 @@ namespace WB.UI.Designer.Controllers
         private readonly IOptions<ViteTagOptions> options;
         private readonly IMemoryCache memoryCache;
         private readonly ITransactionRollbackState transactionRollbackState;
+        private readonly IPostCommitActions postCommitActions;
 
         public QuestionnaireController(
             IQuestionnaireViewFactory questionnaireViewFactory,
@@ -124,7 +127,8 @@ namespace WB.UI.Designer.Controllers
             IWebHostEnvironment webHost,
             IOptions<ViteTagOptions> options,
             IMemoryCache memoryCache,
-            ITransactionRollbackState transactionRollbackState)
+            ITransactionRollbackState transactionRollbackState,
+            IPostCommitActions postCommitActions)
             : base(dbContext, questionnaireViewFactory)
         {
             this.fileSystemAccessor = fileSystemAccessor;
@@ -145,6 +149,7 @@ namespace WB.UI.Designer.Controllers
             this.options = options;
             this.memoryCache = memoryCache;
             this.transactionRollbackState = transactionRollbackState;
+            this.postCommitActions = postCommitActions;
         }
 
         [Route("questionnaire/details/{id}/nosection/{entityType}/{entityId}")]
@@ -482,30 +487,46 @@ namespace WB.UI.Designer.Controllers
         [QuestionnairePermissions(true)]
         [Route("questionnaire/updateAnonymousQuestionnaireSettings/{id}")]
         [ValidateAntiForgeryToken]
-        // Sends an email as a side effect, so its writes must commit immediately rather than in the deferred filter transaction.
-        [NoTransaction]
         public async Task<IActionResult> UpdateAnonymousQuestionnaireSettings(Guid id, [FromBody] UpdateAnonymousQuestionnaireSettingsModel postModel)
         {
+            if (GetQuestionnaireView(id) == null)
+
+                return NotFound();
+
+
+            if (!this.questionnaireViewFactory.HasUserChangeAccessToQuestionnaire(id, User.GetId()))
+                return Forbid();
+
             bool isActive = postModel.IsActive;
-            var anonymousQuestionnaire = dbContext.AnonymousQuestionnaires.FirstOrDefault(a => a.QuestionnaireId == id);
+            if (isActive)
+                this.commandService.Execute(new EnableAnonymousSharing(id, User.GetId(), User.IsAdmin()));
+            else
+                this.commandService.Execute(new DisableAnonymousSharing(id, User.GetId(), User.IsAdmin()));
+
+            await dbContext.SaveChangesAsync();
+
+            var anonymousQuestionnaire = await this.GetAnonymousQuestionnaireAsync(id);
+
             if (anonymousQuestionnaire == null)
             {
-                anonymousQuestionnaire = new AnonymousQuestionnaire()
-                    { QuestionnaireId = id, AnonymousQuestionnaireId = Guid.NewGuid(), IsActive = isActive, GeneratedAtUtc = DateTime.UtcNow };
-                dbContext.AnonymousQuestionnaires.Add(anonymousQuestionnaire);
-                await dbContext.SaveChangesAsync();
+                if (isActive)
+                    return NotFound();
+
+                return Json(new
+                {
+                    AnonymousQuestionnaireId = (Guid?)null,
+                    IsActive = false,
+                    GeneratedAtUtc = (DateTime?)null,
+                });
             }
 
-            anonymousQuestionnaire.IsActive = isActive;
-            dbContext.AnonymousQuestionnaires.Update(anonymousQuestionnaire);
-            await dbContext.SaveChangesAsync();
-
             if (isActive)
-                await SendAnonymousSharingEmailAsync(id, anonymousQuestionnaire.AnonymousQuestionnaireId);
+                this.postCommitActions.Enqueue(
+                    () => TrySendAnonymousSharingEmailAsync(id, anonymousQuestionnaire.AnonymousQuestionnaireId, questionnaireView: null));
             
             return Json(new
             {
-                AnonymousQuestionnaireId = anonymousQuestionnaire.AnonymousQuestionnaireId, 
+                AnonymousQuestionnaireId = anonymousQuestionnaire.AnonymousQuestionnaireId,
                 IsActive = isActive,
                 GeneratedAtUtc = anonymousQuestionnaire.GeneratedAtUtc,
             });
@@ -516,19 +537,22 @@ namespace WB.UI.Designer.Controllers
         [QuestionnairePermissions(true)]
         [Route("questionnaire/regenerateAnonymousQuestionnaireLink/{id}")]
         [ValidateAntiForgeryToken]
-        // Sends an email as a side effect, so its writes must commit immediately rather than in the deferred filter transaction.
-        [NoTransaction]
         public async Task<IActionResult> RegenerateAnonymousQuestionnaireLink(Guid id)
         {
-            var existedRecord = dbContext.AnonymousQuestionnaires.First(a => a.QuestionnaireId == id);
-            dbContext.Remove(existedRecord);
-           
-            var anonymousQuestionnaire = new AnonymousQuestionnaire()
-                { QuestionnaireId = id, AnonymousQuestionnaireId = Guid.NewGuid(), IsActive = true, GeneratedAtUtc = DateTime.UtcNow };
-            await dbContext.AnonymousQuestionnaires.AddAsync(anonymousQuestionnaire);
-            await dbContext.SaveChangesAsync();
+            if (GetQuestionnaireView(id) == null)
+                return NotFound();
 
-            await SendAnonymousSharingEmailAsync(id, anonymousQuestionnaire.AnonymousQuestionnaireId);
+            if (!this.questionnaireViewFactory.HasUserChangeAccessToQuestionnaire(id, User.GetId()))
+                return Forbid();
+
+            this.commandService.Execute(new RegenerateAnonymousSharingLink(id, User.GetId(), User.IsAdmin()));
+
+            var anonymousQuestionnaire = await this.GetAnonymousQuestionnaireAsync(id);
+            if (anonymousQuestionnaire == null)
+                return NotFound();
+
+            this.postCommitActions.Enqueue(
+                () => TrySendAnonymousSharingEmailAsync(id, anonymousQuestionnaire.AnonymousQuestionnaireId, questionnaireView: null));
             
             return Json(new
             {
@@ -538,28 +562,100 @@ namespace WB.UI.Designer.Controllers
             });
         }
 
-        private async Task SendAnonymousSharingEmailAsync(Guid id, Guid anonymousQuestionnaireId)
+        private Task<AnonymousQuestionnaire?> GetAnonymousQuestionnaireAsync(Guid questionnaireId)
+            => dbContext.AnonymousQuestionnaires
+                .AsNoTracking()
+                .FirstOrDefaultAsync(a => a.QuestionnaireId == questionnaireId);
+
+        private async Task TrySendAnonymousSharingEmailAsync(Guid id, Guid anonymousQuestionnaireId, QuestionnaireView? questionnaireView)
         {
-            var user = await this.users.GetUserAsync(User);
-            if(user?.Email == null)
-                return;
-            
-            var questionnaireView = GetQuestionnaireView(id);
-            if (questionnaireView == null)
-                throw new ArgumentException($"Questionnaire not found {id}");
-            
-            var userName = User.GetUserName();
-            var questionnaire = questionnaireView.Title;
-            var sharingLink = Url.Action("Details", "Q", new { id = anonymousQuestionnaireId }, Request.Scheme);
-            if (sharingLink == null)
-                throw new ArgumentNullException("sharingLink is null");
+            var requestAborted = CancellationToken.None;
+            try
+            {
+                requestAborted = HttpContext.RequestAborted;
+                // Resolve all request-scoped data eagerly before launching the email task.
+                // This ensures the background task does not access HttpContext or request-scoped
+                // services after the action returns (e.g. on timeout).
+                var user = await this.users.GetUserAsync(User);
+                if (user?.Email == null)
+                    return;
 
-            var model = new AnonymousSharingEmailModel(userName, sharingLink, questionnaire);
+                questionnaireView ??= GetQuestionnaireView(id);
+                if (questionnaireView == null)
+                {
+                    logger.LogWarning("Anonymous sharing email skipped: questionnaire {QuestionnaireId} not found", id);
+                    return;
+                }
 
+                var questionnaireTitle = questionnaireView.Title;
+                var sharingLink = Url.Action("Details", "Q", new { id = anonymousQuestionnaireId }, Request.Scheme);
+                if (sharingLink == null)
+                {
+                    logger.LogWarning("Anonymous sharing email skipped: could not generate sharing link for questionnaire {QuestionnaireId}", id);
+                    return;
+                }
+
+                // Only Razor rendering and SMTP send are potentially long-running and are launched
+                // as a timed task. They do not use request-scoped services: ViewRenderService
+                // creates its own DefaultHttpContext, and MailSender uses only singleton options.
+                var userName = User.GetUserNameOrNull() ?? user.UserName ?? string.Empty;
+                var sendTask = SendEmailAsync(user.Email, userName, sharingLink, questionnaireTitle);
+                using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(requestAborted);
+                timeoutCts.CancelAfter(TimeSpan.FromSeconds(AnonymousSharingEmailTimeoutSeconds));
+
+                var completedTask = await Task.WhenAny(
+                    sendTask,
+                    Task.Delay(Timeout.InfiniteTimeSpan, timeoutCts.Token));
+
+                if (completedTask == sendTask)
+                {
+                    // Propagate any exception from the send task into the catch blocks below.
+                    await sendTask;
+                    return;
+                }
+
+                if (requestAborted.IsCancellationRequested)
+                {
+                    // Client disconnected; no need to log, but still observe any eventual fault
+                    // so the task does not become an unobserved task exception.
+                    _ = sendTask.ContinueWith(
+                        t => _ = t.Exception,
+                        CancellationToken.None,
+                        TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+                        TaskScheduler.Default);
+                    return;
+                }
+
+                // Timeout: the send task may still be running. Attach a fault-observing
+                // continuation so any eventual exception is logged and not left unobserved.
+                _ = sendTask.ContinueWith(
+                    t => logger.LogError(
+                        t.Exception,
+                        "Failed to send anonymous sharing notification email for questionnaire {QuestionnaireId} after timeout",
+                        id),
+                    CancellationToken.None,
+                    TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+                    TaskScheduler.Default);
+
+                logger.LogWarning("Anonymous sharing email notification timed out for questionnaire {QuestionnaireId}", id);
+            }
+            catch (OperationCanceledException) when (requestAborted.IsCancellationRequested)
+            {
+                // Client disconnected; no need to log.
+            }
+            catch (Exception ex)
+            {
+                // Email notification failure should not break the main operation.
+                // SMTP may be misconfigured or unavailable in some environments.
+                logger.LogError(ex, "Failed to send anonymous sharing notification email for questionnaire {QuestionnaireId}", id);
+            }
+        }
+
+        private async Task SendEmailAsync(string userEmail, string userName, string sharingLink, string questionnaireTitle)
+        {
+            var model = new AnonymousSharingEmailModel(userName, sharingLink, questionnaireTitle);
             var messageBody = await viewRenderService.RenderToStringAsync("Emails/AnonymousSharingEmail", model);
-
-            
-            await emailSender.SendEmailAsync(user.Email,
+            await emailSender.SendEmailAsync(userEmail,
                 NotificationResources.SystemMailer_AnonymousSharingEmail_Subject,
                 messageBody);
         }

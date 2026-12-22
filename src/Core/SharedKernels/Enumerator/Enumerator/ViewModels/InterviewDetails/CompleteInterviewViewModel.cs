@@ -288,7 +288,7 @@ namespace WB.Core.SharedKernels.Enumerator.ViewModels.InterviewDetails
             var unansweredQuestions = topUnansweredResult.Entities.ToList();
 
             cancellationToken.ThrowIfCancellationRequested();
-            var topErrorsResult = this.entitiesListViewModelFactory.GetTopEntitiesWithErrors(interviewId, navigationState);
+            var topErrorsResult = this.entitiesListViewModelFactory.GetTopEntitiesWithErrors(interviewId, navigationState, forSupervisor);
             var entitiesWithErrors = topErrorsResult.Entities.ToList();
 
             return new LoadDataResult(

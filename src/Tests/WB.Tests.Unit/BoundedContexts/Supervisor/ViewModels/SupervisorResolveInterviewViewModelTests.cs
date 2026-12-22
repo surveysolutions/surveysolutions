@@ -188,7 +188,7 @@ namespace WB.Tests.Unit.BoundedContexts.Supervisor.ViewModels
         {
             var interview = Mock.Of<IStatefulInterview>(
                 x => x.CountActiveAnsweredQuestionsInInterviewForSupervisor() == 3
-                     && x.CountInvalidEntitiesInInterviewForSupervisor() == 2 
+                     && x.CountInvalidEntitiesInInterviewForSupervisor() == 2
                      && x.CountActiveQuestionsInInterviewForSupervisor() == 8
             );
             var interviewRepository = new Mock<IStatefulInterviewRepository>();
@@ -197,7 +197,21 @@ namespace WB.Tests.Unit.BoundedContexts.Supervisor.ViewModels
             interviewRepository.Setup(x => x.GetOrThrow(It.IsAny<string>()))
                 .Returns(interview);
 
-            var viewModel = CreateViewModel(interviewRepository: interviewRepository.Object);
+            var defaultResult = new EntitiesListViewModelFactoryResult(Enumerable.Empty<EntityWithErrorsViewModel>(), 0);
+            var errorsResult = new EntitiesListViewModelFactoryResult(Enumerable.Empty<EntityWithErrorsViewModel>(), 2);
+            var entitiesListViewModelFactory = Mock.Of<IEntitiesListViewModelFactory>(x =>
+                x.GetTopEntitiesWithErrors(It.IsAny<string>(), It.IsAny<NavigationState>(), true) == errorsResult &&
+                x.GetTopUnansweredQuestions(It.IsAny<string>(), It.IsAny<NavigationState>(), It.IsAny<bool>()) == defaultResult &&
+                x.GetTopEntitiesWithComments(It.IsAny<string>(), It.IsAny<NavigationState>()) == defaultResult &&
+                x.GetTopUnansweredCriticalQuestions(It.IsAny<string>(), It.IsAny<NavigationState>()) == defaultResult &&
+                x.GetTopFailedCriticalRules(It.IsAny<string>(), It.IsAny<NavigationState>()) == defaultResult &&
+                x.GetTopFailedCriticalRulesFromState(It.IsAny<string>(), It.IsAny<NavigationState>()) == defaultResult &&
+                x.MaxNumberOfEntities == 10
+            );
+
+            var viewModel = CreateViewModel(
+                interviewRepository: interviewRepository.Object,
+                entitiesListViewModelFactory: entitiesListViewModelFactory);
 
             // Act
             viewModel.Configure(Id.g1.FormatGuid(), Create.Other.NavigationState(interviewRepository.Object));
@@ -277,7 +291,7 @@ namespace WB.Tests.Unit.BoundedContexts.Supervisor.ViewModels
                 .SetupSequence(x => x.GetTopUnansweredQuestions(It.IsAny<string>(), It.IsAny<NavigationState>(), It.IsAny<bool>()))
                 .Throws(new InvalidOperationException("load failed"))
                 .Returns(defaultResult);
-            entitiesListViewModelFactory.Setup(x => x.GetTopEntitiesWithErrors(It.IsAny<string>(), It.IsAny<NavigationState>())).Returns(defaultResult);
+            entitiesListViewModelFactory.Setup(x => x.GetTopEntitiesWithErrors(It.IsAny<string>(), It.IsAny<NavigationState>(), true)).Returns(defaultResult);
             entitiesListViewModelFactory.Setup(x => x.GetTopFailedCriticalRulesFromState(It.IsAny<string>(), It.IsAny<NavigationState>())).Returns(defaultResult);
             entitiesListViewModelFactory.Setup(x => x.GetTopUnansweredCriticalQuestions(It.IsAny<string>(), It.IsAny<NavigationState>())).Returns(defaultResult);
             entitiesListViewModelFactory.SetupGet(x => x.MaxNumberOfEntities).Returns(10);
@@ -329,6 +343,49 @@ namespace WB.Tests.Unit.BoundedContexts.Supervisor.ViewModels
         }
 
         [Test]
+        public async Task should_request_supervisor_scope_entities_with_errors_when_building_error_tab()
+        {
+            const int expectedErrorCount = 5;
+            var interview = Mock.Of<IStatefulInterview>(
+                x => x.CountInvalidEntitiesInInterviewForSupervisor() == expectedErrorCount);
+            var interviewRepository = new Mock<IStatefulInterviewRepository>();
+            interviewRepository.Setup(x => x.Get(It.IsAny<string>())).Returns(interview);
+            interviewRepository.Setup(x => x.GetOrThrow(It.IsAny<string>())).Returns(interview);
+
+            var entitiesListViewModelFactory = new Mock<IEntitiesListViewModelFactory>();
+            var emptyResult = new EntitiesListViewModelFactoryResult(Enumerable.Empty<EntityWithErrorsViewModel>(), 0);
+            var supervisorErrorsResult = new EntitiesListViewModelFactoryResult(Enumerable.Empty<EntityWithErrorsViewModel>(), expectedErrorCount);
+            entitiesListViewModelFactory
+                .Setup(x => x.GetTopEntitiesWithErrors(It.IsAny<string>(), It.IsAny<NavigationState>(), true))
+                .Returns(supervisorErrorsResult);
+            entitiesListViewModelFactory
+                .Setup(x => x.GetTopUnansweredQuestions(It.IsAny<string>(), It.IsAny<NavigationState>(), It.IsAny<bool>()))
+                .Returns(emptyResult);
+            entitiesListViewModelFactory
+                .Setup(x => x.GetTopFailedCriticalRulesFromState(It.IsAny<string>(), It.IsAny<NavigationState>()))
+                .Returns(emptyResult);
+            entitiesListViewModelFactory
+                .Setup(x => x.GetTopUnansweredCriticalQuestions(It.IsAny<string>(), It.IsAny<NavigationState>()))
+                .Returns(emptyResult);
+            entitiesListViewModelFactory.Setup(x => x.MaxNumberOfEntities).Returns(10);
+
+            var viewModel = CreateViewModel(
+                interviewRepository: interviewRepository.Object,
+                entitiesListViewModelFactory: entitiesListViewModelFactory.Object);
+
+            // Act
+            viewModel.Configure(Id.g1.FormatGuid(), Create.Other.NavigationState(interviewRepository.Object));
+            await WaitForLoadingToFinishAsync(viewModel);
+
+            // Assert: GetTopEntitiesWithErrors is called with forSupervisor=true and ErrorsCount reflects supervisor scope
+            entitiesListViewModelFactory.Verify(
+                x => x.GetTopEntitiesWithErrors(It.IsAny<string>(), It.IsAny<NavigationState>(), true),
+                Times.Once);
+            Assert.That(viewModel.ErrorsCount, Is.EqualTo(expectedErrorCount));
+        }
+
+
+        [Test]
         public void when_configure_and_interview_was_rejected_then_approve_and_reject_commands_should_not_be_executable()
         {
             var commandService = new Mock<ICommandService>();
@@ -358,7 +415,7 @@ namespace WB.Tests.Unit.BoundedContexts.Supervisor.ViewModels
             var defaultResult = new EntitiesListViewModelFactoryResult(Enumerable.Empty<EntityWithErrorsViewModel>(), 0);
             
             return Mock.Of<IEntitiesListViewModelFactory>(x =>
-                x.GetTopEntitiesWithErrors(It.IsAny<string>(), It.IsAny<NavigationState>()) == defaultResult &&
+                x.GetTopEntitiesWithErrors(It.IsAny<string>(), It.IsAny<NavigationState>(), It.IsAny<bool>()) == defaultResult &&
                 x.GetTopUnansweredQuestions(It.IsAny<string>(), It.IsAny<NavigationState>(), It.IsAny<bool>()) == defaultResult &&
                 x.GetTopEntitiesWithComments(It.IsAny<string>(), It.IsAny<NavigationState>()) == defaultResult &&
                 x.GetTopUnansweredCriticalQuestions(It.IsAny<string>(), It.IsAny<NavigationState>()) == defaultResult &&
