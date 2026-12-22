@@ -213,4 +213,5 @@
   <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>Pengiriman beberapa email pengingat tidak dapat dikonfirmasi; email tersebut tidak dikirim ulang.</value></data>
   <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>Kelompok email pengingat lain sedang dikirim.</value></data>
   <data name="ReminderSchedulingFailed" xml:space="preserve"><value>Pengiriman email pengingat tidak dapat dijadwalkan.</value></data>
+  <data name="ReminderStatusUnavailable" xml:space="preserve"><value>Status pengiriman pengingat saat ini tidak tersedia. Klik KIRIM SEKARANG lagi untuk melanjutkan pemantauan permintaan ini.</value></data>
 </root>

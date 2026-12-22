@@ -322,4 +322,5 @@
   <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>تعذر تأكيد تسليم بعض رسائل التذكير الإلكترونية؛ لم تتم إعادة إرسالها.</value></data>
   <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>يجري حاليًا إرسال دفعة أخرى من رسائل التذكير الإلكترونية.</value></data>
   <data name="ReminderSchedulingFailed" xml:space="preserve"><value>تعذرت جدولة إرسال رسائل التذكير الإلكترونية.</value></data>
+  <data name="ReminderStatusUnavailable" xml:space="preserve"><value>حالة إرسال رسائل التذكير غير متاحة حاليًا. انقر على «إرسال الآن» مرة أخرى لاستئناف متابعة هذا الطلب.</value></data>
 </root>

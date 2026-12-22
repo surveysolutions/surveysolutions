@@ -562,7 +562,7 @@ class WebInterviewSettingsApi {
     }
 
     sendRemindersNowStatus(questionnaireId, requestId, signal) {
-        return this.http.get(`${this.base}/${questionnaireId}/sendReminders/${requestId}`, { signal })
+        return this.http.get(`${this.base}/${questionnaireId}/sendReminders/${requestId}`, { signal, timeout: 10000 })
     }
 
     unresolvedReminderDeliveries(questionnaireId, offset = 0, limit = 100) {

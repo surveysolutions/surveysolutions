@@ -321,4 +321,5 @@
   <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>Livrarea unor e-mailuri de reamintire nu a putut fi confirmată; acestea nu au fost retrimise.</value></data>
   <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>Un alt lot de e-mailuri de reamintire este în curs de trimitere.</value></data>
   <data name="ReminderSchedulingFailed" xml:space="preserve"><value>Trimiterea e-mailurilor de reamintire nu a putut fi programată.</value></data>
+  <data name="ReminderStatusUnavailable" xml:space="preserve"><value>Starea trimiterii mementourilor nu este disponibilă momentan. Faceți clic din nou pe TRIMITE ACUM pentru a relua urmărirea acestei solicitări.</value></data>
 </root>

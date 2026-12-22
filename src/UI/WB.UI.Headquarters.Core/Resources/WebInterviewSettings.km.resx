@@ -197,4 +197,5 @@
   <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>មិនអាចបញ្ជាក់ការបញ្ជូនអ៊ីមែលរំលឹកមួយចំនួនបានទេ ហើយមិនបានផ្ញើម្តងទៀតទេ។</value></data>
   <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>កំពុងផ្ញើអ៊ីមែលរំលឹកមួយក្រុមផ្សេងទៀត។</value></data>
   <data name="ReminderSchedulingFailed" xml:space="preserve"><value>មិនអាចកំណត់ពេលផ្ញើអ៊ីមែលរំលឹកបានទេ។</value></data>
+  <data name="ReminderStatusUnavailable" xml:space="preserve"><value>ស្ថានភាពនៃការផ្ញើការរំលឹកមិនអាចប្រើបានទេនៅពេលនេះ។ ចុច «ផ្ញើឥឡូវនេះ» ម្ដងទៀត ដើម្បីបន្តតាមដានសំណើនេះ។</value></data>
 </root>

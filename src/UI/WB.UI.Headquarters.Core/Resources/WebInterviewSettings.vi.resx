@@ -174,4 +174,5 @@
   <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>Không thể xác nhận việc chuyển một số email nhắc nhở; các email này không được gửi lại.</value></data>
   <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>Một đợt email nhắc nhở khác đang được gửi.</value></data>
   <data name="ReminderSchedulingFailed" xml:space="preserve"><value>Không thể lên lịch gửi email nhắc nhở.</value></data>
+  <data name="ReminderStatusUnavailable" xml:space="preserve"><value>Hiện không thể xem trạng thái gửi lời nhắc. Nhấp GỬI NGAY lần nữa để tiếp tục theo dõi yêu cầu này.</value></data>
 </root>

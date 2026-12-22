@@ -197,4 +197,5 @@
   <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>ไม่สามารถยืนยันการส่งอีเมลแจ้งเตือนบางฉบับได้ และไม่ได้ส่งซ้ำ</value></data>
   <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>กำลังส่งอีเมลแจ้งเตือนอีกชุดหนึ่ง</value></data>
   <data name="ReminderSchedulingFailed" xml:space="preserve"><value>ไม่สามารถกำหนดเวลาส่งอีเมลแจ้งเตือนได้</value></data>
+  <data name="ReminderStatusUnavailable" xml:space="preserve"><value>ขณะนี้ไม่สามารถดูสถานะการส่งการแจ้งเตือนได้ คลิก "ส่งทันที" อีกครั้งเพื่อติดตามคำขอนี้ต่อ</value></data>
 </root>

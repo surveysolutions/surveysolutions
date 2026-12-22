@@ -322,4 +322,5 @@
   <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>Не удалось подтвердить доставку некоторых писем с напоминаниями; повторная отправка не выполнялась.</value></data>
   <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>Сейчас отправляется другая партия писем с напоминаниями.</value></data>
   <data name="ReminderSchedulingFailed" xml:space="preserve"><value>Не удалось запланировать отправку писем с напоминаниями.</value></data>
+  <data name="ReminderStatusUnavailable" xml:space="preserve"><value>Статус отправки напоминаний сейчас недоступен. Нажмите «ОТПРАВИТЬ СЕЙЧАС» ещё раз, чтобы возобновить отслеживание этого запроса.</value></data>
 </root>

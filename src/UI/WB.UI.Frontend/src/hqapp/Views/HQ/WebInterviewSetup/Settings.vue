@@ -281,10 +281,12 @@
                                                         :disabled="!started || meta.dirty || pendingReminderTypes[emailTemplate.value]"
                                                         @click="sendRemindersNow(emailTemplate)"
                                                         :title="$t('WebInterviewSettings.SendNowTooltip', { reminderType: emailTemplate.buttonTitle })"
+                                                        :aria-describedby="`sendNowWarning-${emailTemplate.value}`"
                                                         class="btn btn-md btn-warning">
                                                         {{ $t('WebInterviewSettings.SendNow') }}
                                                     </button>
                                                     <p v-if="isReminderTemplate(emailTemplate)" class="text-warning"
+                                                        :id="`sendNowWarning-${emailTemplate.value}`"
                                                         role="note">
                                                         {{ $t('WebInterviewSettings.SendNowTooltip', { reminderType: emailTemplate.buttonTitle }) }}
                                                     </p>
@@ -1093,6 +1095,14 @@ export default {
                 (status.unconfirmedCount > 0 ? keys.DeliveryUnconfirmed : keys.DeliveryFailed)
             return this.$t(`WebInterviewSettings.${key}`)
         },
+        getRetryAfterDelay(error) {
+            const value = error.response?.headers?.['retry-after']
+            if (!value) return 0
+
+            const seconds = Number(value)
+            const delay = Number.isNaN(seconds) ? Date.parse(value) - Date.now() : seconds * 1000
+            return delay > 0 ? delay : 0
+        },
         async sendRemindersNow(emailTemplate, resumeOnly = false) {
             const signal = this.reminderAbortController.signal
             if (signal.aborted || this.pendingReminderTypes[emailTemplate.value]) return
@@ -1107,6 +1117,16 @@ export default {
                 this.pendingReminderRequestIds[emailTemplate.value] = requestId
                 this.storePendingReminderRequest(emailTemplate.value, requestId)
                 let status
+                let consecutiveStatusFailures = 0
+                let retryAfterDelay = 0
+                const recordStatusFailure = error => {
+                    const statusCode = error.response?.status
+                    if (error.response && statusCode < 500 && statusCode !== 408 && statusCode !== 429) {
+                        throw error
+                    }
+                    consecutiveStatusFailures++
+                    retryAfterDelay = this.getRetryAfterDelay(error)
+                }
                 if (resumeOnly) {
                     try {
                         status = (await this.$hq.WebInterviewSettings.sendRemindersNowStatus(
@@ -1115,8 +1135,9 @@ export default {
                             signal
                         )).data
                     } catch (error) {
-                        if (error.response?.status === 404) return
-                        throw error
+                        if (signal.aborted || error.response?.status === 404) return
+                        recordStatusFailure(error)
+                        status = {}
                     }
                 } else {
                     let response
@@ -1143,7 +1164,6 @@ export default {
 
                 const statusRequestId = status.requestId || requestId
                 const terminalStates = [2, 3, 4, 'Completed', 'Failed', 'PartiallyFailed']
-                let consecutiveStatusFailures = 0
 
                 while (!terminalStates.includes(status.state)) {
                     await new Promise(resolve => {
@@ -1152,7 +1172,9 @@ export default {
                             signal.removeEventListener('abort', finish)
                             resolve()
                         }
-                        const delay = Math.min(2000 * 2 ** consecutiveStatusFailures, 30000)
+                        const delay = Math.max(
+                            Math.min(2000 * 2 ** consecutiveStatusFailures, 30000),
+                            retryAfterDelay)
                         const timer = setTimeout(finish, delay)
                         signal.addEventListener('abort', finish, { once: true })
                     })
@@ -1166,15 +1188,17 @@ export default {
                         )).data
                     } catch (error) {
                         if (signal.aborted) return
-                        const statusCode = error.response?.status
-                        if (error.response && statusCode < 500 && statusCode !== 408 && statusCode !== 429) {
-                            throw error
+                        recordStatusFailure(error)
+                        if (consecutiveStatusFailures >= 5) {
+                            // request ID is kept, so the next click resumes tracking
+                            toastr.warning(this.$t('WebInterviewSettings.ReminderStatusUnavailable'),
+                                undefined, { escapeHtml: true })
+                            return
                         }
-                        consecutiveStatusFailures++
-                        if (consecutiveStatusFailures >= 5) throw error
                         continue
                     }
                     consecutiveStatusFailures = 0
+                    retryAfterDelay = 0
                     if (signal.aborted) return
                 }
 

@@ -322,4 +322,5 @@
   <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>Não foi possível confirmar a entrega de alguns emails de lembrete; estes não foram reenviados.</value></data>
   <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>Outro lote de emails de lembrete está a ser enviado.</value></data>
   <data name="ReminderSchedulingFailed" xml:space="preserve"><value>Não foi possível agendar o envio dos emails de lembrete.</value></data>
+  <data name="ReminderStatusUnavailable" xml:space="preserve"><value>O estado do envio dos lembretes não está disponível de momento. Clique novamente em ENVIAR AGORA para retomar o acompanhamento deste pedido.</value></data>
 </root>

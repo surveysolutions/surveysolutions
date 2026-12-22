@@ -260,4 +260,5 @@
   <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>无法确认部分提醒邮件是否送达；这些邮件未重新发送。</value></data>
   <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>另一批提醒邮件正在发送中。</value></data>
   <data name="ReminderSchedulingFailed" xml:space="preserve"><value>无法安排发送提醒邮件。</value></data>
+  <data name="ReminderStatusUnavailable" xml:space="preserve"><value>目前无法获取提醒发送状态。请再次点击“立即发送”以继续跟踪此请求。</value></data>
 </root>

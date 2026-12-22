@@ -322,4 +322,5 @@
   <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>L'envoi de certains e-mails de rappel n'a pas pu être confirmé ; ils n'ont pas été renvoyés.</value></data>
   <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>Un autre lot d'e-mails de rappel est en cours d'envoi.</value></data>
   <data name="ReminderSchedulingFailed" xml:space="preserve"><value>L'envoi des e-mails de rappel n'a pas pu être planifié.</value></data>
+  <data name="ReminderStatusUnavailable" xml:space="preserve"><value>L'état de l'envoi des rappels est actuellement indisponible. Cliquez de nouveau sur ENVOYER MAINTENANT pour reprendre le suivi de cette demande.</value></data>
 </root>

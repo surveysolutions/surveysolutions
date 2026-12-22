@@ -94,4 +94,5 @@
   <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>ზოგიერთი შეხსენების ელფოსტის მიწოდება ვერ დადასტურდა; ისინი ხელახლა არ გაგზავნილა.</value></data>
   <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>ამჟამად იგზავნება შეხსენების ელფოსტების სხვა ნაკრები.</value></data>
   <data name="ReminderSchedulingFailed" xml:space="preserve"><value>შეხსენების ელფოსტების გაგზავნის დაგეგმვა ვერ მოხერხდა.</value></data>
+  <data name="ReminderStatusUnavailable" xml:space="preserve"><value>შეხსენებების გაგზავნის სტატუსი ამჟამად მიუწვდომელია. ამ მოთხოვნის თვალყურის დევნების გასაგრძელებლად კვლავ დააჭირეთ „ახლავე გაგზავნას“.</value></data>
 </root>

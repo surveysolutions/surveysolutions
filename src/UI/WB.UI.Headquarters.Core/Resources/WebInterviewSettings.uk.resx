@@ -329,4 +329,5 @@
   <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>Не вдалося підтвердити доставку деяких листів з нагадуваннями; повторне надсилання не виконувалося.</value></data>
   <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>Зараз надсилається інша партія листів з нагадуваннями.</value></data>
   <data name="ReminderSchedulingFailed" xml:space="preserve"><value>Не вдалося запланувати надсилання листів з нагадуваннями.</value></data>
+  <data name="ReminderStatusUnavailable" xml:space="preserve"><value>Статус надсилання нагадувань зараз недоступний. Натисніть «НАДІСЛАТИ ЗАРАЗ» ще раз, щоб відновити відстеження цього запиту.</value></data>
 </root>
