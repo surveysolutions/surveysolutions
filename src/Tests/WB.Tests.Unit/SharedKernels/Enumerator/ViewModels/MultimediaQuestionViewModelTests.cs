@@ -281,5 +281,72 @@ namespace WB.Tests.Unit.SharedKernels.Enumerator.ViewModels
             imageFileStorage.Verify(x => x.RemoveInterviewBinaryData(interviewId, oldFileName), Times.Once);
             imageFileStorage.Verify(x => x.RemoveInterviewBinaryData(interviewId, newFileName), Times.Never);
         }
+
+        [Test]
+        public async Task when_picture_answer_is_removed_during_failed_replacement_should_not_restore_stale_answer()
+        {
+            var interviewId = Guid.NewGuid();
+            var questionIdentity = Create.Entity.Identity();
+            const string variableName = "photo";
+            const string fileName = "photo__.png";
+            var oldPicture = new byte[] { 9, 8, 7 };
+            var newPicture = new byte[] { 1, 2, 3 };
+            var questionnaireIdentity = Create.Entity.QuestionnaireIdentity();
+
+            var beforeUploadInterview = new Mock<IStatefulInterview>();
+            beforeUploadInterview.SetupGet(x => x.Id).Returns(interviewId);
+            beforeUploadInterview.Setup(x => x.QuestionnaireIdentity).Returns(questionnaireIdentity);
+            beforeUploadInterview.Setup(x => x.GetMultimediaQuestion(questionIdentity))
+                .Returns(new InterviewTreeMultimediaQuestion(fileName, DateTime.UtcNow.AddMinutes(-1)));
+
+            var afterRemovalInterview = new Mock<IStatefulInterview>();
+            afterRemovalInterview.Setup(x => x.GetMultimediaQuestion(questionIdentity)).Returns((InterviewTreeMultimediaQuestion)null);
+
+            var interviewRepository = new Mock<IStatefulInterviewRepository>();
+            interviewRepository.SetupSequence(x => x.Get(It.IsAny<string>()))
+                .Returns(beforeUploadInterview.Object)
+                .Returns(afterRemovalInterview.Object);
+
+            var questionnaire = Mock.Of<IQuestionnaire>(x => x.GetQuestionVariableName(questionIdentity.Id) == variableName);
+            var questionnaireStorage = new Mock<IQuestionnaireStorage>();
+            questionnaireStorage.Setup(x => x.GetQuestionnaire(questionnaireIdentity, null)).Returns(questionnaire);
+
+            var imageFileStorage = new Mock<IImageFileStorage>();
+            imageFileStorage.Setup(x => x.GetInterviewBinaryData(interviewId, fileName)).Returns(oldPicture);
+
+            var pictureChooser = new Mock<IPictureChooser>();
+            pictureChooser.Setup(x => x.ChoosePictureGallery())
+                .ReturnsAsync(new ChoosePictureResult("newphoto.png", new MemoryStream(newPicture)));
+
+            var userInteractionService = new Mock<IUserInteractionService>();
+            userInteractionService.Setup(x => x.SelectOneOptionFromList(UIResources.Multimedia_PictureSource, It.IsAny<string[]>()))
+                .ReturnsAsync(UIResources.Multimedia_PickFromGallery);
+
+            var answering = new Mock<AnsweringViewModel>();
+            answering.Setup(x => x.SendQuestionCommandAndGetResultAsync(It.IsAny<QuestionCommand>()))
+                .ReturnsAsync(false);
+
+            var fileSystemAccessor = new Mock<IFileSystemAccessor>();
+            fileSystemAccessor.Setup(x => x.GetFileExtension("newphoto.png")).Returns(".png");
+
+            var viewModel = CreateViewModel(
+                interviewRepository: interviewRepository.Object,
+                imageFileStorage: imageFileStorage.Object,
+                questionnaireStorage: questionnaireStorage.Object,
+                pictureChooser: pictureChooser.Object,
+                userInteractionService: userInteractionService.Object,
+                answering: answering.Object,
+                fileSystemAccessor: fileSystemAccessor.Object);
+
+            viewModel.Init(interviewId.ToString("N"), questionIdentity, Create.Other.NavigationState());
+
+            await viewModel.RequestAnswerCommand.ExecuteAsync();
+
+            Assert.That(viewModel.Answer, Is.Null);
+            Assert.That(viewModel.AnswerFileName, Is.Null);
+            imageFileStorage.Verify(x => x.StoreInterviewBinaryData(
+                interviewId, fileName, oldPicture, It.IsAny<string>()), Times.Never);
+            imageFileStorage.Verify(x => x.RemoveInterviewBinaryData(interviewId, fileName), Times.Once);
+        }
     }
 }

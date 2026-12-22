@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using FluentAssertions;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -10,6 +11,7 @@ using NUnit.Framework;
 using NUnit.Framework.Legacy;
 using WB.Core.GenericSubdomains.Portable;
 using WB.Core.GenericSubdomains.Portable.ServiceLocation;
+using WB.Core.Infrastructure;
 using WB.Core.Infrastructure.Aggregates;
 using WB.Core.Infrastructure.EventBus;
 using WB.Core.Infrastructure.Services;
@@ -89,6 +91,26 @@ namespace WB.Tests.Unit.Infrastructure.Native
 
             // Assert
             Assert.That(aggregate, Is.SameAs(aggregateFromInMemoryEvents));
+        }
+
+        [Test]
+        public void should_preserve_prototype_metadata_and_events_when_evicting_aggregate_root()
+        {
+            var aggregateRootId = Id.gA;
+            var cache = Create.Storage.NewAggregateRootCache();
+            var eventStore = new InMemoryEventStore(cache);
+            var originalEvent = Create.Other.UncommittedEvent(
+                eventSourceId: aggregateRootId,
+                payload: Create.Event.AnswersRemoved(Create.Entity.Identity()));
+            eventStore.Store(new UncommittedEventStream(null, new[] { originalEvent }));
+            cache.SetPrototypeType(aggregateRootId, PrototypeType.Permanent);
+            cache.SetAggregateRoot(Mock.Of<IEventSourcedAggregateRoot>(root => root.EventSourceId == aggregateRootId));
+
+            cache.EvictAggregateRoot(aggregateRootId);
+
+            Assert.That(cache.GetAggregateRoot(aggregateRootId), Is.Null);
+            Assert.That(cache.GetPrototypeType(aggregateRootId), Is.EqualTo(PrototypeType.Permanent));
+            Assert.That(eventStore.Read(aggregateRootId, 0).ToArray(), Has.Length.EqualTo(1));
         }
 
         private EventSourcedAggregateRootRepositoryWithWebCache GetRepository(

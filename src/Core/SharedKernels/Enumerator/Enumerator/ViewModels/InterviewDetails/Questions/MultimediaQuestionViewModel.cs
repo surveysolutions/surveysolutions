@@ -330,6 +330,22 @@ namespace WB.Core.SharedKernels.Enumerator.ViewModels.InterviewDetails.Questions
         private async Task RestorePictureAfterFailedAnswerAsync(
             string pictureFileName, string oldFileName, byte[] oldFileData)
         {
+            var currentAnswer = this.interviewRepository.Get(this.interviewId.ToString("N"))
+                ?.GetMultimediaQuestion(this.questionIdentity)
+                ?.GetAnswer();
+
+            if (!string.Equals(currentAnswer?.FileName, oldFileName, StringComparison.Ordinal))
+            {
+                if (!string.Equals(currentAnswer?.FileName, pictureFileName, StringComparison.Ordinal))
+                    await this.imageFileStorage.RemoveInterviewBinaryData(this.interviewId, pictureFileName);
+
+                this.Answer = currentAnswer == null
+                    ? null
+                    : await this.imageFileStorage.GetInterviewBinaryDataAsync(this.interviewId, currentAnswer.FileName);
+                this.AnswerFileName = currentAnswer?.FileName;
+                return;
+            }
+
             if (oldFileName == pictureFileName && oldFileData != null)
             {
                 await this.imageFileStorage.RemoveInterviewBinaryData(this.interviewId, pictureFileName);

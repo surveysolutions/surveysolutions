@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using WB.Core.Infrastructure;
 using WB.Core.Infrastructure.Aggregates;
 using WB.Infrastructure.Native.Storage.Postgre;
 
@@ -20,6 +21,6 @@ internal static class DistributedInterviewFileOperationLock
             .SetString("interviewId", interviewId.ToString("N"))
             .ExecuteUpdateAsync();
 
-        aggregateRootCache.Evict(interviewId);
+        aggregateRootCache.EvictAggregateRoot(interviewId);
     }
 }
