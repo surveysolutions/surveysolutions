@@ -9,6 +9,7 @@ using Android.Media;
 using NUnit.Framework;
 using WB.UI.Shared.Enumerator.Services.Internals;
 using Path = System.IO.Path;
+using Stream = System.IO.Stream;
 
 namespace WB.Tests.Android.Instrumentation.CustomServices
 {

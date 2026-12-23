@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0-android</TargetFramework>
-    <SupportedOSPlatformVersion>23.0</SupportedOSPlatformVersion>
+    <SupportedOSPlatformVersion>26.0</SupportedOSPlatformVersion>
     <OutputType>Exe</OutputType>
     <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -47,6 +47,10 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\UI\Interviewer\WB.UI.Interviewer\WB.UI.Interviewer.csproj">
+      <GlobalPropertiesToRemove>RuntimeIdentifier</GlobalPropertiesToRemove>
+      <AdditionalProperties>GenerateRuntimeConfigurationFiles=false</AdditionalProperties>
+    </ProjectReference>
+    <ProjectReference Include="..\..\UI\Tester\WB.UI.Tester\WB.UI.Tester.csproj">
       <GlobalPropertiesToRemove>RuntimeIdentifier</GlobalPropertiesToRemove>
       <AdditionalProperties>GenerateRuntimeConfigurationFiles=false</AdditionalProperties>
     </ProjectReference>
