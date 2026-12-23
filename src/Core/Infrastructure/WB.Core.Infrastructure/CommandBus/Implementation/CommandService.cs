@@ -16,8 +16,8 @@ namespace WB.Core.Infrastructure.CommandBus.Implementation
 
         private static int executingCommandsCount = 0;
         private static readonly object executionCountLock = new object();
-        private TaskCompletionSource<object> executionAwaiter = null;
-        private TaskCompletionSource<object> commandAwaiter = null;
+        private static TaskCompletionSource<object> executionAwaiter = null;
+        private static TaskCompletionSource<object> commandAwaiter = null;
 
         public CommandService(IServiceLocator serviceLocator,
             IAggregateLock aggregateLock)
@@ -56,10 +56,10 @@ namespace WB.Core.Infrastructure.CommandBus.Implementation
             {
                 executingCommandsCount++;
 
-                if (this.commandAwaiter != null)
+                if (commandAwaiter != null)
                 {
-                    this.commandAwaiter.SetResult(new object());
-                    this.commandAwaiter = null;
+                    commandAwaiter.SetResult(new object());
+                    commandAwaiter = null;
                 }
             }
         }
@@ -73,10 +73,10 @@ namespace WB.Core.Infrastructure.CommandBus.Implementation
                 if (executingCommandsCount > 0)
                     return;
 
-                if (this.executionAwaiter != null)
+                if (executionAwaiter != null)
                 {
-                    this.executionAwaiter.SetResult(new object());
-                    this.executionAwaiter = null;
+                    executionAwaiter.SetResult(new object());
+                    executionAwaiter = null;
                 }
             }
         }
@@ -88,12 +88,12 @@ namespace WB.Core.Infrastructure.CommandBus.Implementation
                 if (executingCommandsCount == 0)
                     return Task.FromResult(null as object);
 
-                if (this.executionAwaiter == null)
+                if (executionAwaiter == null)
                 {
-                    this.executionAwaiter = new TaskCompletionSource<object>();
+                    executionAwaiter = new TaskCompletionSource<object>();
                 }
 
-                return this.executionAwaiter.Task;
+                return executionAwaiter.Task;
             }
         }
 
@@ -104,12 +104,12 @@ namespace WB.Core.Infrastructure.CommandBus.Implementation
                 if (executingCommandsCount > 0)
                     return Task.FromResult(null as object);
                 
-                if (this.commandAwaiter == null)
+                if (commandAwaiter == null)
                 {
-                    this.commandAwaiter = new TaskCompletionSource<object>();
+                    commandAwaiter = new TaskCompletionSource<object>();
                 }
 
-                return this.commandAwaiter.Task;
+                return commandAwaiter.Task;
             }
         }
 
