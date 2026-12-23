@@ -725,6 +725,9 @@
   <data name="SettingsHideIfDisabled" xml:space="preserve">
     <value>隐藏那些不启用的元素</value>
   </data>
+  <data name="SettingsPropagateDefaultValuesToTranslations" xml:space="preserve">
+    <value>将默认值传播到翻译</value>
+  </data>
   <data name="SettingsInvite" xml:space="preserve">
     <value>邀请</value>
   </data>

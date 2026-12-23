@@ -1456,6 +1456,9 @@ Please check your network connection or contact your IT support.</value>
   <data name="SettingsHideIfDisabled" xml:space="preserve">
     <value>Hide element when it is disabled</value>
   </data>
+  <data name="SettingsPropagateDefaultValuesToTranslations" xml:space="preserve">
+    <value>Propagate default values to all translations</value>
+  </data>
   <data name="HideIfDisabledNested" xml:space="preserve">
     <value>Nested from questionnaire</value>
   </data>

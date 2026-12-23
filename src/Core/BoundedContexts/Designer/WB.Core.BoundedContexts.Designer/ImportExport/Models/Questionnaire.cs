@@ -17,6 +17,7 @@ namespace WB.Core.BoundedContexts.Designer.ImportExport.Models
         public Translations Translations { get; set; } = new Translations();
         public List<Categories> Categories { get; set; } = new List<Categories>();
         public bool HideIfDisabled { get; set; }
+        public bool PropagateDefaultValuesToTranslations { get; set; }
         public string? Title { get; set; }
         public string Description { get; set; } = String.Empty;
         public QuestionnaireMetaInfo? Metadata { get; set; }

@@ -19,6 +19,8 @@ namespace Main.Core.Documents
 
         bool IsPublic { get; set; }
 
+        bool PropagateDefaultValuesToTranslations { get; set; }
+
         void Add(IComposite c, Guid? parentKey);
     }
 }

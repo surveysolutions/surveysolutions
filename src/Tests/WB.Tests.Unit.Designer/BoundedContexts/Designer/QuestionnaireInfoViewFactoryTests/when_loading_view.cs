@@ -18,9 +18,11 @@ namespace WB.Tests.Unit.Designer.BoundedContexts.Designer.QuestionnaireInfoViewF
         {
             var repositoryMock = new Mock<IDesignerQuestionnaireStorage>();
 
+            var document = CreateQuestionnaireDocument(questionnaireId.QuestionnaireId.FormatGuid(), questionnaireTitle);
+            document.PropagateDefaultValuesToTranslations = true;
             repositoryMock
                 .Setup(x => x.Get(questionnaireId))
-                .Returns(CreateQuestionnaireDocument(questionnaireId.QuestionnaireId.FormatGuid(), questionnaireTitle));
+                .Returns(document);
 
             var dbContext = Create.InMemoryDbContext();
             dbContext.Questionnaires.Add(Create.QuestionnaireListViewItem(id: questionnaireId.QuestionnaireId));
@@ -44,6 +46,10 @@ namespace WB.Tests.Unit.Designer.BoundedContexts.Designer.QuestionnaireInfoViewF
         [NUnit.Framework.Test]
         public void should_questionnaire_title_be_equal_questionnaireTitle() =>
             view.Title.Should().Be(questionnaireTitle);
+
+        [NUnit.Framework.Test]
+        public void should_propagate_default_values_to_translations_be_equal_document_setting() =>
+            view.PropagateDefaultValuesToTranslations.Should().BeTrue();
 
         private static QuestionnaireInfoView view;
         private static QuestionnaireInfoViewFactory factory;

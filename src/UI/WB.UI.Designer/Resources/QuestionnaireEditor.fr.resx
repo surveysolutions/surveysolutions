@@ -1450,6 +1450,9 @@ Veuillez vérifier votre connexion réseau ou contacter votre support informatiq
   <data name="SettingsHideIfDisabled" xml:space="preserve">
     <value>Masquer l'élément lorsqu'il est désactivé</value>
   </data>
+  <data name="SettingsPropagateDefaultValuesToTranslations" xml:space="preserve">
+    <value>Propager les valeurs par défaut aux traductions</value>
+  </data>
   <data name="HideIfDisabledNested" xml:space="preserve">
     <value>Imbriqué dans le questionnaire</value>
   </data>

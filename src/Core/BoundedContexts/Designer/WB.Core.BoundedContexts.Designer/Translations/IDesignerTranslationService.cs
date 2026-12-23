@@ -15,6 +15,9 @@ namespace WB.Core.BoundedContexts.Designer.Translations
         bool HasTranslatedTitle(QuestionnaireDocument questionnaire);
 
         IEnumerable<TranslationInstance> GetFromQuestionnaire(QuestionnaireDocument questionnaire);
+        IEnumerable<TranslationInstance> GetFromQuestionnaire(QuestionnaireDocument questionnaire, bool includeCategories);
+        void PropagateDefaultValues(QuestionnaireDocument questionnaire, IEnumerable<TranslationInstance> newFields,
+            Guid? oldCategoriesId = null, Guid? newCategoriesId = null);
         bool IsFullTranslated(QuestionnaireDocument questionnaire, ITranslation translation);
         void CopyCategoriesTranslations(Guid questionnaireId, Guid oldCategoriesId, Guid newCategoriesId,
             IEnumerable<Guid> translationIds);

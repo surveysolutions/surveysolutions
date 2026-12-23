@@ -14,6 +14,7 @@
     "Description": { "type": "string" },
     "VariableName": { "$ref": "#/definitions/VariableName" },
     "HideIfDisabled": { "type": "boolean", "default": false },
+    "PropagateDefaultValuesToTranslations": { "type": "boolean", "default": false },
     "Children": {
       "type": "array",
       "items": {

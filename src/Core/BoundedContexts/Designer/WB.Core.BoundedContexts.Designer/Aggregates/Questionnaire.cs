@@ -244,6 +244,8 @@ namespace WB.Core.BoundedContexts.Designer.Aggregates
             this.innerDocument.IsPublic = command.IsPublic;
             this.innerDocument.HideIfDisabled = command.HideIfDisabled;
             this.innerDocument.DefaultLanguageName = command.DefaultLanguageName;
+            if (command.PropagateDefaultValuesToTranslations.HasValue)
+                this.innerDocument.PropagateDefaultValuesToTranslations = command.PropagateDefaultValuesToTranslations.Value;
         }
 
         public void DeleteQuestionnaire()

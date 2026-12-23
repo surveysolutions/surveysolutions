@@ -67,6 +67,16 @@
                                             </label>
                                             <help link="hideIfDisabled" />
                                         </div>
+                                        <div class="form-group" style="margin-left: -8px;">
+                                            <input id="questionnairePropagateDefaultValuesToTranslations"
+                                                type="checkbox" class="wb-checkbox"
+                                                :disabled="questionnaire.isReadOnlyForUser"
+                                                v-model="questionnaireEdit.propagateDefaultValuesToTranslations" />
+                                            <label for="questionnairePropagateDefaultValuesToTranslations">
+                                                <span></span>
+                                                {{ $t('QuestionnaireEditor.SettingsPropagateDefaultValuesToTranslations') }}
+                                            </label>
+                                        </div>
                                         <div class="form-group">
                                             <button type="button" class="btn btn-lg update-button"
                                                 :class="{ 'btn-primary': dirty }" unsaved-warning-clear
@@ -384,7 +394,9 @@ export default {
                 title: this.questionnaire.title,
                 variable: this.questionnaire.variable,
                 hideIfDisabled: this.questionnaire.hideIfDisabled,
-                defaultLanguageName: this.questionnaire.defaultLanguageName
+                defaultLanguageName: this.questionnaire.defaultLanguageName,
+                propagateDefaultValuesToTranslations:
+                    this.questionnaire.propagateDefaultValuesToTranslations
             });
         },
         async regenerateAnonymousQuestionnaireLink() {
@@ -460,7 +472,9 @@ export default {
                 title: this.questionnaireEdit.title,
                 variable: this.questionnaireEdit.variable,
                 hideIfDisabled: this.questionnaireEdit.hideIfDisabled,
-                defaultLanguageName: this.questionnaire.defaultLanguageName
+                defaultLanguageName: this.questionnaire.defaultLanguageName,
+                propagateDefaultValuesToTranslations:
+                    this.questionnaireEdit.propagateDefaultValuesToTranslations
             });
 
             this.close();

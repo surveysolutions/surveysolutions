@@ -35,7 +35,9 @@ export const useQuestionnaireStore = defineStore('questionnaire', {
         getQuestionnaireEditDataDirty: state =>
             state.edittingSharedInfo.title != state.info.title ||
             state.edittingSharedInfo.variable != state.info.variable ||
-            state.edittingSharedInfo.hideIfDisabled != state.info.hideIfDisabled
+            state.edittingSharedInfo.hideIfDisabled != state.info.hideIfDisabled ||
+            state.edittingSharedInfo.propagateDefaultValuesToTranslations !=
+                state.info.propagateDefaultValuesToTranslations
     },
     actions: {
         setupListeners() {
@@ -161,6 +163,8 @@ export const useQuestionnaireStore = defineStore('questionnaire', {
                 title: this.info.title,
                 variable: this.info.variable,
                 hideIfDisabled: this.info.hideIfDisabled,
+                propagateDefaultValuesToTranslations:
+                    this.info.propagateDefaultValuesToTranslations,
 
                 isAnonymouslyShared: this.info.isAnonymouslyShared,
                 anonymousQuestionnaireId: this.info.anonymousQuestionnaireId,
@@ -199,6 +203,8 @@ export const useQuestionnaireStore = defineStore('questionnaire', {
             this.info.title = payload.title;
             this.info.variable = payload.variable;
             this.info.hideIfDisabled = payload.hideIfDisabled;
+            this.info.propagateDefaultValuesToTranslations =
+                payload.propagateDefaultValuesToTranslations;
             this.info.isPublic = payload.isPublic;
             this.info.defaultLanguageName = payload.defaultLanguageName;
 

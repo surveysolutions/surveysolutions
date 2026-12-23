@@ -1391,6 +1391,9 @@ Por favor, verifique sua conexão de rede ou entre em contato com o suporte de T
   <data name="SettingsHideIfDisabled" xml:space="preserve">
     <value>Ocultar elemento quando estiver desativado</value>
   </data>
+  <data name="SettingsPropagateDefaultValuesToTranslations" xml:space="preserve">
+    <value>Propagar valores padrão para as traduções</value>
+  </data>
   <data name="HideIfDisabledNested" xml:space="preserve">
     <value>Aninhado do questionário</value>
   </data>

@@ -13,7 +13,8 @@ namespace WB.Core.BoundedContexts.Designer.Views.Questionnaire.Edit.Questionnair
             bool isPublic,
             bool isCoverPageSupported,
             string? title = null, 
-            string? variable = null)
+            string? variable = null,
+            bool propagateDefaultValuesToTranslations = false)
         {
             this.SharedPersons = new List<SharedPersonView>();
             this.Chapters = new List<ChapterInfoView>();
@@ -40,6 +41,7 @@ namespace WB.Core.BoundedContexts.Designer.Views.Questionnaire.Edit.Questionnair
             IsPublic = isPublic;
             Countries = countries;
             IsCoverPageSupported = isCoverPageSupported;
+            PropagateDefaultValuesToTranslations = propagateDefaultValuesToTranslations;
         }
 
         public string QuestionnaireId { get; set; }
@@ -47,6 +49,7 @@ namespace WB.Core.BoundedContexts.Designer.Views.Questionnaire.Edit.Questionnair
         public string? Title { get; set; }
         public string? Variable { get; set; }
         public bool IsPublic { get; set; }
+        public bool PropagateDefaultValuesToTranslations { get; set; }
         public bool WebTestAvailable { get; set; }
         public List<ChapterInfoView> Chapters { get; set; }
         public List<MacroView> Macros { get; set; }

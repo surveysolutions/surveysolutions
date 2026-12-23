@@ -74,6 +74,17 @@ namespace WB.Tests.Unit.Designer.Applications.ImportExportQuestionnaire
             Assert.That(result.HideIfDisabled, Is.False);
         }
 
+        [Test]
+        public void Map_QuestionnaireDocument_PropagateDefaultValuesToTranslations_flag_roundtrips()
+        {
+            var doc = Create.QuestionnaireDocumentWithEmptyCoverPage(Id.g1, Create.Chapter());
+            doc.PropagateDefaultValuesToTranslations = true;
+
+            var result = RoundTrip(doc);
+
+            Assert.That(result.PropagateDefaultValuesToTranslations, Is.True);
+        }
+
         // ══════════════════════════════════════════════════════════════════════════
         // Variable-name ↔ ID context (the key AutoMapper context usage)
         // ══════════════════════════════════════════════════════════════════════════

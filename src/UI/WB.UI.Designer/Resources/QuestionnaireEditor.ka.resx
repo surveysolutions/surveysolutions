@@ -1394,6 +1394,9 @@
     <data name="SettingsHideIfDisabled" xml:space="preserve">
         <value>ელემენტის დამალვა, როდესაც ის გამორთულია</value>
         </data>
+    <data name="SettingsPropagateDefaultValuesToTranslations" xml:space="preserve">
+        <value>ნაგულისხმევი მნიშვნელობების გავრცელება თარგმანებში</value>
+    </data>
     <data name="HideIfDisabledNested" xml:space="preserve">
         <value>ჩადებული კითხვარიდან</value>
         </data>
