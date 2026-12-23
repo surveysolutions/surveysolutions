@@ -8,6 +8,7 @@ import route from '../../../src/shared/stores/store.routeParams.js'
 
 const source = await readFile(new URL('../../../src/webinterview/stores/store.actions.js', import.meta.url), 'utf8')
 const routerSource = await readFile(new URL('../../../src/webinterview/router/index.js', import.meta.url), 'utf8')
+const reviewSource = await readFile(new URL('../../../src/hqapp/Views/HQ/Interview/index.js', import.meta.url), 'utf8')
 
 async function setup(firstSectionId, isEnabled = false, details = () => ({ firstSectionId }), hasFeedback = false) {
     const api = { get: async name => name === 'getPrefilledEntities'
@@ -133,4 +134,47 @@ test('a pending disabled-section redirect does not override later navigation', a
     await checking
     assert.equal(navigation(), undefined)
     assert.equal(router.currentRoute.value.params.sectionId, 'other')
+})
+
+async function createReviewRouter(store) {
+    globalThis.window = { CONFIG: { model: { coverPageId: '' } } }
+    const reviewModule = new SourceTextModule(reviewSource, {
+        importModuleDynamically: async () => {
+            const component = new SyntheticModule(['default'], function () { this.setExport('default', {}) })
+            await component.link(() => {})
+            await component.evaluate()
+            return component
+        },
+    })
+    await reviewModule.link(() => new SyntheticModule(['default'], function () { this.setExport('default', {}) }))
+    await reviewModule.evaluate()
+    const router = createRouter({
+        history: createMemoryHistory(),
+        routes: new reviewModule.namespace.default(store).routes,
+    })
+    router.beforeEach(to => { store.commit('SET_ROUTE', to) })
+    return router
+}
+
+for (const path of ['', '/Cover', '/Section/newcover']) {
+    test(`legacy HQ review cover "${path}" loads identifying questions`, async () => {
+        const { store, api } = await setup('first')
+        const router = await createReviewRouter(store)
+        api.get = async name => {
+            assert.equal(name, 'getPrefilledEntities')
+            return { hasAnyQuestions: true, entities: ['question', 'NavigationButton'], details: [] }
+        }
+        await router.push(`/Interview/Review/interview${path}`)
+        await store.dispatch('fetchSectionEntities')
+        assert.deepEqual(store.state.entities, ['question', 'NavigationButton'])
+    })
+}
+
+test('refreshing HQ review Overview does not request Cover data', async () => {
+    const { store, api } = await setup('first')
+    const router = await createReviewRouter(store)
+    await router.push('/Interview/Review/interview/Overview')
+    api.get = () => assert.fail('Overview has no section to refresh')
+    await store.dispatch('fetchSectionEntities')
+    assert.equal(store.state.entities, undefined)
 })

@@ -225,11 +225,14 @@ export default {
         const { name, params } = rootState.route
         const id = params.sectionId
 
-        if (name === 'prefilled') {
-            const prefilledPageData = await api.get('getPrefilledEntities')
-            if (rootState.route.name !== 'prefilled' || rootState.route.params !== params) return
+        // legacy HQ review also shows Cover on its unnamed default route and on 'cover' without a section id
+        const isPrefilledSection = name === 'prefilled' || (id === undefined && (!name || name === 'cover'))
 
-            if (!prefilledPageData.hasAnyQuestions && !prefilledPageData.hasFeedback) {
+        if (isPrefilledSection) {
+            const prefilledPageData = await api.get('getPrefilledEntities')
+            if (rootState.route.name !== name || rootState.route.params !== params) return
+
+            if (name === 'prefilled' && !prefilledPageData.hasAnyQuestions && !prefilledPageData.hasFeedback) {
                 const loc = prefilledPageData.firstSectionId
                     ? { name: 'section', params: { sectionId: prefilledPageData.firstSectionId } }
                     : { name: 'complete' }
