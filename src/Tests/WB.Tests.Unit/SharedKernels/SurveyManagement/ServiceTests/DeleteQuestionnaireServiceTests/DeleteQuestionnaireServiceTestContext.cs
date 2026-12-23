@@ -33,7 +33,8 @@ namespace WB.Tests.Unit.SharedKernels.SurveyManagement.ServiceTests.DeleteQuesti
             IAssignmentsImportService interviewImportService = null,
             IPlainKeyValueStorage<QuestionnaireLookupTable> lookupStorage = null,
             IAssignmentsToDeleteFactory assignmentsToDeleteFactory = null,
-            IPlainKeyValueStorage<QuestionnaireBackup> questionnaireBackupStorage = null)
+            IPlainKeyValueStorage<QuestionnaireBackup> questionnaireBackupStorage = null,
+            IInvitationsDeletionService invitationsDeletionService = null)
         {
             SetUp.InstanceToMockedServiceLocator(questionnaireBrowseItemStorage ?? Mock.Of<IPlainStorageAccessor<QuestionnaireBrowseItem>>());
             return
@@ -48,7 +49,7 @@ namespace WB.Tests.Unit.SharedKernels.SurveyManagement.ServiceTests.DeleteQuesti
                     lookupStorage ?? Mock.Of<IPlainKeyValueStorage<QuestionnaireLookupTable>>(),
                     questionnaireStorage ?? Mock.Of<IQuestionnaireStorage>(),
                     Mock.Of<IScheduledTask<DeleteQuestionnaireJob, DeleteQuestionnaireRequest>>(),
-                    Mock.Of<IInvitationsDeletionService>(),
+                    invitationsDeletionService ?? Mock.Of<IInvitationsDeletionService>(),
                     Mock.Of<IAggregateRootCache>(),
                     assignmentsToDeleteFactory ?? Mock.Of<IAssignmentsToDeleteFactory>(),
                     Mock.Of<IReusableCategoriesStorage>(),

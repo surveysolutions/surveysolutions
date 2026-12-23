@@ -7,6 +7,7 @@ using NUnit.Framework;
 using WB.Core.BoundedContexts.Headquarters.Assignments;
 using WB.Core.BoundedContexts.Headquarters.Commands;
 using WB.Core.BoundedContexts.Headquarters.Implementation.Services;
+using WB.Core.BoundedContexts.Headquarters.Invitations;
 using WB.Core.BoundedContexts.Headquarters.Services.DeleteQuestionnaireTemplate;
 using WB.Core.BoundedContexts.Headquarters.Views.Interview;
 using WB.Core.BoundedContexts.Headquarters.Views.Questionnaire;
@@ -226,6 +227,31 @@ namespace WB.Tests.Unit.SharedKernels.SurveyManagement.ServiceTests.DeleteQuesti
             // the failed deletion should not stay registered as in progress, otherwise the retry would be skipped
             await Assert.ThrowsAsync<InvalidOperationException>(() =>
                 deleteQuestionnaireService.DeleteInterviewsAndQuestionnaireAfterAsync(questionnaireId, questionnaireVersion, userId));
+
+            commandServiceMock.DidNotReceive()
+                .Execute(Arg.Any<DeleteQuestionnaire>(), Arg.Any<string>());
+        }
+
+        [Test]
+        public async Task when_reminder_delivery_lock_is_busy_should_propagate_exception_to_the_job()
+        {
+            var questionnaireIdentity = Create.Entity.QuestionnaireIdentity(Id.g1, 5);
+            var questionnaire = Create.Entity.QuestionnaireDocument();
+            questionnaire.LookupTables = new Dictionary<Guid, LookupTable>();
+            var questionnaireStorage = Mock.Of<IQuestionnaireStorage>(s =>
+                s.GetQuestionnaireDocument(questionnaireIdentity) == questionnaire);
+            var invitationsDeletionService = new Mock<IInvitationsDeletionService>();
+            invitationsDeletionService.Setup(x => x.DeleteAsync(questionnaireIdentity))
+                .ThrowsAsync(new ReminderSendLockTimeoutException());
+            var commandServiceMock = Substitute.For<ICommandService>();
+
+            var deleteQuestionnaireService = CreateDeleteQuestionnaireService(commandService: commandServiceMock,
+                questionnaireStorage: questionnaireStorage,
+                invitationsDeletionService: invitationsDeletionService.Object);
+
+            await Assert.ThrowsAsync<ReminderSendLockTimeoutException>(() =>
+                deleteQuestionnaireService.DeleteInterviewsAndQuestionnaireAfterAsync(
+                    questionnaireIdentity.QuestionnaireId, questionnaireIdentity.Version, Id.g2));
 
             commandServiceMock.DidNotReceive()
                 .Execute(Arg.Any<DeleteQuestionnaire>(), Arg.Any<string>());

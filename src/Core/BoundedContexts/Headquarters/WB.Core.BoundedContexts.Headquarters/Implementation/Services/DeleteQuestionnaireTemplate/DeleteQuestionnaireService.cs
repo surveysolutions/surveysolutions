@@ -164,7 +164,7 @@ namespace WB.Core.BoundedContexts.Headquarters.Implementation.Services.DeleteQue
 
                 if (!isAssignmentImportIsGoing)
                 {
-                    this.DeleteInvitations(questionnaireIdentity);
+                    await this.DeleteInvitationsAsync(questionnaireIdentity);
                     await this.DeleteAssignmentsAsync(questionnaireIdentity);
                     this.commandService.Execute(new DeleteQuestionnaire(questionnaireId, questionnaireVersion, userId));
 
@@ -175,9 +175,9 @@ namespace WB.Core.BoundedContexts.Headquarters.Implementation.Services.DeleteQue
             {
                 this.logger.LogError(e, e.Message);
 
-                // interview data is only partially removed, so the failure has to reach the job
-                // in order to be scheduled for a retry
-                if (isInterviewsDataCleanupFailed)
+                // interview data is only partially removed or reminders are being sent, so the failure
+                // has to reach the job in order to be scheduled for a retry
+                if (isInterviewsDataCleanupFailed || e is ReminderSendLockTimeoutException)
                     throw;
             }
             finally
@@ -198,9 +198,9 @@ namespace WB.Core.BoundedContexts.Headquarters.Implementation.Services.DeleteQue
             questionnaireBackupStorage.Remove(questionnaireIdentity.ToString());
         }
 
-        private void DeleteInvitations(QuestionnaireIdentity questionnaireIdentity)
+        private Task DeleteInvitationsAsync(QuestionnaireIdentity questionnaireIdentity)
         {
-            invitationsDeletionService.Delete(questionnaireIdentity);
+            return invitationsDeletionService.DeleteAsync(questionnaireIdentity);
         }
 
         private async Task DeleteAssignmentsAsync(QuestionnaireIdentity questionnaireIdentity)

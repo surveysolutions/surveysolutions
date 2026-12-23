@@ -29,6 +29,7 @@ using WB.Core.BoundedContexts.Headquarters.Views;
 using WB.Core.BoundedContexts.Headquarters.Views.Interview;
 using WB.Core.BoundedContexts.Headquarters.Views.Questionnaire;
 using WB.Core.BoundedContexts.Headquarters.Views.User;
+using WB.Core.BoundedContexts.Headquarters.WebInterview;
 using WB.Core.Infrastructure.Aggregates;
 using WB.Core.Infrastructure.CommandBus;
 using WB.Core.Infrastructure.HttpServices.Services;
@@ -218,6 +219,87 @@ namespace WB.Tests.Integration.DeleteQuestionnaireServiceTests
                 ids.Count == 1 && ids[0] == brokenOnlyInterviewId)), Times.Once);
         }
 
+        [Test]
+        public async Task when_deleting_invitations_should_remove_only_claims_of_deleted_invitations()
+        {
+            var oldIdentity = new QuestionnaireIdentity(Guid.NewGuid(), 1);
+            var newIdentity = new QuestionnaireIdentity(oldIdentity.QuestionnaireId, 2);
+            var userId = await CreateUser();
+            var deletedInvitationId = CreateInvitation(oldIdentity, userId, assignmentId: 11);
+            var upgradedInvitationId = CreateInvitation(newIdentity, userId, assignmentId: 12);
+
+            using (var unitOfWork = IntegrationCreate.UnitOfWork(factory, workspace))
+            {
+                var claims = CreateClaimStorages(unitOfWork);
+                foreach (var invitationId in new[] { deletedInvitationId, upgradedInvitationId })
+                    ReminderEmailUnresolvedDeliveryStorage.Store(claims.deliveries, claims.indexes, claims.chunks,
+                        oldIdentity, invitationId, EmailTextTemplateType.Reminder_NoResponse, null);
+                unitOfWork.AcceptChanges();
+            }
+
+            using (var unitOfWork = IntegrationCreate.UnitOfWork(factory, workspace))
+            {
+                var claims = CreateClaimStorages(unitOfWork);
+                await new InvitationsDeletionService(unitOfWork, claims.deliveries, claims.indexes, claims.chunks)
+                    .DeleteAsync(oldIdentity);
+                unitOfWork.AcceptChanges();
+            }
+
+            using (var unitOfWork = IntegrationCreate.UnitOfWork(factory, workspace))
+            {
+                var claims = CreateClaimStorages(unitOfWork);
+                Assert.That(unitOfWork.Session.Get<Invitation>(deletedInvitationId), Is.Null);
+                Assert.That(unitOfWork.Session.Get<Invitation>(upgradedInvitationId), Is.Not.Null);
+                Assert.That(ReminderEmailUnresolvedDeliveryStorage.Get(claims.deliveries, oldIdentity,
+                    deletedInvitationId), Is.Null);
+                Assert.That(ReminderEmailUnresolvedDeliveryStorage.Get(claims.deliveries, newIdentity,
+                    upgradedInvitationId), Is.Not.Null);
+                Assert.That(ReminderEmailUnresolvedDeliveryStorage.GetCount(claims.indexes, newIdentity),
+                    Is.EqualTo(1));
+            }
+        }
+
+        [Test]
+        public async Task when_deleting_invitations_while_reminders_are_being_sent_should_not_delete_them()
+        {
+            var identity = new QuestionnaireIdentity(Guid.NewGuid(), 1);
+            var invitationId = CreateInvitation(identity, await CreateUser(), assignmentId: 13);
+
+            using var sender = IntegrationCreate.UnitOfWork(factory, workspace);
+            Assert.That(await ReminderEmailSendLock.TryAcquireDeliveryAsync(sender, identity), Is.True);
+
+            using var unitOfWork = IntegrationCreate.UnitOfWork(factory, workspace);
+            var claims = CreateClaimStorages(unitOfWork);
+            var service = new InvitationsDeletionService(unitOfWork, claims.deliveries, claims.indexes,
+                claims.chunks);
+
+            await Assert.ThrowsAsync<ReminderSendLockTimeoutException>(() => service.DeleteAsync(identity));
+
+            Assert.That(unitOfWork.Session.Get<Invitation>(invitationId), Is.Not.Null);
+        }
+
+        private int CreateInvitation(QuestionnaireIdentity questionnaireIdentity, Guid userId, int assignmentId)
+        {
+            CreateAssignment(questionnaireIdentity, userId, assignmentId);
+
+            using var unitOfWork = IntegrationCreate.UnitOfWork(factory, workspace);
+            var invitation = new Invitation(assignmentId);
+            unitOfWork.Session.Save(invitation);
+            unitOfWork.AcceptChanges();
+            return invitation.Id;
+        }
+
+        private static (IPlainKeyValueStorage<ReminderEmailUnresolvedDelivery> deliveries,
+            IPlainKeyValueStorage<ReminderEmailUnresolvedDeliveryIndex> indexes,
+            IPlainKeyValueStorage<ReminderEmailUnresolvedDeliveryChunk> chunks)
+            CreateClaimStorages(IUnitOfWork unitOfWork) =>
+            (new PostgresKeyValueStorage<ReminderEmailUnresolvedDelivery>(unitOfWork,
+                    new EntitySerializer<ReminderEmailUnresolvedDelivery>()),
+                new PostgresKeyValueStorage<ReminderEmailUnresolvedDeliveryIndex>(unitOfWork,
+                    new EntitySerializer<ReminderEmailUnresolvedDeliveryIndex>()),
+                new PostgresKeyValueStorage<ReminderEmailUnresolvedDeliveryChunk>(unitOfWork,
+                    new EntitySerializer<ReminderEmailUnresolvedDeliveryChunk>()));
+
         private void CreateEvents(Guid eventSourceId)
         {
             using var unitOfWork = IntegrationCreate.UnitOfWork(factory);
@@ -353,26 +435,27 @@ namespace WB.Tests.Integration.DeleteQuestionnaireServiceTests
             return interviewId;
         }
 
-        private Guid CreateAssignment(QuestionnaireIdentity questionnaireIdentity, Guid userId)
+        private Guid CreateAssignment(QuestionnaireIdentity questionnaireIdentity, Guid userId,
+            int assignmentId = 2)
         {
             using var unitOfWork = IntegrationCreate.UnitOfWork(factory);
 
             var assignmentStorage = new PostgreReadSideStorage<Assignment, Guid>(unitOfWork, memoryCache);
-            var assignmentId = Guid.NewGuid();
+            var publicKey = Guid.NewGuid();
             var assignment = new Assignment()
             {
-                Id = 2,
+                Id = assignmentId,
                 QuestionnaireId = questionnaireIdentity,
                 ResponsibleId = userId,
-                PublicKey = assignmentId,
+                PublicKey = publicKey,
                 CreatedAtUtc = DateTime.UtcNow,
                 UpdatedAtUtc = DateTime.UtcNow,
                 Answers = new List<InterviewAnswer>(),
                 IdentifyingData = new List<IdentifyingAnswer>(),
             };
-            assignmentStorage.Store(assignment, assignmentId);
+            assignmentStorage.Store(assignment, publicKey);
             unitOfWork.AcceptChanges();
-            return assignmentId;
+            return publicKey;
         }
 
         private IDeleteQuestionnaireService CreateDeleteQuestionnaireService(IUnitOfWork unitOfWork, 
@@ -471,13 +554,13 @@ namespace WB.Tests.Integration.DeleteQuestionnaireServiceTests
             var user = new HqUser()
             {
                 IsArchived = false,
-                UserName = "name",
+                UserName = Guid.NewGuid().ToString("N"),
                 CreationDate = DateTime.UtcNow,
             };
             user.WorkspaceProfile = null;
             //user.Roles.Add(new HqRole() { Id = Guid.NewGuid(), Name = "Hq" });
             await usersStorage.CreateAsync(user);
-            var userId = usersStorage.Users.Single().Id;
+            var userId = user.Id;
             unitOfWork.AcceptChanges();
             
             return userId;

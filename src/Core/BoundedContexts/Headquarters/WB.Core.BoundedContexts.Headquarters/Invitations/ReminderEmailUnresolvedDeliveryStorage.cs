@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using WB.Core.BoundedContexts.Headquarters.WebInterview;
 using WB.Core.Infrastructure.PlainStorage;
@@ -181,11 +182,12 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
             return claim;
         }
 
-        public static void RemoveForQuestionnaire(
+        public static void RemoveForInvitations(
             IPlainKeyValueStorage<ReminderEmailUnresolvedDelivery> deliveries,
             IPlainKeyValueStorage<ReminderEmailUnresolvedDeliveryIndex> indexes,
             IPlainKeyValueStorage<ReminderEmailUnresolvedDeliveryChunk> chunks,
-            QuestionnaireIdentity questionnaireIdentity)
+            QuestionnaireIdentity questionnaireIdentity,
+            ISet<int> invitationIds)
         {
             var index = indexes.GetByIdUncached(
                 ReminderEmailUnresolvedDeliveryIndex.GetStorageKey(questionnaireIdentity));
@@ -199,12 +201,8 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
                 if (chunk?.InvitationIds == null)
                     continue;
 
-                foreach (var invitationId in chunk.InvitationIds.ToArray())
-                {
-                    var claim = Get(deliveries, questionnaireIdentity, invitationId);
-                    if (claim?.QuestionnaireIdentity == questionnaireIdentity)
-                        Remove(deliveries, indexes, chunks, questionnaireIdentity, invitationId);
-                }
+                foreach (var invitationId in chunk.InvitationIds.Where(invitationIds.Contains).ToArray())
+                    Remove(deliveries, indexes, chunks, questionnaireIdentity, invitationId);
             }
         }
 
