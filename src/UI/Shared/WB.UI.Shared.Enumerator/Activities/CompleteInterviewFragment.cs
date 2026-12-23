@@ -25,7 +25,6 @@ namespace WB.UI.Shared.Enumerator.Activities
         private TabConfigurationStrategy tabConfigurationStrategy;
         private TabLayoutMediator tabLayoutMediator;
         private int recalculateRequestId;
-        private CompleteInterviewViewModel subscribedViewModel;
         private const int RecalculateRetryDelayMs = 50;
         private const int MaxRecalculateAttempts = 10;
 
@@ -44,9 +43,9 @@ namespace WB.UI.Shared.Enumerator.Activities
                 recyclerView.OverScrollMode = OverScrollMode.Never;
             }
 
+            SubscribeToViewModel();
             SetupTabsIfNeeded();
             RegisterPageChangeCallback();
-            SubscribeToViewModel();
             viewPager.Post(RecalculateRecyclerViewHeight);
 
             return view;
@@ -64,35 +63,6 @@ namespace WB.UI.Shared.Enumerator.Activities
         {
             CleanupViewResources();
             base.OnDestroyView();
-        }
-
-        private void SubscribeToViewModel()
-        {
-            UnsubscribeFromViewModel();
-            subscribedViewModel = ViewModel;
-            if (subscribedViewModel != null)
-                subscribedViewModel.PropertyChanged += OnViewModelPropertyChanged;
-        }
-
-        private void UnsubscribeFromViewModel()
-        {
-            if (subscribedViewModel != null)
-                subscribedViewModel.PropertyChanged -= OnViewModelPropertyChanged;
-            subscribedViewModel = null;
-        }
-
-        private void OnViewModelPropertyChanged(object sender, PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName != nameof(CompleteInterviewViewModel.IsLoading)) return;
-
-            // tabs are hidden while loading, so their height has to be recalculated once they become visible
-            viewPager?.Post(() =>
-            {
-                if (View == null || IsDetached) return;
-                SetupTabsIfNeeded();
-                UpdateTabIndicator();
-                RecalculateRecyclerViewHeight();
-            });
         }
 
         private void RegisterPageChangeCallback()
@@ -227,6 +197,62 @@ namespace WB.UI.Shared.Enumerator.Activities
             TrySetupTabs();
         }
 
+        private void SubscribeToViewModel()
+        {
+            if (observedViewModel == ViewModel)
+                return;
+
+            if (observedViewModel != null)
+                observedViewModel.PropertyChanged -= ViewModelOnPropertyChanged;
+
+            observedViewModel = ViewModel;
+            if (observedViewModel != null)
+                observedViewModel.PropertyChanged += ViewModelOnPropertyChanged;
+        }
+
+        private void ViewModelOnPropertyChanged(object sender, PropertyChangedEventArgs args)
+        {
+            if (args.PropertyName == nameof(CompleteInterviewViewModel.Tabs))
+            {
+                viewPager?.Post(() =>
+                {
+                    if (View == null || IsDetached || !ReferenceEquals(sender, ViewModel))
+                        return;
+
+                    CleanupTabPagerResources();
+                    TrySetupTabs();
+                    RecalculateRecyclerViewHeight();
+                });
+            }
+            else if (args.PropertyName == nameof(CompleteInterviewViewModel.IsLoading)
+                     && sender is CompleteInterviewViewModel viewModel
+                     && !viewModel.IsLoading)
+            {
+                viewPager?.Post(SelectPopulatedTabAfterLoad);
+            }
+        }
+
+        private void SelectPopulatedTabAfterLoad()
+        {
+            if (View == null || IsDetached || viewPager == null || ViewModel?.IsLoading != false)
+                return;
+
+            var tabs = ViewModel.Tabs;
+            if (tabs.Count == 0)
+                return;
+
+            var currentItem = viewPager.CurrentItem;
+            if (currentItem >= tabs.Count || !tabs[currentItem].IsEnabled)
+            {
+                var firstEnabledIndex = tabs.FindIndex(tab => tab.IsEnabled);
+                if (firstEnabledIndex >= 0)
+                    viewPager.SetCurrentItem(firstEnabledIndex, false);
+            }
+
+            UpdateTabIndicator();
+            RecalculateRecyclerViewHeight();
+        }
+
         private bool TrySetupTabs()
         {
             var currentViewPager = viewPager;
@@ -304,8 +330,6 @@ namespace WB.UI.Shared.Enumerator.Activities
                 && recyclerView.MeasuredHeight > 0)
                 return recyclerView.MeasuredHeight;
 
-            // the pager may have been hidden/zero-height on first layout, so the list has no laid out children yet;
-            // measure the content with an unspecified height to get its real size
             var width = recyclerView.Width > 0 ? recyclerView.Width : recyclerView.MeasuredWidth;
             if (width <= 0 || recyclerView.GetAdapter()?.ItemCount is not > 0)
                 return 0;
@@ -313,8 +337,7 @@ namespace WB.UI.Shared.Enumerator.Activities
             recyclerView.Measure(
                 View.MeasureSpec.MakeMeasureSpec(width, MeasureSpecMode.Exactly),
                 View.MeasureSpec.MakeMeasureSpec(0, MeasureSpecMode.Unspecified));
-            var measured = recyclerView.MeasuredHeight;
-            return measured;
+            return recyclerView.MeasuredHeight;
         }
 
         private void RecalculateRecyclerViewHeight()
@@ -421,10 +444,13 @@ namespace WB.UI.Shared.Enumerator.Activities
 
         private void CleanupViewResources()
         {
-            UnsubscribeFromViewModel();
+            if (observedViewModel != null)
+            {
+                observedViewModel.PropertyChanged -= ViewModelOnPropertyChanged;
+                observedViewModel = null;
+            }
 
-            if (viewPager != null)
-                viewPager.Adapter = null;
+            CleanupTabPagerResources();
 
             if (viewPager != null && pageChangeCallback != null)
             {
@@ -432,6 +458,12 @@ namespace WB.UI.Shared.Enumerator.Activities
                 pageChangeCallback.Dispose();
                 pageChangeCallback = null;
             }
+        }
+
+        private void CleanupTabPagerResources()
+        {
+            if (viewPager != null)
+                viewPager.Adapter = null;
 
             tabLayoutMediator?.Dispose();
             tabLayoutMediator = null;
@@ -439,5 +471,7 @@ namespace WB.UI.Shared.Enumerator.Activities
             tabConfigurationStrategy?.Dispose();
             tabConfigurationStrategy = null;
         }
+
+        private CompleteInterviewViewModel observedViewModel;
     }
 }
