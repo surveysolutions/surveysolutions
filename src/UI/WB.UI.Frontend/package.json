@@ -28,7 +28,7 @@
         "datatables.net-select": "2.1.0",
         "datatables.net-vue3": "3.0.4",
         "dayjs": "^1.11.13",
-        "dompurify": "^3.4.17",
+        "dompurify": "^3.5.0",
         "flatpickr": "^4.6.9",
         "graphql-request": "^7.4.0",
         "i18next": "^24.2.1",
@@ -85,6 +85,7 @@
         "compressing": ">=1.10.4",
         "core-js": "^3.28.0",
         "cross-fetch": "3.1.5",
+        "cross-spawn": ">=7.1.1 <8",
         "dicer": ">=0.3.1",
         "ejs": "3.1.10",
         "follow-redirects": ">=1.16.2",
@@ -118,6 +119,6 @@
         "trim-newlines": ">=3.0.1",
         "ts-node": "10.8.0",
         "ua-parser-js": "1.0.33",
-        "ws": ">=8.20.1"
+        "ws": ">=8.23.0"
     }
 }
