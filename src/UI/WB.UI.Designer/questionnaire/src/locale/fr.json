@@ -74,6 +74,7 @@
     "SideBarScenarioEmptyLine1": "Utilisez cet onglet pour voir vos scénarios.",
     "SideBarScenarioEmptyLine2": "Un scénario est un instantané de l'état du testeur, vous pouvez l'enregistrer sur le testeur en cliquant sur le bouton \"Enregistrer le scénario\".",
     "SideBarScenarioName": "titre du scénario",
+    "SideBarScenarioRecordNew": "Enregistrer un nouveau scénario",
     "SideBarSectionsCounter": "{{count}} Section :",
     "SideBarSectionsCounter_other": "{{count}} Sections :",
     "SideBarTranslationDownloadXlsx": "Télécharger xlsx",
@@ -238,9 +239,9 @@
     "AddVariable": "Ajouter une variable",
     "EmptySectionLine1": "Cette section est vide.",
     "EmptySectionLine2": "Vous pouvez commencer en utilisant les boutons {{-addQuestionBtn}} et {{-addSubsectionBtn}}",
-    "EmptySectionLine3": "en haut de ce bloc ou gérer les sections avec le panneau {{-panel}} à gauche",
+    "EmptySectionLine3": "en haut de ce bloc ou gérer les sections avec le panneau {{-panel}}",
     "EmptySectionLine4": "Le nom du questionnaire, la variable, la collaboration et d'autres options",
-    "EmptySectionLine5": "peuvent être trouvés dans le panneau {{-settingsBtn}} (coin supérieur droit)",
+    "EmptySectionLine5": "se trouvent dans les paramètres {{-settingsBtn}}",
     "NothingFound": "Rien trouvé",
     "Paste": "Coller",
     "QuestionAddOption": "Ajouter une catégorie",
@@ -500,6 +501,7 @@
     "DataChangesReverted": "Modifications des données annulées",
     "OptionsSizeLimit": "Maximum {max_rows} lignes autorisées",
     "CommunicationError": "Erreur réseau",
+    "PopupBlocked": "Impossible d’ouvrir la fenêtre. Autorisez les fenêtres contextuelles dans votre navigateur et réessayez.",
     "SideBarCategoriesAddNew": "Ajouter de nouvelles catégories",
     "RowAdded": "Ligne ajoutée",
     "OptionsCascadingListError": "\nVous avez entré une entrée invalide. Chaque ligne doit suivre le format : \"Titre...ValeurParente/Valeur[...Nom de la pièce jointe]\". 'Valeur' et 'ValeurParente' doivent être des nombres entiers. 'Titre' doit être une chaîne alphanumérique. 'Nom de la pièce jointe' est facultatif. Aucune ligne vide n'est autorisée.",
@@ -584,7 +586,8 @@
     "PasswordEmailSent": "Veuillez vérifier votre e-mail pour réinitialiser votre mot de passe.",
     "EmailChangeShouldBeConfirmed": "Veuillez suivre les instructions envoyées à l'e-mail fourni ({0}) pour confirmer le changement d'e-mail.",
     "PendingEmailUpdate": "Mise à jour en attente vers {0}",
-    "LastLoginDate": "Date de dernière connexion"
+    "LastLoginDate": "Date de dernière connexion",
+    "NotFoundPageTitle": "Non trouvé"
   },
   "QuestionnaireController": {
     "Action": "Action",

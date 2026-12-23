@@ -190,6 +190,19 @@
 </template>
 
 <style scoped>
+.left-side-panel :deep(.button-holder.top-actions) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+}
+
+.left-side-panel :deep(.button-holder.top-actions p) {
+    margin: 0;
+}
+
 .slide-enter-from {
     transform: translateX(-500px);
 }

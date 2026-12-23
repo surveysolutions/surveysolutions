@@ -74,6 +74,7 @@
     "SideBarScenarioEmptyLine1": "ใช้แท็บนี้เพื่อดูสถานการณ์ของคุณ",
     "SideBarScenarioEmptyLine2": "สถานการณ์จำลองคือภาพรวมของสถานะผู้ทดสอบ คุณสามารถบันทึกไว้ในผู้ทดสอบได้โดยคลิกที่ปุ่ม \"บันทึกสถานการณ์\"",
     "SideBarScenarioName": "ชื่อสถานการณ์",
+    "SideBarScenarioRecordNew": "บันทึกสถานการณ์ใหม่",
     "SideBarSectionsCounter": "ส่วน {{count}}:",
     "SideBarSectionsCounter_other": "ส่วน {{count}}:",
     "SideBarTranslationDownloadXlsx": "ดาวน์โหลด xlsx",
@@ -239,9 +240,9 @@
     "AddVariable": "เพิ่มตัวแปร",
     "EmptySectionLine1": "ส่วนนี้ว่างเปล่า",
     "EmptySectionLine2": "คุณสามารถเริ่มต้นด้วยการใช้ปุ่ม {{-addQuestionBtn}} และ {{-addSubsectionBtn}}",
-    "EmptySectionLine3": "ที่ด้านบนของบล็อกนี้หรือจัดการส่วนต่างๆ ด้วยแผงด้านซ้าย {{-panel}}",
+    "EmptySectionLine3": "ที่ด้านบนของบล็อกนี้หรือจัดการส่วนต่างๆ ด้วยแผง {{-panel}}",
     "EmptySectionLine4": "ชื่อแบบสอบถาม ตัวแปร การทำงานร่วมกัน และตัวเลือกอื่นๆ",
-    "EmptySectionLine5": "สามารถพบได้ที่แผง {{-settingsBtn}} (มุมขวาบน)",
+    "EmptySectionLine5": "สามารถพบได้ในการตั้งค่า {{-settingsBtn}}",
     "NothingFound": "ไม่พบอะไรเลย",
     "Paste": "แปะ",
     "QuestionAddOption": "เพิ่มหมวดหมู่",
@@ -501,6 +502,7 @@
     "DataChangesReverted": "เปลี่ยนกลับการเปลี่ยนแปลงข้อมูลแล้ว",
     "OptionsSizeLimit": "อนุญาตสูงสุด {max_rows} แถว",
     "CommunicationError": "ข้อผิดพลาดของเครือข่าย",
+    "PopupBlocked": "ไม่สามารถเปิดหน้าต่างได้ โปรดอนุญาตป๊อปอัปในเบราว์เซอร์แล้วลองอีกครั้ง",
     "SideBarCategoriesAddNew": "เพิ่มหมวดหมู่ใหม่",
     "RowAdded": "เพิ่มแถวแล้ว",
     "OptionsCascadingListError": "คุณป้อนข้อมูลที่ไม่ถูกต้อง แต่ละบรรทัดควรมีรูปแบบ: \"Title...ParentValue/Value[...Attachment name]\" 'Value' และ 'ParentValue' ต้องเป็นตัวเลขจำนวนเต็ม 'ชื่อ' ต้องเป็นสตริงตัวอักษรและตัวเลข 'ชื่อไฟล์แนบ' เป็นทางเลือก ไม่อนุญาตให้มีบรรทัดว่าง",
@@ -584,7 +586,8 @@
     "PasswordEmailSent": "โปรดตรวจสอบอีเมลของคุณเพื่อรีเซ็ตรหัสผ่าน",
     "EmailChangeShouldBeConfirmed": "โปรดปฏิบัติตามคำแนะนำที่ส่งไปยังอีเมลที่ให้ไว้ ({0}) เพื่อยืนยันการเปลี่ยนแปลงอีเมล",
     "PendingEmailUpdate": "รอการอัปเดตเป็น {0}",
-    "LastLoginDate": "เข้าสู่ระบบครั้งล่าสุด"
+    "LastLoginDate": "เข้าสู่ระบบครั้งล่าสุด",
+    "NotFoundPageTitle": "ไม่พบ"
   },
   "QuestionnaireController": {
     "Action": "การกระทำ",

@@ -35,8 +35,8 @@
     "EditorHideComment": "隐藏注释",
     "EmptySectionLine1": "本部分为空。",
     "EmptySectionLine2": "您可以从使用{{-addQuestionBtn}}和{{-addSubsectionBtn}}键开始",
-    "EmptySectionLine3": "在此区域的上端，或使用{{-panel}}作面板的管理菜单",
-    "EmptySectionLine5": "可以在 {{-settingsBtn}}面板（右上角）找到",
+    "EmptySectionLine3": "在此区域的上端，或使用{{-panel}}面板管理菜单",
+    "EmptySectionLine5": "可以在 {{-settingsBtn}}设置中找到",
     "EnablingCondition": "启用条件",
     "EnteredMoreThanAllowed": "您输入了超过最大被允许的范围{{max}}。",
     "EntityComment": "新注释",
@@ -371,6 +371,7 @@
     "SideBarScenarioEmptyLine1": "使用此选项卡查看您的场景。",
     "SideBarScenarioEmptyLine2": "场景是测试器状态的快照，您可以通过点击“保存场景”按钮将其保存到测试器中。",
     "SideBarScenarioName": "场景标题",
+    "SideBarScenarioRecordNew": "录制新场景",
     "SideBarDownload": "下载：",
     "SideBarXlsx": "Xlsx",
     "SideBarTab": "Tab",
@@ -503,6 +504,7 @@
     "DataChangesReverted": "数据更改已撤销",
     "OptionsSizeLimit": "最多允许 {max_rows} 行",
     "CommunicationError": "网络错误",
+    "PopupBlocked": "无法打开窗口。请在浏览器中允许弹出窗口，然后重试。",
     "SideBarCategoriesAddNew": "添加新类别",
     "RowAdded": "已添加行",
     "OptionsCascadingListError": "\n您输入了无效的输入。每行应遵循格式：“标题...父值/值[...附件名称]”。“值”和“父值”必须是整数。“标题”必须是字母数字字符串。“附件名称”是可选的。不允许空行。",
@@ -584,7 +586,8 @@
     "LockedOutText": "您的账户已被锁定。请联系管理员解锁您的账户",
     "PasswordEmailSent": "请检查您的电子邮件以重置密码。",
     "EmailChangeShouldBeConfirmed": "请按照发送到所提供电子邮件 ({0}) 的说明确认电子邮件更改。",
-    "PendingEmailUpdate": "等待更新为 {0}"
+    "PendingEmailUpdate": "等待更新为 {0}",
+    "NotFoundPageTitle": "未找到"
   },
   "QuestionnaireController": {
     "Action": "操作",

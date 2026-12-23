@@ -48,8 +48,8 @@
     "EditorHideComment": "Fshih komentet",
     "EmptySectionLine1": "Kjo rubrikë është bosh.",
     "EmptySectionLine2": "Mund të filloni duke përdorur butonat {{-addQuestionBtn}} dhe {{-addSubsectionBtn}} ",
-    "EmptySectionLine3": "në krue të këtij blloku ose menaxhoni rubrikat me {{-panel}} panelin e majtë",
-    "EmptySectionLine5": "mund të gjendet në panelin {{-settingsBtn}} (sipër në të djathë)",
+    "EmptySectionLine3": "në krue të këtij blloku ose menaxhoni rubrikat me panelin {{-panel}}",
+    "EmptySectionLine5": "mund të gjendet te cilësimet {{-settingsBtn}}",
     "EnablingCondition": "Kushti i aktivizimit",
     "EnteredMoreThanAllowed": "Keni shkruar më shumë sesa maksimumi i lejuar {{max}}",
     "EntityComment": "Koment i ri",
@@ -394,6 +394,7 @@
     "SideBarScenarioEmptyLine1": "Përdorni këtë skedë për të parë skenarët tuaj.",
     "SideBarScenarioEmptyLine2": "Skenari është një fotografi e gjendjes së testuesit, mund ta ruani te testuesit duke klikuar butonin \"Ruaj Skenarin\".",
     "SideBarScenarioName": "titulli i skenarit",
+    "SideBarScenarioRecordNew": "Regjistro skenar të ri",
     "SideBarDownload": "Shkarko:",
     "SideBarXlsx": "Xlsx",
     "SideBarTab": "Tab",
@@ -503,6 +504,7 @@
     "DataChangesReverted": "Ndryshimet e të dhënave u rikthyen",
     "OptionsSizeLimit": "Lejohen maksimalisht {max_rows} rreshta",
     "CommunicationError": "Gabim rrjeti",
+    "PopupBlocked": "Nuk u hap dritarja. Lejoni dritaret që shfaqen në shfletues dhe provoni përsëri.",
     "SideBarCategoriesAddNew": "Shto kategori të reja",
     "RowAdded": "Rreshti u shtua",
     "OptionsCascadingListError": "Keni vendosur një hyrje të pavlefshme. Çdo rresht duhet të ndjekë formatin: \"Title...ParentValue/Value[...Attachment name]\". 'Value' dhe 'ParentValue' duhet të jenë numra të plotë. 'Title' duhet të jetë varg alfanumerik. 'Attachment name' është opsional. Nuk lejohen rreshta bosh.",
@@ -584,7 +586,8 @@
     "LockedOutText": "Llogaria juaj është e bllokuar. Kontaktoni administratorin për të zhbllokuar llogarinë tuaj",
     "PasswordEmailSent": "Ju lutemi, kontrolloni emailin tuaj për të rivendosur fjalëkalimin.",
     "EmailChangeShouldBeConfirmed": "Ju lutemi, ndiqni udhëzimet e dërguara në emailin e dhënë ({0}) për të konfirmuar ndryshimin e emailit.",
-    "PendingEmailUpdate": "Përditësim në pritje te {0}"
+    "PendingEmailUpdate": "Përditësim në pritje te {0}",
+    "NotFoundPageTitle": "Nuk u gjet"
   },
   "QuestionnaireController": {
     "Action": "Vepro",

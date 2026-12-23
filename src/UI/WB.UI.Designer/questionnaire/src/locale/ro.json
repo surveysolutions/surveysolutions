@@ -56,9 +56,9 @@
     "EditorHideComment": "Ascundere comentarii",
     "EmptySectionLine1": "Această secțiune este goală.",
     "EmptySectionLine2": "Puteți începe utilizând butoanele {{-addQuestionBtn}} și {{-addSubsectionBtn}}",
-    "EmptySectionLine3": "deasupra acestui bloc sau gestionați secțiunile cu panoul din stânga {{-panel}}",
+    "EmptySectionLine3": "deasupra acestui bloc sau gestionați secțiunile cu panoul {{-panel}}",
     "EmptySectionLine4": "Numele chestionarului, variabila, colaborarea și alte opțiuni",
-    "EmptySectionLine5": "poate fi găsit la panoul {{-settingsBtn}} (colțul din dreapta sus)",
+    "EmptySectionLine5": "poate fi găsit în setări {{-settingsBtn}}",
     "EnablingCondition": "Condiția de activare",
     "EnteredMoreThanAllowed": "Ați introdus mai mult decât maximul permis {{max}}",
     "EntityComment": "Comentariu nou",
@@ -371,6 +371,7 @@
     "SideBarScenarioEmptyLine1": "Utilizați această filă pentru a vizualiza scenariile dvs.",
     "SideBarScenarioEmptyLine2": "Un scenariu este un instantaneu al stării testerului, îl puteți salva pe tester făcând clic pe butonul „Salvare scenariu”.",
     "SideBarScenarioName": "titlul scenariului",
+    "SideBarScenarioRecordNew": "Înregistrează un scenariu nou",
     "SideBarScenarioTitle": "Scenarii",
     "SideBarSectionsCounter": "{{count}} Secțiune:",
     "SideBarSectionsCounter_other": "{{count}} Secțiuni:",
@@ -434,6 +435,7 @@
     "WarningsCounter_other": "{{count}} avertismente",
     "Yes": "Da",
     "CommunicationError": "Eroare de rețea",
+    "PopupBlocked": "Fereastra nu a putut fi deschisă. Permiteți ferestrele pop-up în browser și încercați din nou.",
     "DataChangesReverted": "Schimbările de date au fost anulate",
     "DeleteItemCofirm": "Sigur doriți să ștergeți acest element?",
     "EditItem": "Editare element",
@@ -584,7 +586,8 @@
     "Welcome": "Bine ați venit la Survey Solutions",
     "LastLoginDate": "Data ultimei autentificări",
     "EmailChangeShouldBeConfirmed": "Vă rugăm urmați instrucțiunile trimise la adresa de e-mail furnizată ({0}) pentru a confirma modificarea adresei de e-mail.",
-    "PendingEmailUpdate": "Actualizare în așteptare la {0}"
+    "PendingEmailUpdate": "Actualizare în așteptare la {0}",
+    "NotFoundPageTitle": "Nu a fost găsit"
   },
   "QuestionnaireController": {
     "Action": "Acțiune",

@@ -74,6 +74,7 @@
     "SideBarScenarioEmptyLine1": "გამოიყენეთ ეს ჩანართი თქვენი სცენარის სანახავად.",
     "SideBarScenarioEmptyLine2": "სცენარი არის ტესტერის მდგომარეობის სურათი, შეგიძლიათ შეინახოთ იგი ტესტერზე ღილაკზე \"Save Scenario\" დაწკაპუნებით.",
     "SideBarScenarioName": "სცენარის სათაური",
+    "SideBarScenarioRecordNew": "ახალი სცენარის ჩაწერა",
     "SideBarSectionsCounter": "{{count}} განყოფილება:",
     "SideBarSectionsCounter_other": "{{count}} სექციები:",
     "SideBarTranslationDownloadXlsx": "ჩამოტვირთეთ xlsx",
@@ -239,9 +240,9 @@
     "AddVariable": "ცვლადის დამატება",
     "EmptySectionLine1": "ეს განყოფილება ცარიელია.",
     "EmptySectionLine2": "შეგიძლიათ დაიწყოთ {{-addQuestionBtn}} და {{-addSubsectionBtn}} ღილაკების გამოყენებით",
-    "EmptySectionLine3": "ამ ბლოკის თავზე ან მართეთ სექციები {{-panel}} მარცხენა პანელით",
+    "EmptySectionLine3": "ამ ბლოკის თავზე ან მართეთ სექციები {{-panel}} პანელით",
     "EmptySectionLine4": "კითხვარის სახელი, ცვლადი, თანამშრომლობა და სხვა ვარიანტები",
-    "EmptySectionLine5": "შეგიძლიათ იხილოთ {{-settingsBtn}} პანელზე (ზედა მარჯვენა კუთხე)",
+    "EmptySectionLine5": "შეგიძლიათ იხილოთ პარამეტრებში {{-settingsBtn}}",
     "NothingFound": "ვერაფერი მოიძებნა",
     "Paste": "პასტა",
     "QuestionAddOption": "კატეგორიის დამატება",
@@ -501,6 +502,7 @@
     "DataChangesReverted": "მონაცემთა ცვლილებები დაბრუნდა",
     "OptionsSizeLimit": "დასაშვებია მაქსიმუმ {max_rows} მწკრივი",
     "CommunicationError": "ქსელის შეცდომა",
+    "PopupBlocked": "ფანჯარა ვერ გაიხსნა. დაუშვით ამომხტარი ფანჯრები ბრაუზერში და სცადეთ თავიდან.",
     "SideBarCategoriesAddNew": "დაამატეთ ახალი კატეგორიები",
     "RowAdded": "მწკრივი დამატებულია",
     "OptionsCascadingListError": "თქვენ შეიყვანეთ არასწორი შენატანი. თითოეული ხაზი უნდა შეესაბამებოდეს ფორმატს: \"სათაური... ParentValue/Value[...დანართის სახელი]\". „Value“ და „ParentValue“ უნდა იყოს მთელი რიცხვი. „სათაური“ უნდა იყოს ალფა-ციფრული სტრიქონი. „დანართის სახელი“ არჩევითია. დაუშვებელია ცარიელი ხაზები.",
@@ -584,7 +586,8 @@
     "PasswordEmailSent": "გთხოვთ, შეამოწმოთ თქვენი ელფოსტა თქვენი პაროლის გადასაყენებლად.",
     "EmailChangeShouldBeConfirmed": "გთხოვთ, მიჰყვეთ მითითებებს, რომლებიც გაგზავნილია მითითებულ ელფოსტაზე ({0}) ელფოსტის ცვლილების დასადასტურებლად.",
     "PendingEmailUpdate": "ელოდება განახლებას {0}-ზე",
-    "LastLoginDate": "ბოლო შესვლა"
+    "LastLoginDate": "ბოლო შესვლა",
+    "NotFoundPageTitle": "არ მოიძებნა"
   },
   "QuestionnaireController": {
     "Action": "მოქმედება",

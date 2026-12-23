@@ -74,6 +74,7 @@
     "SideBarScenarioEmptyLine1": "Sử dụng tab này để xem các kịch bản của bạn.",
     "SideBarScenarioEmptyLine2": "Kịch bản là ảnh chụp nhanh trạng thái của người thử nghiệm, bạn có thể lưu nó vào người thử nghiệm bằng cách nhấp vào nút \"Lưu kịch bản\".",
     "SideBarScenarioName": "tiêu đề kịch bản",
+    "SideBarScenarioRecordNew": "Ghi lại kịch bản mới",
     "SideBarSectionsCounter": "{{count}} Phần:",
     "SideBarSectionsCounter_other": "{{count}} Phần:",
     "SideBarTranslationDownloadXlsx": "Tải xuống xlsx",
@@ -239,9 +240,9 @@
     "AddVariable": "Thêm biến",
     "EmptySectionLine1": "Phần này trống.",
     "EmptySectionLine2": "Bạn có thể bắt đầu bằng cách sử dụng các nút {{-addQuestionBtn}} và {{-addSubsectionBtn}}",
-    "EmptySectionLine3": "ở đầu khối này hoặc quản lý các phần bằng bảng điều khiển bên trái {{-panel}}",
+    "EmptySectionLine3": "ở đầu khối này hoặc quản lý các phần bằng bảng điều khiển {{-panel}}",
     "EmptySectionLine4": "Tên bảng câu hỏi, biến, cộng tác và các tùy chọn khác",
-    "EmptySectionLine5": "có thể tìm thấy ở bảng {{-settingsBtn}} (góc trên bên phải)",
+    "EmptySectionLine5": "có thể tìm thấy trong phần cài đặt {{-settingsBtn}}",
     "NothingFound": "Không tìm thấy gì",
     "Paste": "Dán",
     "QuestionAddOption": "Thêm danh mục",
@@ -501,6 +502,7 @@
     "DataChangesReverted": "Đã hoàn nguyên các thay đổi về dữ liệu",
     "OptionsSizeLimit": "Cho phép tối đa {max_rows} hàng",
     "CommunicationError": "Lỗi mạng",
+    "PopupBlocked": "Không thể mở cửa sổ. Hãy cho phép cửa sổ bật lên trong trình duyệt rồi thử lại.",
     "SideBarCategoriesAddNew": "Thêm danh mục mới",
     "RowAdded": "Đã thêm hàng",
     "OptionsCascadingListError": "Bạn đã nhập thông tin đầu vào không hợp lệ. Mỗi dòng phải tuân theo định dạng: \"Tiêu đề...Giá trị gốc/Giá trị[...Tên tệp đính kèm]\". 'Giá trị' và 'Giá trị gốc' phải là số nguyên. 'Tiêu đề' phải là chuỗi chữ và số. 'Tên tệp đính kèm' là tùy chọn. Không được phép có dòng trống.",
@@ -584,7 +586,8 @@
     "PasswordEmailSent": "Vui lòng kiểm tra email của bạn để đặt lại mật khẩu.",
     "EmailChangeShouldBeConfirmed": "Vui lòng làm theo hướng dẫn được gửi đến email được cung cấp ({0}) để xác nhận thay đổi email.",
     "PendingEmailUpdate": "Đang chờ cập nhật lên {0}",
-    "LastLoginDate": "Lần đăng nhập cuối cùng"
+    "LastLoginDate": "Lần đăng nhập cuối cùng",
+    "NotFoundPageTitle": "Không tìm thấy"
   },
   "QuestionnaireController": {
     "Action": "Hoạt động",

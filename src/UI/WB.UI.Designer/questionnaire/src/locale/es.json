@@ -30,8 +30,8 @@
     "Download": "Descargar",
     "EmptySectionLine1": "Esta sección esta vacía",
     "EmptySectionLine2": "Puede comenzar utilizando los botones {{-addQuestionBtn}} y {{-addSubsectionBtn}}",
-    "EmptySectionLine3": "en la parte superior de este bloque o administrar secciones con {{-panel}} panel izquierdo",
-    "EmptySectionLine5": "se puede encontrar en el panel {{-settingsBtn}} (esquina superior derecha)",
+    "EmptySectionLine3": "en la parte superior de este bloque o administrar secciones con el panel {{-panel}}",
+    "EmptySectionLine5": "se puede encontrar en el panel de configuración {{-settingsBtn}}",
     "EnablingCondition": "Condición habilitante",
     "EnteredMoreThanAllowed": "Usted ha ingresado más del máximo permitido {{max}}",
     "EntryWasNotFound": "La entrada no se encontró en el cuestionario, favor seleccione otra",
@@ -416,6 +416,7 @@
     "SideBarScenarioEmptyLine1": "Utilice esta pestaña para ver sus escenarios.",
     "SideBarScenarioEmptyLine2": "Un escenario es una instantánea del estado del probador, puede guardarlo en el probador haciendo clic en el botón \"Guardar escenario\".",
     "SideBarScenarioName": "título del escenario",
+    "SideBarScenarioRecordNew": "Grabar nuevo escenario",
     "SideBarScenarioTitle": "Escenarios",
     "SourceOfCategories": "Fuente de categorías",
     "Test": "Prueba",
@@ -442,6 +443,7 @@
     "AttachmentName": "Nombre del adjunto",
     "CollaboratorsDescriptionSettings": "los siguientes usuarios tienen acceso a este cuestionario",
     "CommunicationError": "Error de red",
+    "PopupBlocked": "No se pudo abrir la ventana. Permita las ventanas emergentes en su navegador e inténtelo de nuevo.",
     "CopyTo": "Copiar a",
     "DataChangesReverted": "Cambios de datos revertidos",
     "Default": "Predeterminado",
@@ -584,7 +586,8 @@
     "ShowPassword": "Mostrar contraseña",
     "EmailChangeShouldBeConfirmed": "Por favor, siga las instrucciones enviadas al correo electrónico proporcionado ({0}) para confirmar el cambio de correo electrónico.",
     "PendingEmailUpdate": "Actualización pendiente a {0}",
-    "LastLoginDate": "Fecha del último inicio de sesión"
+    "LastLoginDate": "Fecha del último inicio de sesión",
+    "NotFoundPageTitle": "No encontrado"
   },
   "QuestionnaireController": {
     "Action": "Acción",

@@ -74,6 +74,7 @@
     "SideBarScenarioEmptyLine1": "Use this tab to view your scenarios.",
     "SideBarScenarioEmptyLine2": "A scenario is a snapshot of tester state, you can save it on tester by click on button \"Save Scenario\".",
     "SideBarScenarioName": "scenario title",
+    "SideBarScenarioRecordNew": "Record New Scenario",
     "SideBarSectionsCounter": "{{count}} Section:",
     "SideBarSectionsCounter_other": "{{count}} Sections:",
     "SideBarTranslationDownloadXlsx": "Download xlsx",
@@ -239,9 +240,9 @@
     "AddVariable": "Add variable",
     "EmptySectionLine1": "This section is empty.",
     "EmptySectionLine2": "You can start by using {{-addQuestionBtn}} and {{-addSubsectionBtn}} buttons",
-    "EmptySectionLine3": "on top of this block or manage sections with {{-panel}} left panel",
+    "EmptySectionLine3": "on top of this block or manage sections with the {{-panel}} side panel",
     "EmptySectionLine4": "Questionnaire name, variable, collaboration and other options",
-    "EmptySectionLine5": "can be found at {{-settingsBtn}} panel (top right corner)",
+    "EmptySectionLine5": "can be found in {{-settingsBtn}} settings",
     "NothingFound": "Nothing found",
     "Paste": "Paste",
     "QuestionAddOption": "Add category",
@@ -501,6 +502,7 @@
     "DataChangesReverted": "Data changes reverted",
     "OptionsSizeLimit": "Maximum {max_rows} rows allowed",
     "CommunicationError": "Network error",
+    "PopupBlocked": "Unable to open window. Please allow pop-ups in your browser and try again.",
     "SideBarCategoriesAddNew": "Add new categories",
     "RowAdded": "Row added",
     "OptionsCascadingListError": "\r\nYou entered an invalid input. Each line should follow the format: \"Title...ParentValue/Value[...Attachment name]\". 'Value' and 'ParentValue' must be an integer number. 'Title' must be an alpha-numeric string. 'Attachment name' is optional. No empty lines are allowed.",
@@ -584,7 +586,8 @@
     "PasswordEmailSent": "Please check your email to reset your password.",
     "EmailChangeShouldBeConfirmed": "Please follow instructions sent to provided email ({0}) to confirm email change.",
     "PendingEmailUpdate": "Pending update to {0}",
-    "LastLoginDate": "Last login"
+    "LastLoginDate": "Last login",
+    "NotFoundPageTitle": "Not found"
   },
   "QuestionnaireController": {
     "Action": "Action",

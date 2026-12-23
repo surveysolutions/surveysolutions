@@ -74,6 +74,7 @@
     "SideBarScenarioEmptyLine1": "Use esta aba para visualizar seus cenários.",
     "SideBarScenarioEmptyLine2": "Um cenário é um instantâneo do estado do testador, você pode salvá-lo no testador clicando no botão \"Salvar Cenário\".",
     "SideBarScenarioName": "título do cenário",
+    "SideBarScenarioRecordNew": "Gravar novo cenário",
     "SideBarSectionsCounter": "{{count}} Seção:",
     "SideBarSectionsCounter_other": "{{count}} Seções:",
     "SideBarTranslationDownloadXlsx": "Baixar xlsx",
@@ -238,9 +239,9 @@
     "AddVariable": "Adicionar variável",
     "EmptySectionLine1": "Esta seção está vazia.",
     "EmptySectionLine2": "Você pode começar usando os botões {{-addQuestionBtn}} e {{-addSubsectionBtn}}",
-    "EmptySectionLine3": "no topo deste bloco ou gerenciar seções com o painel {{-panel}} à esquerda",
+    "EmptySectionLine3": "no topo deste bloco ou gerenciar seções com o painel {{-panel}}",
     "EmptySectionLine4": "Nome do questionário, variável, colaboração e outras opções",
-    "EmptySectionLine5": "podem ser encontrados no painel {{-settingsBtn}} (canto superior direito)",
+    "EmptySectionLine5": "podem ser encontrados nas configurações {{-settingsBtn}}",
     "NothingFound": "Nada encontrado",
     "Paste": "Colar",
     "QuestionAddOption": "Adicionar categoria",
@@ -500,6 +501,7 @@
     "DataChangesReverted": "Alterações de dados revertidas",
     "OptionsSizeLimit": "Máximo de {max_rows} linhas permitidas",
     "CommunicationError": "Erro de rede",
+    "PopupBlocked": "Não foi possível abrir a janela. Permita pop-ups no navegador e tente novamente.",
     "SideBarCategoriesAddNew": "Adicionar novas categorias",
     "RowAdded": "Linha adicionada",
     "OptionsCascadingListError": "\n  Você inseriu uma entrada inválida. Cada linha deve seguir o formato: \"Título...ValorPai/Valor[...Nome do anexo]\". 'Valor' e 'ValorPai' devem ser números inteiros. 'Título' deve ser uma string alfanumérica. 'Nome do anexo' é opcional. Não são permitidas linhas vazias.",
@@ -584,7 +586,8 @@
     "PasswordEmailSent": "Por favor, verifique seu e-mail para redefinir sua senha.",
     "EmailChangeShouldBeConfirmed": "Por favor, siga as instruções enviadas para o e-mail fornecido ({0}) para confirmar a alteração de e-mail.",
     "PendingEmailUpdate": "Atualização pendente para {0}",
-    "LastLoginDate": "Data do último login"
+    "LastLoginDate": "Data do último login",
+    "NotFoundPageTitle": "Não encontrado"
   },
   "QuestionnaireController": {
     "Action": "Ação",

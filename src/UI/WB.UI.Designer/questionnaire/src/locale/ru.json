@@ -177,9 +177,9 @@
     "AddVariable": "Добавить переменную",
     "EmptySectionLine1": "Секция пустая.",
     "EmptySectionLine2": "Начать следует используя кнопки {{-addQuestionBtn}} и {{-addSubsectionBtn}}",
-    "EmptySectionLine3": "вверху этого блока или изменить секции используя {{-panel}} панель слева",
+    "EmptySectionLine3": "вверху этого блока или изменить секции используя панель {{-panel}}",
     "EmptySectionLine4": "Переменная опросника, название, настройки доступа и другие опции ",
-    "EmptySectionLine5": "можно изменить используя {{-settingsBtn}} панель (вверху справа)",
+    "EmptySectionLine5": "можно изменить в настройках {{-settingsBtn}}",
     "NothingFound": "Ничего не найдено",
     "Paste": "Вставить",
     "QuestionAddOption": "Добавить категорию",
@@ -441,6 +441,7 @@
     "SideBarScenarioTitle": "Сценарии",
     "SideBarScenarioName": "заголовок сценария",
     "Run": "Выполнить",
+    "SideBarScenarioRecordNew": "Записать новый сценарий",
     "View": "Просмотреть",
     "ScenarioDetails": "Сценарий",
     "ChooseLanguageTitle": "Пожалуйста, выберите перевод",
@@ -491,6 +492,7 @@
     "OptionsSizeLimit": "Максимально допустимо только {max_rows} строк",
     "CommunicationError": "Ошибка сети",
     "SideBarCategoriesAddNew": "Добавить новую категорию",
+    "PopupBlocked": "Не удалось открыть окно. Разрешите всплывающие окна в браузере и повторите попытку.",
     "RowAdded": "Строка добавлена",
     "OptionsCascadingListError": "Ввод не верен. Каждая строка должна следовать следующему формату: \"Текст...Родительское/\nЗначение\". 'Текст' должен содержать символы или цифры. 'Значение' должно быть целочисленным. Пустые строки не разрешены.",
     "ShowParentValues": "Показать родительские значения",
@@ -584,7 +586,8 @@
     "Forum": "Форум",
     "EmailChangeShouldBeConfirmed": "Следуйте инструкциям, отправленным на указанный адрес электронной почты ({0}), чтобы подтвердить изменение адреса электронной почты.",
     "PendingEmailUpdate": "Запрошено изменение на {0}",
-    "LastLoginDate": "Дата последнего входа"
+    "LastLoginDate": "Дата последнего входа",
+    "NotFoundPageTitle": "Не найден"
   },
   "QuestionnaireController": {
     "Action": "Действие",

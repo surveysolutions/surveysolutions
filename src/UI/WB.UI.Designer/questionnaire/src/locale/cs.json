@@ -44,6 +44,7 @@
     "CollaboratorsSettings": "Kolaboranti",
     "CommentEditorResolve": "Vyřešit",
     "CommunicationError": "Chyba sítě",
+    "PopupBlocked": "Okno nelze otevřít. Povolte v prohlížeči vyskakovací okna a zkuste to znovu.",
     "CompilationErrorsCounter": "Byla nalezena chyba {{count}}",
     "CompilationErrorsCounter_other": "Nalezeny chyby {{count}}",
     "CompilationLabel": "Kompilace:",
@@ -73,9 +74,9 @@
     "EditorShowComments": "Zobrazit komentáře ({{count}})",
     "EmptySectionLine1": "Tato sekce je prázdná.",
     "EmptySectionLine2": "Můžete začít pomocí tlačítek {{-addQuestionBtn}} a {{-addSubsectionBtn}}",
-    "EmptySectionLine3": "v horní části tohoto bloku nebo spravovat sekce pomocí {{-panel}} levého panelu",
+    "EmptySectionLine3": "v horní části tohoto bloku nebo spravovat sekce pomocí panelu {{-panel}}",
     "EmptySectionLine4": "Název dotazníku, proměnná, spolupráce a další možnosti",
-    "EmptySectionLine5": "najdete na panelu {{-settingsBtn}} (v pravém horním rohu)",
+    "EmptySectionLine5": "najdete v nastavení {{-settingsBtn}}",
     "EnablingCondition": "Podmínka povolení",
     "EnteredMoreThanAllowed": "Zadali jste více než maximální povolené {{max}}",
     "EntityComment": "Nový komentář",
@@ -421,6 +422,7 @@
     "SideBarScenarioEmptyLine1": "Tato karta slouží k zobrazení scénářů.",
     "SideBarScenarioEmptyLine2": "Scénář je snímek stavu testeru, který můžete uložit na testeru kliknutím na tlačítko \"Uložit scénář\".",
     "SideBarScenarioName": "Název scénáře",
+    "SideBarScenarioRecordNew": "Zaznamenat nový scénář",
     "SideBarScenarioTitle": "Scénáře",
     "SideBarSectionsCounter": "{{count}} Oddíl:",
     "SideBarSectionsCounter_other": "{{count}} Sekce:",
@@ -584,7 +586,8 @@
     "UserNameExists": "Uživatelské jméno již existuje. Zadejte jiné uživatelské jméno.",
     "UserNameForEmailExists": "Uživatelské jméno pro tuto e-mailovou adresu již existuje. Zadejte prosím jinou e-mailovou adresu.",
     "Welcome": "Vítejte v Survey Solutions",
-    "LastLoginDate": "Datum posledního přihlášení"
+    "LastLoginDate": "Datum posledního přihlášení",
+    "NotFoundPageTitle": "Nenalezeno"
   },
   "QuestionnaireController": {
     "Action": "Akce",

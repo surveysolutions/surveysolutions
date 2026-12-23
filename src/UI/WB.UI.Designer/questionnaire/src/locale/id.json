@@ -74,6 +74,7 @@
     "SideBarScenarioEmptyLine1": "Gunakan tab ini untuk melihat skenario Anda.",
     "SideBarScenarioEmptyLine2": "Skenario adalah cuplikan status penguji, Anda dapat menyimpannya di penguji dengan mengklik tombol \"Simpan Skenario\".",
     "SideBarScenarioName": "judul skenario",
+    "SideBarScenarioRecordNew": "Rekam Skenario Baru",
     "SideBarSectionsCounter": "Bagian {{count}}:",
     "SideBarSectionsCounter_other": "Bagian {{count}}:",
     "SideBarTranslationDownloadXlsx": "Unduh xlsx.dll",
@@ -239,9 +240,9 @@
     "AddVariable": "Tambahkan variabel",
     "EmptySectionLine1": "Bagian ini kosong.",
     "EmptySectionLine2": "Anda dapat memulai dengan menggunakan tombol {{-addQuestionBtn}} dan {{-addSubsectionBtn}}",
-    "EmptySectionLine3": "di atas blok ini atau kelola bagian dengan panel kiri {{-panel}}",
+    "EmptySectionLine3": "di atas blok ini atau kelola bagian dengan panel {{-panel}}",
     "EmptySectionLine4": "Nama kuesioner, variabel, kolaborasi, dan opsi lainnya",
-    "EmptySectionLine5": "dapat ditemukan di panel {{-settingsBtn}} (pojok kanan atas)",
+    "EmptySectionLine5": "dapat ditemukan di pengaturan {{-settingsBtn}}",
     "NothingFound": "Tidak ada yang ditemukan",
     "Paste": "Pasta",
     "QuestionAddOption": "Tambahkan kategori",
@@ -501,6 +502,7 @@
     "DataChangesReverted": "Perubahan data dikembalikan",
     "OptionsSizeLimit": "Baris maksimum {max_rows} yang diperbolehkan",
     "CommunicationError": "Kesalahan jaringan",
+    "PopupBlocked": "Jendela tidak dapat dibuka. Izinkan pop-up di browser Anda, lalu coba lagi.",
     "SideBarCategoriesAddNew": "Tambahkan kategori baru",
     "RowAdded": "Baris ditambahkan",
     "OptionsCascadingListError": "Anda memasukkan input yang tidak valid. Setiap baris harus mengikuti format: \"Judul...ParentValue/Value[...Nama lampiran]\". 'Value' dan 'ParentValue' harus berupa bilangan bulat. 'Judul' harus berupa string alfanumerik. 'Nama lampiran' adalah opsional. Tidak ada baris kosong yang diperbolehkan.",
@@ -584,7 +586,8 @@
     "PasswordEmailSent": "Silakan periksa email Anda untuk mengatur ulang kata sandi Anda.",
     "EmailChangeShouldBeConfirmed": "Silakan ikuti instruksi yang dikirim ke email yang disediakan ({0}) untuk mengonfirmasi perubahan email.",
     "PendingEmailUpdate": "Menunggu pembaruan ke {0}",
-    "LastLoginDate": "Masuk terakhir"
+    "LastLoginDate": "Masuk terakhir",
+    "NotFoundPageTitle": "Tidak ditemukan"
   },
   "QuestionnaireController": {
     "Action": "Tindakan",

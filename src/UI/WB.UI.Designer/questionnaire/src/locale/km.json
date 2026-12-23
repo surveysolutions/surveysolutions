@@ -74,6 +74,7 @@
     "SideBarScenarioEmptyLine1": "ប្រើផ្ទាំងនេះដើម្បីមើលសេណារីយ៉ូរបស់អ្នក។",
     "SideBarScenarioEmptyLine2": "សេណារីយ៉ូគឺជារូបថតនៃស្ថានភាពអ្នកសាកល្បង អ្នកអាចរក្សាទុកវានៅលើអ្នកសាកល្បងដោយចុចលើប៊ូតុង \"រក្សាទុកសេណារីយ៉ូ\" ។",
     "SideBarScenarioName": "ចំណងជើងសេណារីយ៉ូ",
+    "SideBarScenarioRecordNew": "កត់ត្រាសេណារីយ៉ូថ្មី",
     "SideBarSectionsCounter": "ផ្នែក {{count}}៖",
     "SideBarSectionsCounter_other": "ផ្នែក {{count}}៖",
     "SideBarTranslationDownloadXlsx": "ទាញយក xlsx",
@@ -239,9 +240,9 @@
     "AddVariable": "បន្ថែមអថេរ",
     "EmptySectionLine1": "ផ្នែកនេះគឺទទេ។",
     "EmptySectionLine2": "អ្នកអាចចាប់ផ្តើមដោយប្រើប៊ូតុង {{-addQuestionBtn}} និង {{-addSubsectionBtn}}",
-    "EmptySectionLine3": "នៅផ្នែកខាងលើនៃប្លុកនេះ ឬគ្រប់គ្រងផ្នែកដោយប្រើបន្ទះខាងឆ្វេង {{-panel}}",
+    "EmptySectionLine3": "នៅផ្នែកខាងលើនៃប្លុកនេះ ឬគ្រប់គ្រងផ្នែកដោយប្រើបន្ទះ {{-panel}}",
     "EmptySectionLine4": "ឈ្មោះកម្រងសំណួរ អថេរ សហការ និងជម្រើសផ្សេងទៀត។",
-    "EmptySectionLine5": "អាចរកបាននៅបន្ទះ {{-settingsBtn}} (ជ្រុងខាងស្តាំខាងលើ)",
+    "EmptySectionLine5": "អាចរកបាននៅការកំណត់ {{-settingsBtn}}",
     "NothingFound": "រកមិនឃើញអ្វីទេ។",
     "Paste": "បិទភ្ជាប់",
     "QuestionAddOption": "បន្ថែមប្រភេទ",
@@ -501,6 +502,7 @@
     "DataChangesReverted": "ការផ្លាស់ប្តូរទិន្នន័យបានត្រលប់មកវិញ",
     "OptionsSizeLimit": "ជួរអតិបរមា {max_rows} ត្រូវបានអនុញ្ញាត",
     "CommunicationError": "កំហុសបណ្តាញ",
+    "PopupBlocked": "មិនអាចបើកបង្អួចបានទេ។ សូមអនុញ្ញាតបង្អួចលេចឡើងក្នុងកម្មវិធីរុករករបស់អ្នក ហើយព្យាយាមម្តងទៀត។",
     "SideBarCategoriesAddNew": "បន្ថែមប្រភេទថ្មី។",
     "RowAdded": "ជួរដេកត្រូវបានបន្ថែម",
     "OptionsCascadingListError": "អ្នកបានបញ្ចូលការបញ្ចូលមិនត្រឹមត្រូវ។ បន្ទាត់នីមួយៗគួរតែធ្វើតាមទម្រង់៖ \"ចំណងជើង...ParentValue/Value[...Attachment name]\"។ 'តម្លៃ' និង 'ParentValue' ត្រូវតែជាចំនួនគត់។ 'ចំណងជើង' ត្រូវតែជាខ្សែអក្សរអាល់ហ្វា។ 'ឈ្មោះឯកសារភ្ជាប់' គឺស្រេចចិត្ត។ គ្មានបន្ទាត់ទទេត្រូវបានអនុញ្ញាត។",
@@ -584,7 +586,8 @@
     "PasswordEmailSent": "សូមពិនិត្យមើលអ៊ីមែលរបស់អ្នកដើម្បីកំណត់ពាក្យសម្ងាត់របស់អ្នកឡើងវិញ។",
     "EmailChangeShouldBeConfirmed": "សូមធ្វើតាមការណែនាំដែលបានផ្ញើទៅកាន់អ៊ីមែលដែលបានផ្តល់ ({0}) ដើម្បីបញ្ជាក់ការផ្លាស់ប្តូរអ៊ីមែល។",
     "PendingEmailUpdate": "កំពុងរង់ចាំការអាប់ដេតទៅ {0}",
-    "LastLoginDate": "ការចូលចុងក្រោយ"
+    "LastLoginDate": "ការចូលចុងក្រោយ",
+    "NotFoundPageTitle": "រកមិនឃើញ"
   },
   "QuestionnaireController": {
     "Action": "សកម្មភាព",

@@ -44,6 +44,7 @@
     "CollaboratorsSettings": "Співробітники",
     "CommentEditorResolve": "Вирішити",
     "CommunicationError": "Помилка мережі",
+    "PopupBlocked": "Не вдалося відкрити вікно. Дозвольте спливаючі вікна у браузері та спробуйте ще раз.",
     "CompilationErrorsCounter": "знайдено {{count}} помилку",
     "CompilationErrorsCounter_other": "знайдено {{count}} помилок",
     "CompilationLabel": "Компіляція:",
@@ -73,9 +74,9 @@
     "EditorShowComments": "Показати коментарі ({{count}})",
     "EmptySectionLine1": "Цей розділ порожній.",
     "EmptySectionLine2": "Ви можете почати за допомогою кнопок {{-addQuestionBtn}} та {{-addSubsectionBtn}}",
-    "EmptySectionLine3": "зверху цього блоку або керуйте розділами за допомогою лівої панелі {{-panel}}",
+    "EmptySectionLine3": "зверху цього блоку або керуйте розділами за допомогою панелі {{-panel}}",
     "EmptySectionLine4": "Назва анкети, змінна, співпраця та інші параметри",
-    "EmptySectionLine5": "можна знайти на панелі {{-settingsBtn}} (верхній правий кут)",
+    "EmptySectionLine5": "можна знайти в налаштуваннях {{-settingsBtn}}",
     "EnablingCondition": "Умова включення",
     "EnteredMoreThanAllowed": "Ви ввели більше, ніж дозволено {{max}}",
     "EntityComment": "Новий коментар",
@@ -421,6 +422,7 @@
     "SideBarScenarioEmptyLine1": "Використовуйте цю вкладку для перегляду сценаріїв.",
     "SideBarScenarioEmptyLine2": "Сценарій - це знімок стану тестера, ви можете зберегти його на Web-Tester, натиснувши кнопку \"Зберегти сценарій\".",
     "SideBarScenarioName": "назва сценарію",
+    "SideBarScenarioRecordNew": "Записати новий сценарій",
     "SideBarScenarioTitle": "Сценарії",
     "SideBarSectionsCounter": "{{count}} Розділ:",
     "SideBarSectionsCounter_other": "{{count}} Розділи:",
@@ -584,7 +586,8 @@
     "UserNameExists": "Ім'я користувача вже існує. Будь ласка, введіть інше ім'я користувача.",
     "UserNameForEmailExists": "Ім'я користувача для цієї адреси електронної пошти вже існує. Будь ласка, введіть іншу адресу електронної пошти.",
     "Welcome": "Ласкаво просимо до Survey Solutions",
-    "LastLoginDate": "Дата останнього входу"
+    "LastLoginDate": "Дата останнього входу",
+    "NotFoundPageTitle": "Не знайдено"
   },
   "QuestionnaireController": {
     "Action": "Дія",
