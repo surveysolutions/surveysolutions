@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -14,7 +15,7 @@ namespace WB.Core.Infrastructure.CommandBus
     {
         #region Handlers
 
-        private static readonly Dictionary<string, HandlerDescriptor> Handlers = new Dictionary<string, HandlerDescriptor>();
+        private static readonly ConcurrentDictionary<string, HandlerDescriptor> Handlers = new ConcurrentDictionary<string, HandlerDescriptor>();
 
         private class HandlerDescriptor
         {
@@ -236,7 +237,7 @@ namespace WB.Core.Infrastructure.CommandBus
             var configuration = new CommandHandlerConfiguration<TAggregate, TCommand>();
             configurer?.Invoke(configuration);
 
-            Handlers.Add(commandName, new HandlerDescriptor(
+            Handlers[commandName] = new HandlerDescriptor(
                 typeof(TAggregate),
                 isInitializer: isInitializer,
                 isStateless: isStateless,
@@ -244,7 +245,7 @@ namespace WB.Core.Infrastructure.CommandBus
                 handler: (command, aggregate) => commandHandler.Invoke((TCommand)command, (TAggregate)aggregate),
                 validators: configuration.GetValidators(),
                 postProcessors: configuration.GetPostProcessors(),
-                preProcessors: configuration.GetPreProcessors()));
+                preProcessors: configuration.                GetPreProcessors());
         }
 
         public static bool Contains(ICommand command)
