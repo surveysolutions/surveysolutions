@@ -17,15 +17,13 @@ namespace WB.UI.Headquarters.Controllers
     {
 
         private readonly ITabletInformationService tabletInformationService;
-        private readonly IUserViewFactory userViewFactory;
         private readonly ILogger<DiagnosticsController> logger;
         private readonly IAuthorizedUser authorizedUser;
 
         public DiagnosticsController(ITabletInformationService tabletInformationService, 
-            IUserViewFactory userViewFactory, ILogger<DiagnosticsController> logger, IAuthorizedUser authorizedUser)
+            ILogger<DiagnosticsController> logger, IAuthorizedUser authorizedUser)
         {
             this.tabletInformationService = tabletInformationService;
-            this.userViewFactory = userViewFactory;
             this.logger = logger;
             this.authorizedUser = authorizedUser;
         }
@@ -38,6 +36,7 @@ namespace WB.UI.Headquarters.Controllers
             return View(model);
         }
         
+        [WB.UI.Headquarters.Code.Workspaces.AllowAdministrationWorkspace]
         [ActivePage(MenuItem.AuditLog)]
         public IActionResult AuditLog()
         {
@@ -50,10 +49,12 @@ namespace WB.UI.Headquarters.Controllers
         [ActivePage(MenuItem.Administration_InterviewPackages)]
         public IActionResult InterviewPackages() => View();
 
+        [WB.UI.Headquarters.Code.Workspaces.AllowAdministrationWorkspace]
         [AntiForgeryFilter]
         [ActivePage(MenuItem.Administration_TabletInfo)]
         public IActionResult TabletInfos() => View();
 
+        [WB.UI.Headquarters.Code.Workspaces.AllowAdministrationWorkspace]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<ActionResult> TabletInfos(IFormFile file)
@@ -69,7 +70,7 @@ namespace WB.UI.Headquarters.Controllers
                     this.tabletInformationService.SaveTabletInformation(
                         content: ms.ToArray(),
                         androidId: @"manual-restore",
-                        user: this.userViewFactory.GetUser(new UserViewInputModel(this.authorizedUser.Id)));
+                        user: new UserView { PublicKey = this.authorizedUser.Id, UserName = this.authorizedUser.UserName });
                 }
             }
             catch (Exception exception)

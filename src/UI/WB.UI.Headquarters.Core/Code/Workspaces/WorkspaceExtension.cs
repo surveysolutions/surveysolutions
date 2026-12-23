@@ -28,6 +28,17 @@ namespace WB.UI.Headquarters.Code.Workspaces
             app.UseMiddleware<WorkspaceRedirectMiddleware>();
         }
 
+        public static void UseAdministrationWorkspaceCompatibility(this IApplicationBuilder app)
+        {
+            app.UseMiddleware<AdministrationWorkspaceCompatibilityMiddleware>();
+        }
+
+        public static void UseWorkspaceAuthentication(this IApplicationBuilder app)
+        {
+            app.UseWhen(context => !AdministrationWorkspaceCompatibilityMiddleware.IsRejectedRequestErrorPage(context),
+                branch => branch.UseAuthentication());
+        }
+
         public static void AddWorkspaceAwareHttpClient<TApi, TConfigurator, THandler>(
             this IServiceCollection services,
             RefitSettings? refitSettings = null,

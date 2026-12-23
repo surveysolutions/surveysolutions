@@ -7,6 +7,7 @@ using WB.UI.Headquarters.Services;
 
 namespace WB.UI.Headquarters.Controllers.Api
 {
+    [AllowAdministrationWorkspace]
     public class DownloadApiController : ControllerBase
     { 
         private readonly IClientApkProvider clientApkProvider;

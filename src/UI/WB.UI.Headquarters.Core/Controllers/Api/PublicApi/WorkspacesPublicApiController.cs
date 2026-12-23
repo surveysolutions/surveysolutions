@@ -30,6 +30,7 @@ namespace WB.UI.Headquarters.Controllers.Api.PublicApi
     [Route("api/v1/workspaces")]
     [Localizable(false)]
     [PublicApiJson]
+    [AllowAdministrationWorkspace]
     public class WorkspacesPublicApiController : ControllerBase
     {
         private readonly IWorkspacesStorage workspaces;

@@ -336,6 +336,7 @@ namespace WB.UI.Headquarters.Controllers.Api
         }
 
         [HttpGet]
+        [WB.UI.Headquarters.Code.Workspaces.AllowAdministrationWorkspace]
         public IActionResult GetSystemLog(DataTableRequest request, [FromQuery] string exportType)
         {
             if (!string.IsNullOrEmpty(exportType))
@@ -359,6 +360,7 @@ namespace WB.UI.Headquarters.Controllers.Api
         }
         
         [HttpGet]
+        [WB.UI.Headquarters.Code.Workspaces.AllowAdministrationWorkspace]
         public IActionResult GetAllSystemLogFile([FromQuery] string exportType)
         {
             Enum.TryParse(exportType, true, out ExportFileType type);
