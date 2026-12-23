@@ -65,7 +65,7 @@ namespace WB.UI.Supervisor.Services.Implementation
             return Task.CompletedTask;
         }
 
-        public override Task NavigateToLoginAsync()
+        public override Task<bool> NavigateToLoginAsync()
         {
             this.log.Trace("Navigating to LoginViewModel");
             return this.NavigateToAsync<LoginViewModel>();
