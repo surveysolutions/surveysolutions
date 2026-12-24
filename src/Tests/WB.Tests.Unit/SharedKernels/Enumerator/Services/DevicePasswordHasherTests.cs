@@ -4,9 +4,9 @@ using System.Security.Cryptography;
 using System.Text;
 using NUnit.Framework;
 using WB.Core.GenericSubdomains.Portable;
-using WB.UI.Shared.Enumerator.Services;
+using WB.Core.SharedKernels.Enumerator.Implementation.Services;
 
-namespace WB.Tests.Android.Instrumentation.Services
+namespace WB.Tests.Unit.SharedKernels.Enumerator.Services
 {
     [TestFixture]
     [TestOf(typeof(DevicePasswordHasher))]

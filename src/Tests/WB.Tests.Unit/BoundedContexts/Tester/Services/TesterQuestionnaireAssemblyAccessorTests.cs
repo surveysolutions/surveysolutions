@@ -5,9 +5,9 @@ using System.Linq;
 using Moq;
 using NUnit.Framework;
 using WB.Core.Infrastructure.FileSystem;
-using WB.UI.Tester.Infrastructure.Internals.Storage;
+using WB.Core.BoundedContexts.Tester.Implementation.Services;
 
-namespace WB.Tests.Android.Instrumentation.Services
+namespace WB.Tests.Unit.BoundedContexts.Tester.Services
 {
     [TestFixture]
     [TestOf(typeof(TesterQuestionnaireAssemblyAccessor))]

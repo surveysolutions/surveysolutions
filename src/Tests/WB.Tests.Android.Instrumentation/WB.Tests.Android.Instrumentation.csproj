@@ -50,10 +50,6 @@
       <GlobalPropertiesToRemove>RuntimeIdentifier</GlobalPropertiesToRemove>
       <AdditionalProperties>GenerateRuntimeConfigurationFiles=false</AdditionalProperties>
     </ProjectReference>
-    <ProjectReference Include="..\..\UI\Tester\WB.UI.Tester\WB.UI.Tester.csproj">
-      <GlobalPropertiesToRemove>RuntimeIdentifier</GlobalPropertiesToRemove>
-      <AdditionalProperties>GenerateRuntimeConfigurationFiles=false</AdditionalProperties>
-    </ProjectReference>
     <ProjectReference Include="..\..\Core\SharedKernels\Enumerator\Enumerator\WB.Core.SharedKernels.Enumerator.csproj" />
   </ItemGroup>
 
