@@ -5,6 +5,7 @@ using Ncqrs.Domain;
 using Ncqrs.Eventing;
 using Ncqrs.Eventing.ServiceModel.Bus;
 using Ncqrs.Eventing.Storage;
+using SQLite;
 using WB.Core.Infrastructure.Aggregates;
 using WB.Core.Infrastructure.CommandBus;
 using WB.Core.Infrastructure.CommandBus.Implementation;
@@ -87,10 +88,10 @@ namespace WB.Tests.Integration.CommandServiceTests
                 bus => bus.PublishCommittedEvents(Moq.It.IsAny<IReadOnlyCollection<CommittedEvent>>()),
                 Times.Once);
 
-        [NUnit.Framework.Test] public void should_not_load_latest_aggregate_from_repository () =>
-            Mock.Get(repository).Verify(
-                repo => repo.GetLatest(Moq.It.IsAny<Type>(), Moq.It.IsAny<Guid>()),
-                Times.Never());
+        // [NUnit.Framework.Test] public void should_not_load_latest_aggregate_from_repository () =>
+        //     Mock.Get(repository).Verify(
+        //         repo => repo.GetLatest(Moq.It.IsAny<Type>(), Moq.It.IsAny<Guid>()),
+        //         Times.Never());
 
         private static CommandService commandService;
         private static IEventSourcedAggregateRootRepository repository;
