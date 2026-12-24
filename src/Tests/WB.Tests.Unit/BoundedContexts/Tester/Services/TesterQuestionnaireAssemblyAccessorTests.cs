@@ -2,11 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using WB.Core.Infrastructure.FileSystem;
-using WB.UI.Tester.Infrastructure.Internals.Storage;
+using WB.Core.BoundedContexts.Tester.Implementation.Services;
 
 namespace WB.Tests.Unit.BoundedContexts.Tester.Services
 {
@@ -41,17 +40,17 @@ namespace WB.Tests.Unit.BoundedContexts.Tester.Services
             accessor.StoreAssembly(questionnaireId, 1, Convert.ToBase64String(new byte[] { 1 }));
             accessor.StoreAssembly(questionnaireId, 2, Convert.ToBase64String(new byte[] { 2 }));
 
-            files.Should().NotContainKey(leftoverAssemblyPath);
-            accessor.GetAssemblyAsByteArray(questionnaireId, 1).Should().Equal(1);
-            accessor.GetAssemblyAsByteArray(questionnaireId, 2).Should().Equal(2);
-            accessor.IsQuestionnaireAssemblyExists(questionnaireId, 1).Should().BeTrue();
-            accessor.IsQuestionnaireAssemblyExists(questionnaireId, 3).Should().BeFalse();
-            accessor.GetAssemblyAsByteArray(questionnaireId, 3).Should().BeNull();
+            Assert.That(files.ContainsKey(leftoverAssemblyPath), Is.False);
+            Assert.That(accessor.GetAssemblyAsByteArray(questionnaireId, 1), Is.EqualTo(new byte[] { 1 }));
+            Assert.That(accessor.GetAssemblyAsByteArray(questionnaireId, 2), Is.EqualTo(new byte[] { 2 }));
+            Assert.That(accessor.IsQuestionnaireAssemblyExists(questionnaireId, 1), Is.True);
+            Assert.That(accessor.IsQuestionnaireAssemblyExists(questionnaireId, 3), Is.False);
+            Assert.That(accessor.GetAssemblyAsByteArray(questionnaireId, 3), Is.Null);
 
             accessor.RemoveAssembly(questionnaireId, 1);
 
-            accessor.IsQuestionnaireAssemblyExists(questionnaireId, 1).Should().BeFalse();
-            accessor.GetAssemblyAsByteArray(questionnaireId, 2).Should().Equal(2);
+            Assert.That(accessor.IsQuestionnaireAssemblyExists(questionnaireId, 1), Is.False);
+            Assert.That(accessor.GetAssemblyAsByteArray(questionnaireId, 2), Is.EqualTo(new byte[] { 2 }));
         }
     }
 }
