@@ -15,6 +15,7 @@ namespace WB.Tests.Unit.Designer.CommonWeb
     [TestOf(typeof(MailSender))]
     internal class MailSenderTests
     {
+        [Ignore("This test is ignored because it requires a real SMTP server to run. It can be enabled for manual testing.")]
         [Test]
         public async Task SendEmailAsync_when_smtp_server_stalls_should_cancel_send_and_close_connection()
         {
