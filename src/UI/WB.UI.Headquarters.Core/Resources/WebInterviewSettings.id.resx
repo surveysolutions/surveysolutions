@@ -214,4 +214,9 @@
   <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>Kelompok email pengingat lain sedang dikirim.</value></data>
   <data name="ReminderSchedulingFailed" xml:space="preserve"><value>Pengiriman email pengingat tidak dapat dijadwalkan.</value></data>
   <data name="ReminderStatusUnavailable" xml:space="preserve"><value>Status pengiriman pengingat saat ini tidak tersedia. Klik KIRIM SEKARANG lagi untuk melanjutkan pemantauan permintaan ini.</value></data>
+  <data name="UnresolvedReminderDeliveriesTitle" xml:space="preserve"><value>Pengiriman pengingat belum terselesaikan ({{count}})</value></data>
+  <data name="UnresolvedReminderDeliveriesHelp" xml:space="preserve"><value>Pengiriman email pengingat ini tidak dapat dikonfirmasi. Tandai email sebagai terkirim untuk mencegah pengiriman ulang, atau lepaskan klaim hanya setelah memastikan email tidak terkirim. Klaim yang dilepaskan tidak akan dikirim ulang secara otomatis.</value></data>
+  <data name="MarkReminderDelivered" xml:space="preserve"><value>Tandai telah terkirim</value></data>
+  <data name="ReleaseReminderDeliveryClaim" xml:space="preserve"><value>Lepaskan klaim</value></data>
+  <data name="LoadMoreReminderDeliveries" xml:space="preserve"><value>Muat lainnya</value></data>
 </root>

@@ -29,8 +29,7 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
         public async Task DeleteAsync(QuestionnaireIdentity questionnaireIdentity)
         {
             // Held until the transaction completes, so a sender cannot overwrite the claims cleanup.
-            await ReminderEmailSendLock.AcquireDeliveryAsync(sessionFactory, questionnaireIdentity)
-                .ConfigureAwait(false);
+            await AcquireDeliveryLockAsync(questionnaireIdentity).ConfigureAwait(false);
 
             var queryText = $"DELETE FROM invitations as i " +
                             $"USING assignments as a " +
@@ -52,10 +51,14 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
                 questionnaireIdentity,
                 deletedInvitationIds.ToHashSet());
         }
+
+        public Task AcquireDeliveryLockAsync(QuestionnaireIdentity questionnaireIdentity) =>
+            ReminderEmailSendLock.AcquireDeliveryAsync(sessionFactory, questionnaireIdentity);
     }
 
     public interface IInvitationsDeletionService
     {
+        Task AcquireDeliveryLockAsync(QuestionnaireIdentity questionnaireIdentity);
         Task DeleteAsync(QuestionnaireIdentity questionnaireIdentity);
     }
 }

@@ -323,4 +323,9 @@
   <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>Outro lote de emails de lembrete está a ser enviado.</value></data>
   <data name="ReminderSchedulingFailed" xml:space="preserve"><value>Não foi possível agendar o envio dos emails de lembrete.</value></data>
   <data name="ReminderStatusUnavailable" xml:space="preserve"><value>O estado do envio dos lembretes não está disponível de momento. Clique novamente em ENVIAR AGORA para retomar o acompanhamento deste pedido.</value></data>
+  <data name="UnresolvedReminderDeliveriesTitle" xml:space="preserve"><value>Entregas de lembretes não resolvidas ({{count}})</value></data>
+  <data name="UnresolvedReminderDeliveriesHelp" xml:space="preserve"><value>Não foi possível confirmar a entrega destes e-mails de lembrete. Marque um e-mail como entregue para evitar um novo envio ou liberte a reserva apenas depois de confirmar que não foi entregue. As reservas libertadas não são reenviadas automaticamente.</value></data>
+  <data name="MarkReminderDelivered" xml:space="preserve"><value>Marcar como entregue</value></data>
+  <data name="ReleaseReminderDeliveryClaim" xml:space="preserve"><value>Liberar reserva</value></data>
+  <data name="LoadMoreReminderDeliveries" xml:space="preserve"><value>Carregar mais</value></data>
 </root>

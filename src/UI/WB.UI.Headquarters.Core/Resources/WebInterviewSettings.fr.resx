@@ -323,4 +323,9 @@
   <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>Un autre lot d'e-mails de rappel est en cours d'envoi.</value></data>
   <data name="ReminderSchedulingFailed" xml:space="preserve"><value>L'envoi des e-mails de rappel n'a pas pu être planifié.</value></data>
   <data name="ReminderStatusUnavailable" xml:space="preserve"><value>L'état de l'envoi des rappels est actuellement indisponible. Cliquez de nouveau sur ENVOYER MAINTENANT pour reprendre le suivi de cette demande.</value></data>
+  <data name="UnresolvedReminderDeliveriesTitle" xml:space="preserve"><value>Envois de rappels non résolus ({{count}})</value></data>
+  <data name="UnresolvedReminderDeliveriesHelp" xml:space="preserve"><value>La livraison de ces e-mails de rappel n'a pas pu être confirmée. Marquez un e-mail comme livré pour éviter un nouvel envoi, ou libérez sa réservation uniquement après avoir confirmé qu'il n'a pas été livré. Les réservations libérées ne sont pas renvoyées automatiquement.</value></data>
+  <data name="MarkReminderDelivered" xml:space="preserve"><value>Marquer comme livré</value></data>
+  <data name="ReleaseReminderDeliveryClaim" xml:space="preserve"><value>Libérer la réservation</value></data>
+  <data name="LoadMoreReminderDeliveries" xml:space="preserve"><value>Charger plus</value></data>
 </root>

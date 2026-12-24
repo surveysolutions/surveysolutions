@@ -322,4 +322,9 @@
   <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>Un alt lot de e-mailuri de reamintire este în curs de trimitere.</value></data>
   <data name="ReminderSchedulingFailed" xml:space="preserve"><value>Trimiterea e-mailurilor de reamintire nu a putut fi programată.</value></data>
   <data name="ReminderStatusUnavailable" xml:space="preserve"><value>Starea trimiterii mementourilor nu este disponibilă momentan. Faceți clic din nou pe TRIMITE ACUM pentru a relua urmărirea acestei solicitări.</value></data>
+  <data name="UnresolvedReminderDeliveriesTitle" xml:space="preserve"><value>Livrări de mementouri nerezolvate ({{count}})</value></data>
+  <data name="UnresolvedReminderDeliveriesHelp" xml:space="preserve"><value>Livrarea acestor e-mailuri de reamintire nu a putut fi confirmată. Marcați un e-mail ca livrat pentru a preveni o nouă trimitere sau eliberați revendicarea numai după ce confirmați că nu a fost livrat. Revendicările eliberate nu sunt retrimise automat.</value></data>
+  <data name="MarkReminderDelivered" xml:space="preserve"><value>Marchează ca livrat</value></data>
+  <data name="ReleaseReminderDeliveryClaim" xml:space="preserve"><value>Eliberează revendicarea</value></data>
+  <data name="LoadMoreReminderDeliveries" xml:space="preserve"><value>Încarcă mai multe</value></data>
 </root>

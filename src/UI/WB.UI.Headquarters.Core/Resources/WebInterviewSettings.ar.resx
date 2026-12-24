@@ -323,4 +323,9 @@
   <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>يجري حاليًا إرسال دفعة أخرى من رسائل التذكير الإلكترونية.</value></data>
   <data name="ReminderSchedulingFailed" xml:space="preserve"><value>تعذرت جدولة إرسال رسائل التذكير الإلكترونية.</value></data>
   <data name="ReminderStatusUnavailable" xml:space="preserve"><value>حالة إرسال رسائل التذكير غير متاحة حاليًا. انقر على «إرسال الآن» مرة أخرى لاستئناف متابعة هذا الطلب.</value></data>
+  <data name="UnresolvedReminderDeliveriesTitle" xml:space="preserve"><value>عمليات تسليم التذكيرات غير المؤكدة ({{count}})</value></data>
+  <data name="UnresolvedReminderDeliveriesHelp" xml:space="preserve"><value>تعذر تأكيد تسليم رسائل التذكير هذه. حدّد الرسالة على أنها سُلّمت لمنع إرسالها مرة أخرى، أو حرّر المطالبة فقط بعد التأكد من عدم تسليمها. لن تُعاد الرسائل المحررة تلقائيًا.</value></data>
+  <data name="MarkReminderDelivered" xml:space="preserve"><value>وضع علامة تم التسليم</value></data>
+  <data name="ReleaseReminderDeliveryClaim" xml:space="preserve"><value>تحرير المطالبة</value></data>
+  <data name="LoadMoreReminderDeliveries" xml:space="preserve"><value>تحميل المزيد</value></data>
 </root>

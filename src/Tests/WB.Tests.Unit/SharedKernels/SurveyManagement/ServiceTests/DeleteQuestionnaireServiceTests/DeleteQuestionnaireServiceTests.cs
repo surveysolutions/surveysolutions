@@ -241,12 +241,14 @@ namespace WB.Tests.Unit.SharedKernels.SurveyManagement.ServiceTests.DeleteQuesti
             var questionnaireStorage = Mock.Of<IQuestionnaireStorage>(s =>
                 s.GetQuestionnaireDocument(questionnaireIdentity) == questionnaire);
             var invitationsDeletionService = new Mock<IInvitationsDeletionService>();
-            invitationsDeletionService.Setup(x => x.DeleteAsync(questionnaireIdentity))
+            invitationsDeletionService.Setup(x => x.AcquireDeliveryLockAsync(questionnaireIdentity))
                 .ThrowsAsync(new ReminderSendLockTimeoutException());
+            var interviewsToDeleteFactory = new Mock<IInterviewsToDeleteFactory>();
             var commandServiceMock = Substitute.For<ICommandService>();
 
             var deleteQuestionnaireService = CreateDeleteQuestionnaireService(commandService: commandServiceMock,
                 questionnaireStorage: questionnaireStorage,
+                interviewsToDeleteFactory: interviewsToDeleteFactory.Object,
                 invitationsDeletionService: invitationsDeletionService.Object);
 
             await Assert.ThrowsAsync<ReminderSendLockTimeoutException>(() =>
@@ -255,6 +257,8 @@ namespace WB.Tests.Unit.SharedKernels.SurveyManagement.ServiceTests.DeleteQuesti
 
             commandServiceMock.DidNotReceive()
                 .Execute(Arg.Any<DeleteQuestionnaire>(), Arg.Any<string>());
+            interviewsToDeleteFactory.Verify(
+                factory => factory.RemoveAllInterviewsDataAsync(It.IsAny<QuestionnaireIdentity>()), Times.Never);
         }
     }
 }

@@ -142,6 +142,7 @@ namespace WB.Core.BoundedContexts.Headquarters.Implementation.Services.DeleteQue
 
                 try
                 {
+                    await invitationsDeletionService.AcquireDeliveryLockAsync(questionnaireIdentity);
                     await this.DeleteInterviewsAsync(questionnaireIdentity);
                 }
                 catch

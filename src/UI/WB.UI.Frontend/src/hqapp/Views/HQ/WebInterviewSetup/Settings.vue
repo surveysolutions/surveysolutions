@@ -487,6 +487,44 @@
                         </div>
                     </div>
                 </div>
+                <div v-if="$config.model.isAdmin && unresolvedReminderDeliveriesTotal > 0"
+                    class="col-md-12">
+                    <div class="alert alert-warning"
+                        role="status">
+                        <h4>
+                            {{ $t('WebInterviewSettings.UnresolvedReminderDeliveriesTitle',
+                                  { count: unresolvedReminderDeliveriesTotal }) }}
+                        </h4>
+                        <p>{{ $t('WebInterviewSettings.UnresolvedReminderDeliveriesHelp') }}</p>
+                        <ul>
+                            <li v-for="delivery in unresolvedReminderDeliveries"
+                                :key="delivery.invitationId">
+                                {{ $t('WebInterviewSettings.Invitation') }} {{ delivery.invitationId }} —
+                                {{ reminderDeliveryTypeName(delivery.type) }} —
+                                {{ reminderDeliveryDate(delivery.createdAtUtc) }}
+                                <button type="button"
+                                    class="btn btn-sm btn-success ms-2"
+                                    :disabled="reconcilingReminderDeliveryIds[delivery.invitationId]"
+                                    @click="reconcileReminderDelivery(delivery, true)">
+                                    {{ $t('WebInterviewSettings.MarkReminderDelivered') }}
+                                </button>
+                                <button type="button"
+                                    class="btn btn-sm btn-link"
+                                    :disabled="reconcilingReminderDeliveryIds[delivery.invitationId]"
+                                    @click="reconcileReminderDelivery(delivery, false)">
+                                    {{ $t('WebInterviewSettings.ReleaseReminderDeliveryClaim') }}
+                                </button>
+                            </li>
+                        </ul>
+                        <button v-if="unresolvedReminderDeliveries.length < unresolvedReminderDeliveriesTotal"
+                            type="button"
+                            class="btn btn-sm btn-link"
+                            :disabled="loadingUnresolvedReminderDeliveries"
+                            @click="loadUnresolvedReminderDeliveries()">
+                            {{ $t('WebInterviewSettings.LoadMoreReminderDeliveries') }}
+                        </button>
+                    </div>
+                </div>
                 <hr style="padding: 20px" />
                 <div class="col-md-12">
                     <h3>{{ $t('WebInterviewSettings.AdditionalSettings') }}</h3>
@@ -677,6 +715,10 @@ export default {
             pendingReminderTypes: {},
             pendingReminderRequestIds: {},
             reminderAbortController: new AbortController(),
+            unresolvedReminderDeliveries: [],
+            unresolvedReminderDeliveriesTotal: 0,
+            loadingUnresolvedReminderDeliveries: false,
+            reconcilingReminderDeliveryIds: {},
         }
     },
 
@@ -690,6 +732,7 @@ export default {
 
     mounted() {
         this.resumePendingReminderRequests()
+        if (this.$config.model.isAdmin) this.loadUnresolvedReminderDeliveries()
     },
 
     beforeMount() {
@@ -1083,6 +1126,62 @@ export default {
                 emailTemplate.value === 'reminder_PartialResponse' ||
                 emailTemplate.value === 'rejectEmail'
             )
+        },
+        reminderDeliveryTypeName(type) {
+            const types = {
+                1: 'reminder_NoResponse',
+                2: 'reminder_PartialResponse',
+                3: 'rejectEmail',
+                InvitationTemplate: 'invitationEmail',
+                Reminder_NoResponse: 'reminder_NoResponse',
+                Reminder_PartialResponse: 'reminder_PartialResponse',
+                RejectEmail: 'rejectEmail',
+            }
+            const typeName = types[type] || type
+            return this.emailTemplates.find(template => template.value === typeName)?.buttonTitle || typeName
+        },
+        reminderDeliveryDate(value) {
+            return new Date(value).toLocaleString()
+        },
+        async loadUnresolvedReminderDeliveries() {
+            if (this.loadingUnresolvedReminderDeliveries) return
+
+            this.loadingUnresolvedReminderDeliveries = true
+            try {
+                const offset = this.unresolvedReminderDeliveries.length
+                const response = await this.$hq.WebInterviewSettings.unresolvedReminderDeliveries(
+                    this.questionnaireId,
+                    offset,
+                    100
+                )
+                this.unresolvedReminderDeliveriesTotal = response.data.totalCount
+                this.unresolvedReminderDeliveries.push(...response.data.items)
+            } catch (error) {
+                this.$errorHandler(error, this)
+            } finally {
+                this.loadingUnresolvedReminderDeliveries = false
+            }
+        },
+        async reconcileReminderDelivery(delivery, delivered) {
+            this.reconcilingReminderDeliveryIds[delivery.invitationId] = true
+            try {
+                await this.$hq.WebInterviewSettings.reconcileUnresolvedReminderDelivery(
+                    this.questionnaireId,
+                    delivery.invitationId,
+                    delivery.attemptId,
+                    delivered
+                )
+                this.unresolvedReminderDeliveries =
+                    this.unresolvedReminderDeliveries.filter(item => item.invitationId !== delivery.invitationId)
+                this.unresolvedReminderDeliveriesTotal = Math.max(0, this.unresolvedReminderDeliveriesTotal - 1)
+                if (this.unresolvedReminderDeliveries.length < this.unresolvedReminderDeliveriesTotal) {
+                    await this.loadUnresolvedReminderDeliveries()
+                }
+            } catch (error) {
+                this.$errorHandler(error, this)
+            } finally {
+                this.reconcilingReminderDeliveryIds[delivery.invitationId] = false
+            }
         },
         reminderErrorMessage(status) {
             const keys = {

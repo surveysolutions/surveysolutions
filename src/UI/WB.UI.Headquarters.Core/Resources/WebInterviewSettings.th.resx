@@ -198,4 +198,9 @@
   <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>กำลังส่งอีเมลแจ้งเตือนอีกชุดหนึ่ง</value></data>
   <data name="ReminderSchedulingFailed" xml:space="preserve"><value>ไม่สามารถกำหนดเวลาส่งอีเมลแจ้งเตือนได้</value></data>
   <data name="ReminderStatusUnavailable" xml:space="preserve"><value>ขณะนี้ไม่สามารถดูสถานะการส่งการแจ้งเตือนได้ คลิก "ส่งทันที" อีกครั้งเพื่อติดตามคำขอนี้ต่อ</value></data>
+  <data name="UnresolvedReminderDeliveriesTitle" xml:space="preserve"><value>การส่งการแจ้งเตือนที่ยังไม่ได้รับการยืนยัน ({{count}})</value></data>
+  <data name="UnresolvedReminderDeliveriesHelp" xml:space="preserve"><value>ไม่สามารถยืนยันการส่งอีเมลแจ้งเตือนเหล่านี้ได้ ทำเครื่องหมายว่าได้รับอีเมลแล้วเพื่อป้องกันการส่งซ้ำ หรือปลดการระงับเฉพาะเมื่อยืนยันแล้วว่าไม่ได้รับอีเมล การปลดการระงับจะไม่ทำให้ส่งซ้ำโดยอัตโนมัติ</value></data>
+  <data name="MarkReminderDelivered" xml:space="preserve"><value>ทำเครื่องหมายว่าส่งแล้ว</value></data>
+  <data name="ReleaseReminderDeliveryClaim" xml:space="preserve"><value>ปลดการระงับ</value></data>
+  <data name="LoadMoreReminderDeliveries" xml:space="preserve"><value>โหลดเพิ่มเติม</value></data>
 </root>

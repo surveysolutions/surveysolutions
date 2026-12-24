@@ -261,4 +261,9 @@
   <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>另一批提醒邮件正在发送中。</value></data>
   <data name="ReminderSchedulingFailed" xml:space="preserve"><value>无法安排发送提醒邮件。</value></data>
   <data name="ReminderStatusUnavailable" xml:space="preserve"><value>目前无法获取提醒发送状态。请再次点击“立即发送”以继续跟踪此请求。</value></data>
+  <data name="UnresolvedReminderDeliveriesTitle" xml:space="preserve"><value>未确认的提醒邮件投递（{{count}}）</value></data>
+  <data name="UnresolvedReminderDeliveriesHelp" xml:space="preserve"><value>无法确认这些提醒邮件是否已送达。将邮件标记为已送达可避免再次发送；只有在确认邮件未送达后才释放其记录。释放的记录不会自动重发。</value></data>
+  <data name="MarkReminderDelivered" xml:space="preserve"><value>标记为已送达</value></data>
+  <data name="ReleaseReminderDeliveryClaim" xml:space="preserve"><value>释放记录</value></data>
+  <data name="LoadMoreReminderDeliveries" xml:space="preserve"><value>加载更多</value></data>
 </root>

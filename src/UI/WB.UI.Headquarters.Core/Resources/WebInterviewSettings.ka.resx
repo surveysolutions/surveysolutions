@@ -95,4 +95,9 @@
   <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>ამჟამად იგზავნება შეხსენების ელფოსტების სხვა ნაკრები.</value></data>
   <data name="ReminderSchedulingFailed" xml:space="preserve"><value>შეხსენების ელფოსტების გაგზავნის დაგეგმვა ვერ მოხერხდა.</value></data>
   <data name="ReminderStatusUnavailable" xml:space="preserve"><value>შეხსენებების გაგზავნის სტატუსი ამჟამად მიუწვდომელია. ამ მოთხოვნის თვალყურის დევნების გასაგრძელებლად კვლავ დააჭირეთ „ახლავე გაგზავნას“.</value></data>
+  <data name="UnresolvedReminderDeliveriesTitle" xml:space="preserve"><value>შეხსენებების დაუდასტურებელი მიწოდებები ({{count}})</value></data>
+  <data name="UnresolvedReminderDeliveriesHelp" xml:space="preserve"><value>ამ შეხსენების ელფოსტების მიწოდება ვერ დადასტურდა. მონიშნეთ ელფოსტა მიწოდებულად, რათა თავიდან აიცილოთ მისი ხელახლა გაგზავნა, ან გაათავისუფლეთ მოთხოვნა მხოლოდ მას შემდეგ, რაც დაადასტურებთ, რომ ელფოსტა არ მიწოდებულა. გათავისუფლებული მოთხოვნები ავტომატურად არ გაიგზავნება ხელახლა.</value></data>
+  <data name="MarkReminderDelivered" xml:space="preserve"><value>მიწოდებულად მონიშვნა</value></data>
+  <data name="ReleaseReminderDeliveryClaim" xml:space="preserve"><value>მოთხოვნის გათავისუფლება</value></data>
+  <data name="LoadMoreReminderDeliveries" xml:space="preserve"><value>მეტის ჩატვირთვა</value></data>
 </root>

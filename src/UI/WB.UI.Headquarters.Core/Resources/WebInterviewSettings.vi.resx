@@ -175,4 +175,9 @@
   <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>Một đợt email nhắc nhở khác đang được gửi.</value></data>
   <data name="ReminderSchedulingFailed" xml:space="preserve"><value>Không thể lên lịch gửi email nhắc nhở.</value></data>
   <data name="ReminderStatusUnavailable" xml:space="preserve"><value>Hiện không thể xem trạng thái gửi lời nhắc. Nhấp GỬI NGAY lần nữa để tiếp tục theo dõi yêu cầu này.</value></data>
+  <data name="UnresolvedReminderDeliveriesTitle" xml:space="preserve"><value>Email nhắc nhở chưa xác nhận được ({{count}})</value></data>
+  <data name="UnresolvedReminderDeliveriesHelp" xml:space="preserve"><value>Không thể xác nhận việc chuyển những email nhắc nhở này. Đánh dấu email là đã gửi để tránh gửi lại, hoặc chỉ giải phóng yêu cầu sau khi xác nhận email chưa được gửi. Các yêu cầu được giải phóng sẽ không tự động gửi lại.</value></data>
+  <data name="MarkReminderDelivered" xml:space="preserve"><value>Đánh dấu đã gửi</value></data>
+  <data name="ReleaseReminderDeliveryClaim" xml:space="preserve"><value>Giải phóng yêu cầu</value></data>
+  <data name="LoadMoreReminderDeliveries" xml:space="preserve"><value>Tải thêm</value></data>
 </root>

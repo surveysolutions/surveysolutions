@@ -557,6 +557,7 @@ class WebInterviewSettingsApi {
                 url: url,
                 data: { type: type, requestId: requestId },
                 signal: signal,
+                timeout: 10000,
                 headers: { 'X-CSRF-TOKEN': new HttpUtil().getCsrfCookie() },
             })
     }

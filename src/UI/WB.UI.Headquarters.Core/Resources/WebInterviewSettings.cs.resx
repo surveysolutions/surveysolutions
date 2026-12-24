@@ -320,4 +320,9 @@
   <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>Právě se odesílá jiná dávka e-mailů s připomenutím.</value></data>
   <data name="ReminderSchedulingFailed" xml:space="preserve"><value>Odeslání e-mailů s připomenutím se nepodařilo naplánovat.</value></data>
   <data name="ReminderStatusUnavailable" xml:space="preserve"><value>Stav odesílání připomenutí je momentálně nedostupný. Chcete-li pokračovat ve sledování tohoto požadavku, klikněte znovu na ODESLAT NYNÍ.</value></data>
+  <data name="UnresolvedReminderDeliveriesTitle" xml:space="preserve"><value>Nepotvrzené doručení připomenutí ({{count}})</value></data>
+  <data name="UnresolvedReminderDeliveriesHelp" xml:space="preserve"><value>Doručení těchto e-mailů s připomenutím se nepodařilo potvrdit. Označte e-mail jako doručený, abyste zabránili jeho opětovnému odeslání, nebo uvolněte nárok pouze po ověření, že nebyl doručen. Uvolněné nároky se automaticky znovu neodesílají.</value></data>
+  <data name="MarkReminderDelivered" xml:space="preserve"><value>Označit jako doručené</value></data>
+  <data name="ReleaseReminderDeliveryClaim" xml:space="preserve"><value>Uvolnit nárok</value></data>
+  <data name="LoadMoreReminderDeliveries" xml:space="preserve"><value>Načíst další</value></data>
 </root>

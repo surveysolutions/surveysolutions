@@ -323,4 +323,9 @@
   <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>Another reminder email batch is currently being sent.</value></data>
   <data name="ReminderSchedulingFailed" xml:space="preserve"><value>The reminder emails could not be scheduled.</value></data>
   <data name="ReminderStatusUnavailable" xml:space="preserve"><value>The reminder sending status is currently unavailable. Click SEND NOW again to resume tracking this request.</value></data>
+  <data name="UnresolvedReminderDeliveriesTitle" xml:space="preserve"><value>Unresolved reminder deliveries ({{count}})</value></data>
+  <data name="UnresolvedReminderDeliveriesHelp" xml:space="preserve"><value>Delivery of these reminder emails could not be confirmed. Mark an email as delivered to prevent another send, or release its claim only after confirming that it was not delivered. Released claims are not resent automatically.</value></data>
+  <data name="MarkReminderDelivered" xml:space="preserve"><value>Mark as delivered</value></data>
+  <data name="ReleaseReminderDeliveryClaim" xml:space="preserve"><value>Release claim</value></data>
+  <data name="LoadMoreReminderDeliveries" xml:space="preserve"><value>Load more</value></data>
 </root>

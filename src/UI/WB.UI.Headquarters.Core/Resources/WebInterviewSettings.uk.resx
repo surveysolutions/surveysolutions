@@ -330,4 +330,9 @@
   <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>Зараз надсилається інша партія листів з нагадуваннями.</value></data>
   <data name="ReminderSchedulingFailed" xml:space="preserve"><value>Не вдалося запланувати надсилання листів з нагадуваннями.</value></data>
   <data name="ReminderStatusUnavailable" xml:space="preserve"><value>Статус надсилання нагадувань зараз недоступний. Натисніть «НАДІСЛАТИ ЗАРАЗ» ще раз, щоб відновити відстеження цього запиту.</value></data>
+  <data name="UnresolvedReminderDeliveriesTitle" xml:space="preserve"><value>Непідтверджені доставки нагадувань ({{count}})</value></data>
+  <data name="UnresolvedReminderDeliveriesHelp" xml:space="preserve"><value>Не вдалося підтвердити доставку цих листів-нагадувань. Позначте лист як доставлений, щоб уникнути повторного надсилання, або зніміть блокування лише після підтвердження, що лист не доставлено. Зняті блокування не спричиняють автоматичного повторного надсилання.</value></data>
+  <data name="MarkReminderDelivered" xml:space="preserve"><value>Позначити як доставлений</value></data>
+  <data name="ReleaseReminderDeliveryClaim" xml:space="preserve"><value>Зняти блокування</value></data>
+  <data name="LoadMoreReminderDeliveries" xml:space="preserve"><value>Завантажити ще</value></data>
 </root>

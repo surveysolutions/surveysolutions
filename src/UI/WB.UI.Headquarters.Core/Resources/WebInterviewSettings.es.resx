@@ -320,4 +320,9 @@
   <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>Se está enviando otro lote de correos de recordatorio.</value></data>
   <data name="ReminderSchedulingFailed" xml:space="preserve"><value>No se pudo programar el envío de los correos de recordatorio.</value></data>
   <data name="ReminderStatusUnavailable" xml:space="preserve"><value>El estado del envío de recordatorios no está disponible en este momento. Vuelva a hacer clic en ENVIAR AHORA para reanudar el seguimiento de esta solicitud.</value></data>
+  <data name="UnresolvedReminderDeliveriesTitle" xml:space="preserve"><value>Entregas de recordatorios sin resolver ({{count}})</value></data>
+  <data name="UnresolvedReminderDeliveriesHelp" xml:space="preserve"><value>No se pudo confirmar la entrega de estos correos de recordatorio. Marque un correo como entregado para evitar otro envío, o libere su reclamación solo después de confirmar que no se entregó. Las reclamaciones liberadas no se reenvían automáticamente.</value></data>
+  <data name="MarkReminderDelivered" xml:space="preserve"><value>Marcar como entregado</value></data>
+  <data name="ReleaseReminderDeliveryClaim" xml:space="preserve"><value>Liberar reclamación</value></data>
+  <data name="LoadMoreReminderDeliveries" xml:space="preserve"><value>Cargar más</value></data>
 </root>

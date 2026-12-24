@@ -370,6 +370,8 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
         {
             return await inScopeExecutor.ExecuteAsync(async locator =>
             {
+                await ReminderEmailSendLock.AcquireDeliveryAsync(locator.GetInstance<IUnitOfWork>(),
+                    questionnaireIdentity).ConfigureAwait(false);
                 await ReminderEmailSendLock.AcquireInvitationDeliveryAsync(locator.GetInstance<IUnitOfWork>(),
                     invitationId).ConfigureAwait(false);
                 var checkpointStorage = locator.GetInstance<IPlainKeyValueStorage<ReminderEmailDeliveryCheckpoint>>();
@@ -379,11 +381,14 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
                 checkpoint.AttemptInProgress = false;
                 checkpoint.Unconfirmed = true;
                 checkpointStorage.Store(checkpoint, checkpointKey);
-                ReminderEmailUnresolvedDeliveryStorage.Store(
-                    locator.GetInstance<IPlainKeyValueStorage<ReminderEmailUnresolvedDelivery>>(),
-                    locator.GetInstance<IPlainKeyValueStorage<ReminderEmailUnresolvedDeliveryIndex>>(),
-                    locator.GetInstance<IPlainKeyValueStorage<ReminderEmailUnresolvedDeliveryChunk>>(),
-                    questionnaireIdentity, invitationId, reminderType, requestId);
+                if (locator.GetInstance<IInvitationService>().GetInvitation(invitationId) != null)
+                {
+                    ReminderEmailUnresolvedDeliveryStorage.Store(
+                        locator.GetInstance<IPlainKeyValueStorage<ReminderEmailUnresolvedDelivery>>(),
+                        locator.GetInstance<IPlainKeyValueStorage<ReminderEmailUnresolvedDeliveryIndex>>(),
+                        locator.GetInstance<IPlainKeyValueStorage<ReminderEmailUnresolvedDeliveryChunk>>(),
+                        questionnaireIdentity, invitationId, reminderType, requestId);
+                }
 
                 var outcomesStorage = locator.GetInstance<IPlainKeyValueStorage<ReminderEmailDeliveryOutcomes>>();
                 var outcomesKey = ReminderEmailDeliveryOutcomes.GetStorageKey(requestId);

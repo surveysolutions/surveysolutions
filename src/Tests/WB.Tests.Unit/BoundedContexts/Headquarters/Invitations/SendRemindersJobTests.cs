@@ -22,6 +22,7 @@ using WB.Core.Infrastructure.PlainStorage;
 using WB.Core.SharedKernels.DataCollection.Implementation.Entities;
 using WB.Core.SharedKernels.DataCollection.ValueObjects.Interview;
 using WB.Infrastructure.Native.Workspaces;
+using WB.Infrastructure.Native.Storage;
 using WB.Infrastructure.Native.Storage.Postgre;
 using WB.Tests.Abc;
 using WB.Tests.Abc.Storage;
@@ -31,6 +32,16 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
     [TestOf(typeof(ReminderEmailSender))]
     public class ReminderEmailSenderTests
     {
+        [Test]
+        public void when_serializing_claim_in_chunk_zero_then_chunk_index_is_persisted()
+        {
+            var serializer = new EntitySerializer<ReminderEmailUnresolvedDelivery>();
+            var serialized = serializer.Serialize(new ReminderEmailUnresolvedDelivery { IndexChunk = 0 });
+
+            Assert.That(serialized, Does.Contain("\"IndexChunk\":0"));
+            Assert.That(serializer.Deserialize(serialized).IndexChunk, Is.Zero);
+        }
+
         [Test]
         public void when_delivery_lock_is_unavailable_then_no_recipient_is_sent()
         {
@@ -379,6 +390,26 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
                 return Create.Entity.InterviewSummary(status: InterviewStatus.RejectedBySupervisor,
                     statuses: new[] { rejection });
             }
+        }
+
+        [Test]
+        public async Task when_recovering_unconfirmed_deleted_invitation_then_claim_is_not_recreated()
+        {
+            var delivery = new DeliveryContext();
+            var requestId = Guid.NewGuid();
+            delivery.Invitations.Setup(x => x.GetInvitation(1)).Returns((Invitation)null);
+            delivery.Outcomes.Store(new ReminderEmailDeliveryOutcomes { InFlightInvitationId = 1 },
+                ReminderEmailDeliveryOutcomes.GetStorageKey(requestId));
+            delivery.SetRecipients(EmailTextTemplateType.Reminder_NoResponse);
+
+            var result = await delivery.Sender.SendRemindersAsync(delivery.Identity, "Survey",
+                EmailTextTemplateType.Reminder_NoResponse, 0, requestId);
+
+            Assert.That(result.UnconfirmedCount, Is.EqualTo(1));
+            Assert.That(delivery.UnresolvedDeliveries.GetById(
+                ReminderEmailUnresolvedDelivery.GetStorageKey(1)), Is.Null);
+            Assert.That(ReminderEmailUnresolvedDeliveryStorage.GetCount(delivery.UnresolvedIndexes,
+                delivery.Identity), Is.Zero);
         }
 
         [TestCase(EmailTextTemplateType.Reminder_NoResponse)]
@@ -1191,8 +1222,12 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
                 Type = EmailTextTemplateType.Reminder_NoResponse
             };
             var statuses = new TestInMemoryKeyValueStorage<SendRemindersNowStatus>();
+            var queueIndex = new TestInMemoryKeyValueStorage<SendRemindersNowQueueIndex>();
+            queueIndex.Store(new SendRemindersNowQueueIndex { RequestIds = new List<Guid> { request.RequestId } },
+                SendRemindersNowQueueIndex.StorageKey);
             var locator = new Mock<IServiceLocator>();
-            SetupQueueIndex(locator);
+            locator.Setup(x => x.GetInstance<IPlainKeyValueStorage<SendRemindersNowQueueIndex>>())
+                .Returns(queueIndex);
             locator.Setup(x => x.GetInstance<IPlainKeyValueStorage<SendRemindersNowStatus>>()).Returns(statuses);
             locator.Setup(x => x.GetInstance<IUnitOfWork>()).Returns(CreateExecutionUnitOfWork());
             locator.Setup(x => x.GetInstance<IPlainKeyValueStorage<ReminderEmailDeliveryOutcomes>>())
@@ -1207,11 +1242,10 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
 
             await job.Execute(request, Mock.Of<IJobExecutionContext>());
 
-            Assert.That(statuses.GetById(request.StatusStorageKey).State, Is.EqualTo(SendRemindersNowState.Failed));
-            Assert.That(statuses.GetById(request.StatusStorageKey).Error,
-                Is.EqualTo(new ReminderDeliveryInProgressException().Message));
-            Assert.That(statuses.GetById(request.StatusStorageKey).ErrorCode,
-                Is.EqualTo(ReminderSendErrorCodes.DeliveryInProgress));
+            Assert.That(statuses.GetById(request.StatusStorageKey).State, Is.EqualTo(SendRemindersNowState.Queued));
+            Assert.That(statuses.GetById(request.StatusStorageKey).Error, Is.Null);
+            Assert.That(queueIndex.GetById(SendRemindersNowQueueIndex.StorageKey).RequestIds,
+                Does.Contain(request.RequestId));
         }
 
         [TestCase(2, 0, 0, SendRemindersNowState.Completed)]
@@ -1365,12 +1399,15 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
             var unresolvedDeliveries = new TestInMemoryKeyValueStorage<ReminderEmailUnresolvedDelivery>();
             var unresolvedIndexes = new TestInMemoryKeyValueStorage<ReminderEmailUnresolvedDeliveryIndex>();
             var unresolvedChunks = new TestInMemoryKeyValueStorage<ReminderEmailUnresolvedDeliveryChunk>();
+            var invitationService = new Mock<IInvitationService>();
+            invitationService.Setup(service => service.GetInvitation(1)).Returns((Invitation)null);
             locator.Setup(x => x.GetInstance<IPlainKeyValueStorage<ReminderEmailUnresolvedDelivery>>())
                 .Returns(unresolvedDeliveries);
             locator.Setup(x => x.GetInstance<IPlainKeyValueStorage<ReminderEmailUnresolvedDeliveryIndex>>())
                 .Returns(unresolvedIndexes);
             locator.Setup(x => x.GetInstance<IPlainKeyValueStorage<ReminderEmailUnresolvedDeliveryChunk>>())
                 .Returns(unresolvedChunks);
+            locator.Setup(x => x.GetInstance<IInvitationService>()).Returns(invitationService.Object);
             locator.Setup(x => x.GetInstance<IUnitOfWork>()).Returns(CreateExecutionUnitOfWork());
             var sender = new Mock<IReminderEmailSender>();
             sender.Setup(x => x.SendRemindersAsync(request.QuestionnaireIdentity, It.IsAny<string>(), request.Type,
@@ -1391,7 +1428,9 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
             Assert.That(checkpoints.GetById(
                 ReminderEmailDeliveryCheckpoint.GetStorageKey(request.RequestId, 1)), Is.Null);
             Assert.That(unresolvedDeliveries.GetById(ReminderEmailUnresolvedDelivery.GetStorageKey(
-                1)), Is.Not.Null);
+                1)), Is.Null);
+            Assert.That(ReminderEmailUnresolvedDeliveryStorage.GetCount(unresolvedIndexes, request.QuestionnaireIdentity),
+                Is.Zero);
         }
     }
 

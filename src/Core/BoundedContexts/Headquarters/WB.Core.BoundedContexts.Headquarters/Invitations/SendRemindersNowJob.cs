@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -153,6 +154,7 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
         public Guid? RequestId { get; set; }
         public Guid AttemptId { get; set; }
         public DateTime CreatedAtUtc { get; set; }
+        [DefaultValue(-1)]
         public int IndexChunk { get; set; } = -1;
         public QuestionnaireIdentity QuestionnaireIdentity { get; set; }
         public int? RejectedStatusPosition { get; set; }
@@ -264,6 +266,15 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
             }
             catch (Exception exception)
             {
+                if (exception is ReminderDeliveryInProgressException)
+                {
+                    status.State = SendRemindersNowState.Queued;
+                    status.Error = null;
+                    status.ErrorCode = null;
+                    await StoreStatusAsync(status, request.StorageKey).ConfigureAwait(false);
+                    return;
+                }
+
                 var result = await GetDeliveryResultAsync(request.RequestId, request.QuestionnaireIdentity, request.Type,
                         new ReminderEmailSendResult())
                     .ConfigureAwait(false);
@@ -298,16 +309,18 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
             QuestionnaireIdentity questionnaireIdentity, EmailTextTemplateType type,
             ReminderEmailSendResult currentResult)
         {
-            return await rootScopeExecutor.ExecuteAsync(locator =>
+            return await rootScopeExecutor.ExecuteAsync(async locator =>
             {
                 var outcomesStorage = locator.GetInstance<IPlainKeyValueStorage<ReminderEmailDeliveryOutcomes>>();
                 var outcomesKey = ReminderEmailDeliveryOutcomes.GetStorageKey(requestId);
                 var outcomes = outcomesStorage.GetByIdUncached(outcomesKey);
                 if (outcomes == null)
-                    return Task.FromResult(currentResult);
+                    return currentResult;
 
                 if (outcomes.InFlightInvitationId.HasValue)
                 {
+                    await ReminderEmailSendLock.AcquireDeliveryAsync(locator.GetInstance<IUnitOfWork>(),
+                        questionnaireIdentity).ConfigureAwait(false);
                     var checkpoints = locator.GetInstance<IPlainKeyValueStorage<ReminderEmailDeliveryCheckpoint>>();
                     var unresolvedDeliveries =
                         locator.GetInstance<IPlainKeyValueStorage<ReminderEmailUnresolvedDelivery>>();
@@ -322,8 +335,11 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
                     checkpoint.AttemptInProgress = false;
                     checkpoint.Unconfirmed = true;
                     checkpoints.Store(checkpoint, checkpointKey);
-                    ReminderEmailUnresolvedDeliveryStorage.Store(unresolvedDeliveries, unresolvedIndexes,
-                        unresolvedChunks, questionnaireIdentity, invitationId, type, requestId);
+                    if (locator.GetInstance<IInvitationService>().GetInvitation(invitationId) != null)
+                    {
+                        ReminderEmailUnresolvedDeliveryStorage.Store(unresolvedDeliveries, unresolvedIndexes,
+                            unresolvedChunks, questionnaireIdentity, invitationId, type, requestId);
+                    }
                     outcomes.UnconfirmedCount++;
 
                     outcomes.InFlightInvitationId = null;
@@ -334,7 +350,7 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
                 result.SentCount = Math.Max(result.SentCount, currentResult.SentCount);
                 result.FailedCount = Math.Max(result.FailedCount, currentResult.FailedCount);
                 result.UnconfirmedCount = Math.Max(result.UnconfirmedCount, currentResult.UnconfirmedCount);
-                return Task.FromResult(result);
+                return result;
             }).ConfigureAwait(false);
         }
 
