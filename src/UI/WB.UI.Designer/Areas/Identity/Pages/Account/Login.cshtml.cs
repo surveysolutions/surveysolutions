@@ -135,7 +135,7 @@ namespace WB.UI.Designer.Areas.Identity.Pages.Account
                         var result = await signInManager.PasswordSignInAsync(user,
                             Input.Password ?? string.Empty,
                             Input.RememberMe,
-                            lockoutOnFailure: false);
+                            lockoutOnFailure: !IsRecaptchaEnabled);
 
                         if (result.Succeeded && !string.IsNullOrEmpty(Input.Email))
                         {

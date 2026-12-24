@@ -876,7 +876,6 @@ namespace WB.Tests.Unit.Designer.Applications.ImportExportQuestionnaire
                 HideIfDisabled = true,
                 ShowAsList = true,
                 ShowAsListThreshold = 77,
-                RandomizeAnswerOptions = true,
                 CategoriesId = Guid.NewGuid(),
                 Answers = new List<Answer>()
                 {
@@ -905,6 +904,28 @@ namespace WB.Tests.Unit.Designer.Applications.ImportExportQuestionnaire
             questionnaireDocument.Should().BeEquivalentTo(newQuestionnaire, CompareOptions());
             newQuestionnaire.Should().BeEquivalentTo(questionnaireDocument, CompareOptions());
             errors.Count.Should().Be(0);
+        }
+
+        [Test]
+        public void when_import_should_keep_answer_options_randomization_only_for_display_modes_that_support_it()
+        {
+            var radio = new SingleQuestion { PublicKey = Id.g2, StataExportCaption = "radio" };
+            var combobox = new SingleQuestion { PublicKey = Id.g3, StataExportCaption = "combobox", IsFilteredCombobox = true };
+            var cascading = new SingleQuestion { PublicKey = Id.g4, StataExportCaption = "cascading", CascadeFromQuestionId = Id.g2 };
+            var checkboxes = new MultyOptionsQuestion { PublicKey = Id.g5, StataExportCaption = "checkboxes" };
+            var yesNo = new MultyOptionsQuestion { PublicKey = Id.g6, StataExportCaption = "yesno", YesNoView = true };
+            var multiCombobox = new MultyOptionsQuestion { PublicKey = Id.g7, StataExportCaption = "multicombobox", IsFilteredCombobox = true };
+            var questions = new AbstractQuestion[] { radio, combobox, cascading, checkboxes, yesNo, multiCombobox };
+            foreach (var question in questions)
+                question.RandomizeAnswerOptions = true;
+
+            var questionnaireDocument = Create.QuestionnaireDocumentWithEmptyCoverPage(Id.g1, Create.Chapter(children: questions));
+
+            var newQuestionnaire = DoImportExportQuestionnaire(questionnaireDocument, out var errors);
+
+            errors.Count.Should().Be(0);
+            newQuestionnaire.Find<IQuestion>(q => q.RandomizeAnswerOptions).Select(q => q.StataExportCaption)
+                .Should().BeEquivalentTo("radio", "checkboxes", "yesno");
         }
 
         [Test]

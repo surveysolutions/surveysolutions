@@ -35,6 +35,7 @@ using WB.Core.SharedKernels.DataCollection.Services;
 using WB.Core.SharedKernels.DataCollection.ValueObjects.Assignment;
 using WB.Core.SharedKernels.DataCollection.ValueObjects.Interview;
 using WB.Infrastructure.Native.Storage;
+using WB.Tests.Abc;
 using WB.UI.Headquarters.Code;
 using WB.UI.Headquarters.Controllers;
 using WB.UI.Headquarters.Models.WebInterview;
@@ -84,6 +85,36 @@ namespace WB.Tests.Unit.Applications.Headquarters
             Assert.That(target.Action, Is.EqualTo(hasEnabledSection ? "Section" : "Complete"));
             if (hasEnabledSection)
                 Assert.That(target.Values.ToString(), Does.Contain(second.ToString("N")));
+        }
+
+        [Test]
+        public void when_requested_section_is_disabled_and_cover_is_not_supported_should_redirect_to_first_displayed_section()
+        {
+            const string interviewId = "10000000000000000000000000000001";
+            var sectionIds = Enumerable.Range(1, 8).Select(i => Guid.Parse($"00000000-0000-0000-0000-{i:D12}")).ToArray();
+            var document = Create.Entity.QuestionnaireDocument(children: sectionIds.Select(id =>
+            {
+                var section = Create.Entity.Group(id);
+                section.RandomizeOrder = true;
+                return section;
+            }).ToArray());
+            var interview = SetUp.StatefulInterview(document);
+            interview.SetId(Guid.Parse(interviewId));
+            var order = interview.OrderForDisplay(null, sectionIds.Select(id => Create.Identity(id))).ToArray();
+            interview.GetGroup(order[0]).Disable();
+            var repository = Mock.Of<IStatefulInterviewRepository>(r => r.Get(interviewId) == interview);
+            var controller = CreateControllerForCaptchaTest(CaptchaProviderType.None, "", repository);
+            UrlActionContext target = null;
+            var url = new Mock<IUrlHelper>();
+            url.Setup(u => u.Action(It.IsAny<UrlActionContext>()))
+                .Callback<UrlActionContext>(context => target = context).Returns("url");
+            controller.Url = url.Object;
+
+            controller.Section(interviewId, order[0].ToString());
+
+            Assert.That(order[1].Id, Is.Not.EqualTo(sectionIds.First(id => id != order[0].Id)));
+            Assert.That(target.Action, Is.EqualTo("Section"));
+            Assert.That(target.Values.ToString(), Does.Contain(order[1].ToString()));
         }
 
         [TestCase(1, "11111111111111111111111111111111")]

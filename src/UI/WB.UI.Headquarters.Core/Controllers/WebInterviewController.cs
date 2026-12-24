@@ -1034,11 +1034,11 @@ namespace WB.UI.Headquarters.Controllers
             };
         }
 
-        private RedirectResult RedirectToFirstEnabledSection(string id, IStatefulInterview interview, Guid? excludingCoverId = null)
+        private RedirectResult RedirectToFirstEnabledSection(string id, IStatefulInterview interview)
         {
             var section = interview
-                .GetAllEnabledGroupsAndRosters()
-                .FirstOrDefault(x => excludingCoverId == null || x.Identity.Id != excludingCoverId);
+                .GetAllGroupsAndRostersInDisplayOrder()
+                .FirstOrDefault(x => !x.IsDisabled());
             
             var uri = section == null 
                     ? GenerateUrl(@"Complete", id)

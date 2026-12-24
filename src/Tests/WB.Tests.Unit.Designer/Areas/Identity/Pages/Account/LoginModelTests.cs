@@ -33,7 +33,7 @@ namespace WB.Tests.Unit.Designer.Areas.Identity.Pages.Account
                 .ReturnsAsync(IdentityResult.Success);
 
             var signInManagerMock = CreateSignInManager(userManagerMock.Object);
-            signInManagerMock.Setup(x => x.PasswordSignInAsync(user, "pwd", false, false))
+            signInManagerMock.Setup(x => x.PasswordSignInAsync(user, "pwd", false, true))
                 .ReturnsAsync(Microsoft.AspNetCore.Identity.SignInResult.Success);
 
             var model = CreateLoginModel(signInManagerMock.Object, userManagerMock.Object);
@@ -57,7 +57,7 @@ namespace WB.Tests.Unit.Designer.Areas.Identity.Pages.Account
                 .ReturnsAsync(user);
 
             var signInManagerMock = CreateSignInManager(userManagerMock.Object);
-            signInManagerMock.Setup(x => x.PasswordSignInAsync(user, "pwd", false, false))
+            signInManagerMock.Setup(x => x.PasswordSignInAsync(user, "pwd", false, true))
                 .ReturnsAsync(Microsoft.AspNetCore.Identity.SignInResult.Failed);
 
             var model = CreateLoginModel(signInManagerMock.Object, userManagerMock.Object);
@@ -77,7 +77,7 @@ namespace WB.Tests.Unit.Designer.Areas.Identity.Pages.Account
                 .ReturnsAsync(user);
 
             var signInManagerMock = CreateSignInManager(userManagerMock.Object);
-            signInManagerMock.Setup(x => x.PasswordSignInAsync(user, "pwd", false, false))
+            signInManagerMock.Setup(x => x.PasswordSignInAsync(user, "pwd", false, true))
                 .ReturnsAsync(Microsoft.AspNetCore.Identity.SignInResult.TwoFactorRequired);
 
             var model = CreateLoginModel(signInManagerMock.Object, userManagerMock.Object);
@@ -172,7 +172,7 @@ namespace WB.Tests.Unit.Designer.Areas.Identity.Pages.Account
             var userManagerMock = CreateUserManager();
             userManagerMock.Setup(x => x.FindByNameAsync("tester")).ReturnsAsync(user);
             var signInManagerMock = CreateSignInManager(userManagerMock.Object);
-            signInManagerMock.Setup(x => x.PasswordSignInAsync(user, "pwd", false, false))
+            signInManagerMock.Setup(x => x.PasswordSignInAsync(user, "pwd", false, true))
                 .ReturnsAsync(Microsoft.AspNetCore.Identity.SignInResult.Success);
             var recaptchaService = new Mock<IRecaptchaService>();
             var model = CreateLoginModel(signInManagerMock.Object, userManagerMock.Object,
@@ -184,7 +184,25 @@ namespace WB.Tests.Unit.Designer.Areas.Identity.Pages.Account
 
             Assert.That(model.ShouldShowCaptcha, Is.False);
             recaptchaService.Verify(x => x.Validate(It.IsAny<HttpRequest>(), It.IsAny<bool>()), Times.Never);
-            signInManagerMock.Verify(x => x.PasswordSignInAsync(user, "pwd", false, false), Times.Once);
+            signInManagerMock.Verify(x => x.PasswordSignInAsync(user, "pwd", false, true), Times.Once);
+        }
+
+        [TestCase(CaptchaProviderType.None)]
+        [TestCase(CaptchaProviderType.Hosted)]
+        public async Task when_captcha_is_disabled_and_account_is_locked_out_should_redirect_to_lockout_page(CaptchaProviderType captchaType)
+        {
+            var user = new DesignerIdentityUser { EmailConfirmed = true, UserName = "tester" };
+            var userManagerMock = CreateUserManager();
+            userManagerMock.Setup(x => x.FindByNameAsync("tester")).ReturnsAsync(user);
+            var signInManagerMock = CreateSignInManager(userManagerMock.Object);
+            signInManagerMock.Setup(x => x.PasswordSignInAsync(user, "pwd", false, true))
+                .ReturnsAsync(Microsoft.AspNetCore.Identity.SignInResult.LockedOut);
+            var model = CreateLoginModel(signInManagerMock.Object, userManagerMock.Object, captchaType: captchaType);
+
+            var result = await model.OnPostAsync("/manage");
+
+            Assert.That(result, Is.InstanceOf<RedirectToPageResult>());
+            Assert.That(((RedirectToPageResult)result).PageName, Is.EqualTo("./Lockout"));
         }
 
         private static LoginModel CreateLoginModel(SignInManager<DesignerIdentityUser> signInManager,

@@ -102,7 +102,14 @@ namespace WB.Core.SharedKernels.SurveyManagement.Web.Controllers
                 return Review(id, null);
             }
 
-            return RedirectToAction("Review", new{ id = interviewId, url = questionnaire.GetFirstSectionId().FormatGuid()});
+            var firstDisplayedSection = interview.GetAllGroupsAndRostersInDisplayOrder()
+                .FirstOrDefault(x => !x.IsDisabled() && !questionnaire.IsCoverPage(x.Identity.Id));
+
+            return RedirectToAction("Review", new
+            {
+                id = interviewId,
+                url = firstDisplayedSection?.Identity.ToString() ?? questionnaire.GetFirstSectionId().FormatGuid()
+            });
         }        
 
         [ActivePage(MenuItem.Docs)]

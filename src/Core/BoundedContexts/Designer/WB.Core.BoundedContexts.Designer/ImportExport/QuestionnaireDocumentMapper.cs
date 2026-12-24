@@ -735,9 +735,11 @@ namespace WB.Core.BoundedContexts.Designer.ImportExport
                 IsFilteredCombobox = src.DisplayMode == Models.Question.SingleOptionDisplayMode.Combobox ? true : (bool?)null,
                 LinkedToQuestionId = GetId(src.LinkedTo, varToIdMap),
                 LinkedToRosterId = GetId(src.LinkedTo, varToIdMap),
-                CascadeFromQuestionId = GetId(src.CascadeFromQuestion, varToIdMap),
-                RandomizeAnswerOptions = src.RandomizeAnswerOptions
+                CascadeFromQuestionId = GetId(src.CascadeFromQuestion, varToIdMap)
             };
+            q.RandomizeAnswerOptions = src.RandomizeAnswerOptions
+                                       && q.IsFilteredCombobox != true
+                                       && !q.CascadeFromQuestionId.HasValue;
             MapAbstractQuestionFromModel(src, q, varToIdMap);
             if (!src.LinkedTo.IsNullOrEmpty())
                 q.LinkedFilterExpression = src.FilterExpression;
@@ -759,6 +761,7 @@ namespace WB.Core.BoundedContexts.Designer.ImportExport
                 LinkedToQuestionId = GetId(src.LinkedTo, varToIdMap),
                 LinkedToRosterId = GetId(src.LinkedTo, varToIdMap),
                 RandomizeAnswerOptions = src.RandomizeAnswerOptions
+                                         && src.DisplayMode != Models.Question.MultiOptionsDisplayMode.Combobox
             };
             MapAbstractQuestionFromModel(src, q, varToIdMap);
             if (!src.LinkedTo.IsNullOrEmpty())
