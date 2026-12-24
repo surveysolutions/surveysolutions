@@ -53,9 +53,6 @@ namespace WB.UI.Designer.Areas.Identity.Pages.Account
 
         public bool ShouldShowCaptcha { get; set; }
 
-        private bool IsRecaptchaEnabled =>
-            captchaConfig.Value.CaptchaType is CaptchaProviderType.Recaptcha or CaptchaProviderType.RecaptchaV3;
-
         public bool ShowActivationLink { get; set; }
 
         public class InputModel
@@ -77,7 +74,7 @@ namespace WB.UI.Designer.Areas.Identity.Pages.Account
                 ModelState.AddModelError(string.Empty, ErrorMessage);
             }
 
-            this.ShouldShowCaptcha = IsRecaptchaEnabled && this.captchaService.ShouldShowCaptcha(null);
+            this.ShouldShowCaptcha = this.captchaService.ShouldShowCaptcha(null);
 
             // Clear the existing external cookie to ensure a clean login process
             await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
@@ -95,7 +92,7 @@ namespace WB.UI.Designer.Areas.Identity.Pages.Account
 
             if (Input != null)
             {
-                this.ShouldShowCaptcha = IsRecaptchaEnabled && this.captchaService.ShouldShowCaptcha(Input.Email);
+                this.ShouldShowCaptcha = this.captchaService.ShouldShowCaptcha(Input.Email);
                 if (ModelState.IsValid)
                 {
                     if (this.ShouldShowCaptcha)
@@ -135,7 +132,7 @@ namespace WB.UI.Designer.Areas.Identity.Pages.Account
                         var result = await signInManager.PasswordSignInAsync(user,
                             Input.Password ?? string.Empty,
                             Input.RememberMe,
-                            lockoutOnFailure: !IsRecaptchaEnabled);
+                            lockoutOnFailure: false);
 
                         if (result.Succeeded && !string.IsNullOrEmpty(Input.Email))
                         {
