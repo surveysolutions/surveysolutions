@@ -6,6 +6,11 @@
                     count: questionnaire?.chapters?.length || 0
                 }) }}</span>
             </h3>
+            <div class="button-holder top-actions" v-if="!isReadOnlyForUser">
+                <button type="button" id="add-new-chapter" class="btn lighter-hover" @click="addNewChapter()">{{
+                        $t('QuestionnaireEditor.AddNewSection')
+                    }}</button>
+            </div>
             <ul ui-tree-nodes class="chapters-list angular-ui-tree-nodes">
                 <Draggable ref="chapters" v-model="questionnaire.chapters" textKey="title" childrenKey="items"
                     :defaultOpen="false" triggerClass="handler" :keepPlaceholder="true" :statHandler="treeNodeCreated"
@@ -62,12 +67,6 @@
                     </template>
                 </Draggable>
             </ul>
-            <div class="button-holder">
-                <button type="button" id="add-new-chapter" class="btn lighter-hover" @click="addNewChapter()"
-                    v-if="!isReadOnlyForUser">{{
-                        $t('QuestionnaireEditor.AddNewSection')
-                    }}</button>
-            </div>
         </perfect-scrollbar>
     </div>
 </template>

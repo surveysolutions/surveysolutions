@@ -28,6 +28,7 @@ namespace WB.Core.BoundedContexts.Tester.ViewModels
 {
     public class QuestionnaireDownloadViewModel : MvxNotifyPropertyChanged
     {
+        private static long questionnaireVersion;
         private readonly ITesterPrincipal principal;
         private readonly IDesignerApiService designerApiService;
         private readonly ICommandService commandService;
@@ -78,6 +79,12 @@ namespace WB.Core.BoundedContexts.Tester.ViewModels
             return questionnaireIdentity;
         }
 
+        public void RetainQuestionnaire(QuestionnaireIdentity identity)
+            => this.questionnaireImportService.RetainQuestionnaire(identity);
+
+        public void ReleaseQuestionnaire(QuestionnaireIdentity identity)
+            => this.questionnaireImportService.ReleaseQuestionnaire(identity);
+
         public async Task CreateAndOpenInterview(QuestionnaireIdentity questionnaireIdentity, IProgress<string> progress)
         {
             if (principal.CurrentUserIdentity == null)
@@ -104,43 +111,60 @@ namespace WB.Core.BoundedContexts.Tester.ViewModels
             var questionnaireIdentity = await DownloadQuestionnaireWithAllDependenciesAsync(questionnaireId, questionnaireTitle, progress, cancellationToken);
             if (questionnaireIdentity != null)
             {
+                var existingInterviewCommands = this.executedCommandsStorage.Get(currentInterviewId);
+                var createCommand = existingInterviewCommands.Find(command => command is CreateInterview) as CreateInterview;
+                var originalQuestionnaireIdentity = createCommand?.QuestionnaireId;
+                var interviewId = Guid.NewGuid();
+                Guid? fallbackInterviewId = null;
+                var succeeded = false;
                 try
                 {
                     progress.Report(TesterUIResources.ImportQuestionnaire_CreateInterview);
-
-                    var interviewId = Guid.NewGuid();
 
                     var targetGroup = navigationIdentity.TargetGroup != null
                         ? NavigationIdentity.CreateForGroup(navigationIdentity.TargetGroup)
                         : null;
 
-                    var existingInterviewCommands = this.executedCommandsStorage.Get(currentInterviewId);
                     foreach (var existingInterviewCommand in existingInterviewCommands)
                     {
-                        if (existingInterviewCommand is CreateInterview createCommand)
+                        if (existingInterviewCommand is CreateInterview createInterview)
                         {
-                            createCommand.QuestionnaireId = questionnaireIdentity;
+                            createInterview.QuestionnaireId = questionnaireIdentity;
                         }
                         existingInterviewCommand.InterviewId = interviewId;
                         await this.commandService.ExecuteAsync(existingInterviewCommand, cancellationToken: cancellationToken);
                     }
 
-                    return await this.viewModelNavigationService.NavigateToInterviewAsync(interviewId.FormatGuid(), targetGroup);
+                    succeeded = await this.viewModelNavigationService.NavigateToInterviewAsync(interviewId.FormatGuid(), targetGroup);
+                    return succeeded;
                 }
                 catch (Exception e)
                 {
                     logger.Warn("Cant reload questionnaire with data", e);
                     await userInteractionService.AlertAsync(TesterUIResources.ReloadInterviewErrorMessage);
-                    var newInterviewId = await this.CreateInterview(questionnaireIdentity, progress);
-                    await this.viewModelNavigationService.NavigateToPrefilledQuestionsAsync(newInterviewId.FormatGuid());
+                    fallbackInterviewId = await this.CreateInterview(questionnaireIdentity, progress);
+                    succeeded = await this.viewModelNavigationService.NavigateToPrefilledQuestionsAsync(fallbackInterviewId.Value.FormatGuid());
+                    this.executedCommandsStorage.Clear(interviewId);
+                    return succeeded;
                 }
                 finally
                 {
-                    this.executedCommandsStorage.Clear(currentInterviewId);
+                    if (succeeded)
+                        this.executedCommandsStorage.Clear(currentInterviewId);
+                    else
+                    {
+                        foreach (var command in existingInterviewCommands)
+                            command.InterviewId = currentInterviewId;
+                        if (createCommand != null)
+                            createCommand.QuestionnaireId = originalQuestionnaireIdentity;
+                        this.executedCommandsStorage.Clear(interviewId);
+                        if (fallbackInterviewId.HasValue)
+                            this.executedCommandsStorage.Clear(fallbackInterviewId.Value);
+                    }
                 }
             }
 
-            return questionnaireIdentity != null;
+            return false;
         }
 
         public async Task<QuestionnaireIdentity> DownloadQuestionnaireWithAllDependenciesAsync(string questionnaireId, string questionnaireTitle,
@@ -208,8 +232,10 @@ namespace WB.Core.BoundedContexts.Tester.ViewModels
             return null;
         }
 
+        // each download gets its own version, so reloading a questionnaire does not replace
+        // the document and assembly used by interviews created from the previous download
         private static QuestionnaireIdentity GenerateDummyQuestionnaireIdentity(string questionnaireId)
-            => new QuestionnaireIdentity(Guid.Parse(questionnaireId), 1);
+            => new QuestionnaireIdentity(Guid.Parse(questionnaireId), Interlocked.Increment(ref questionnaireVersion));
 
         private async Task<Guid> CreateInterview(QuestionnaireIdentity questionnaireIdentity, IProgress<string> progress)
         {
