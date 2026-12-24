@@ -13,6 +13,7 @@ using WB.Core.BoundedContexts.Headquarters.Views.Interview;
 using WB.Core.BoundedContexts.Headquarters.Views.Questionnaire;
 using WB.Core.BoundedContexts.Headquarters.Views.User;
 using WB.Core.GenericSubdomains.Portable;
+using WB.Core.Infrastructure.Aggregates;
 using WB.Core.Infrastructure.CommandBus;
 using WB.Core.Infrastructure.PlainStorage;
 using WB.Core.SharedKernels.DataCollection;
@@ -25,6 +26,7 @@ using WB.Enumerator.Native.WebInterview.Controllers;
 using WB.UI.Headquarters.Controllers.Services;
 using WB.UI.Headquarters.Controllers.Api.WebInterview;
 using WB.Tests.Abc;
+using WB.Infrastructure.Native.Storage.Postgre;
 
 namespace WB.Tests.Web.Headquarters.Controllers.WebInterview
 {
@@ -145,7 +147,9 @@ namespace WB.Tests.Web.Headquarters.Controllers.WebInterview
                 Mock.Of<ICalendarEventService>(),
                 Mock.Of<IAssignmentsService>(),
                 Mock.Of<IPlainStorageAccessor<QuestionnaireBrowseItem>>(),
-                Mock.Of<IHttpContextAccessor>());
+                Mock.Of<IHttpContextAccessor>(),
+                CreateUnitOfWork(),
+                Mock.Of<IAggregateRootCache>());
 
             var httpContext = new DefaultHttpContext();
             if (isReviewMode)
@@ -157,6 +161,21 @@ namespace WB.Tests.Web.Headquarters.Controllers.WebInterview
             };
 
             return controller;
+        }
+
+        private static IUnitOfWork CreateUnitOfWork()
+        {
+            var query = new Mock<NHibernate.ISQLQuery>();
+            query.Setup(x => x.SetInt32(It.IsAny<string>(), It.IsAny<int>())).Returns(query.Object);
+            query.Setup(x => x.SetString(It.IsAny<string>(), It.IsAny<string>())).Returns(query.Object);
+            query.Setup(x => x.ExecuteUpdateAsync()).ReturnsAsync(1);
+
+            var session = new Mock<NHibernate.ISession>();
+            session.Setup(x => x.CreateSQLQuery(It.IsAny<string>())).Returns(query.Object);
+
+            var unitOfWork = new Mock<IUnitOfWork>();
+            unitOfWork.SetupGet(x => x.Session).Returns(session.Object);
+            return unitOfWork.Object;
         }
     }
 }
