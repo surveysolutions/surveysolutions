@@ -302,6 +302,23 @@
                 justify-content: center;
                 text-align: center;
             }
+
+            .cell-unit {
+                position: relative;
+            }
+
+            .table-roster-question-title {
+                position: relative;
+            }
+
+            .table-roster-marker-tooltip {
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 16px;
+                height: 16px;
+                z-index: 1;
+            }
         }
     }
 
@@ -333,6 +350,18 @@
     border-color: #2D9CDB;
 
 }
+
+/* rtl:begin:ignore */
+:where(html[dir="rtl"]) .table-view .ag-theme-customStyles.roster-table .cell-unit.has-error,
+:where(html[dir="rtl"]) .table-view .ag-theme-customStyles.roster-table .cell-unit.has-warnings,
+:where(html[dir="rtl"]) .table-view .ag-theme-customStyles.roster-table .has-instruction {
+    background-position: 0 0;
+}
+:where(html[dir="rtl"]) .table-view .ag-theme-customStyles.roster-table .table-roster-marker-tooltip {
+    left: 0;
+    right: auto;
+}
+/* rtl:end:ignore */
 
 .warning-tooltip {
     color: rgb(202, 145, 1);

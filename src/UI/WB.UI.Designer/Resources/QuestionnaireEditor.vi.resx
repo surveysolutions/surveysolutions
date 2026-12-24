@@ -779,13 +779,13 @@
         <value>Bạn có thể bắt đầu bằng cách sử dụng các nút {{-addQuestionBtn}} và {{-addSubsectionBtn}}</value>
         </data>
     <data name="EmptySectionLine3" xml:space="preserve">
-        <value>ở đầu khối này hoặc quản lý các phần bằng bảng điều khiển bên trái {{-panel}}</value>
+        <value>ở đầu khối này hoặc quản lý các phần bằng bảng điều khiển {{-panel}}</value>
         </data>
     <data name="EmptySectionLine4" xml:space="preserve">
         <value>Tên bảng câu hỏi, biến, cộng tác và các tùy chọn khác</value>
         </data>
     <data name="EmptySectionLine5" xml:space="preserve">
-        <value>có thể tìm thấy ở bảng {{-settingsBtn}} (góc trên bên phải)</value>
+        <value>có thể tìm thấy trong phần cài đặt {{-settingsBtn}}</value>
         </data>
     <data name="NothingFound" xml:space="preserve">
         <value>Không tìm thấy gì</value>

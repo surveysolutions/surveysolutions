@@ -27,7 +27,7 @@
                             maxAnswerReached: allAnswersGiven,
                             answerNotAllowed: !$me.acceptAnswer,
                             forceDisabled: isProtected(option.value) }"/>
-                    <label :for="$me.id + '_' + option.value">
+                    <label dir="auto" :for="$me.id + '_' + option.value">
                         <span class="tick"></span>
                         {{option.title}}
                     </label>

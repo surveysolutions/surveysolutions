@@ -311,4 +311,7 @@
   <data name="PendingEmailUpdate" xml:space="preserve">
     <value>Përditësim në pritje te {0}</value>
   </data>
+  <data name="NotFoundPageTitle" xml:space="preserve">
+    <value>Nuk u gjet</value>
+  </data>
 </root>

@@ -779,13 +779,13 @@
         <value>შეგიძლიათ დაიწყოთ {{-addQuestionBtn}} და {{-addSubsectionBtn}} ღილაკების გამოყენებით</value>
         </data>
     <data name="EmptySectionLine3" xml:space="preserve">
-        <value>ამ ბლოკის თავზე ან მართეთ სექციები {{-panel}} მარცხენა პანელით</value>
+        <value>ამ ბლოკის თავზე ან მართეთ სექციები {{-panel}} პანელით</value>
         </data>
     <data name="EmptySectionLine4" xml:space="preserve">
         <value>კითხვარის სახელი, ცვლადი, თანამშრომლობა და სხვა ვარიანტები</value>
         </data>
     <data name="EmptySectionLine5" xml:space="preserve">
-        <value>შეგიძლიათ იხილოთ {{-settingsBtn}} პანელზე (ზედა მარჯვენა კუთხე)</value>
+        <value>შეგიძლიათ იხილოთ პარამეტრებში {{-settingsBtn}}</value>
         </data>
     <data name="NothingFound" xml:space="preserve">
         <value>ვერაფერი მოიძებნა</value>

@@ -11,7 +11,7 @@
         <div class="text-right">
             <a href="https://docs.mysurvey.solutions" target="_blank" title="Help">@MainMenu.Help</a>
             <span>|</span>
-            <span id="appVersion">@(productVersion.ToString())</span>
+            <span id="appVersion" dir="ltr">@(productVersion.ToString())</span>
             <span>|</span>
             <a href="@Url.Action("Index", "Download")">@Common.GetInterviewerApp</a>
             @if (versionCheckService.DoesNewVersionExist())

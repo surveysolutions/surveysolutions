@@ -26,7 +26,7 @@
                 <div class="modal-content" :id="modalId">
                     <div class="modal-header">
                         <button type="button" v-on:click="cancelRecording" class="close" data-bs-dismiss="modal"
-                            :aria-label="$t('Pages.CloseLabel')">
+                            :aria-label="$t('WebInterviewUI.Cancel')">
                             <span aria-hidden="true"></span>
                         </button>
                         <h4 class="modal-title">

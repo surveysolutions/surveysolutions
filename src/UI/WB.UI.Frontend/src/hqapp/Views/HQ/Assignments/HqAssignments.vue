@@ -8,7 +8,7 @@
                 <h1 v-dompurify-html='title'></h1>
                 <a href="MapDashboard"
                     class="btn"
-                    style="margin-right:30px;padding:0;">
+                    style="margin-inline-end:30px;padding:0;">
                     <img style="padding-top:2px;"
                         height="26px;"
                         src="/img/google-maps-markers/map.png"
@@ -338,6 +338,7 @@
                         :data-vv-as="$t('Assignments.Expected')"
                         maxlength="5"
                         autocomplete="off"
+                        dir="ltr"
                         @keyup.enter="updateQuantity"
                         id="newQuantity"
                         :disabled="!canEditQuantity"
@@ -398,6 +399,7 @@ import * as toastr from 'toastr'
 import { isEqual, map, join, assign, findIndex } from 'lodash-es'
 import moment from 'moment'
 import { DateFormats } from '~/shared/helpers'
+import { getNumberLocale } from '~/shared/numberLocale'
 import { RoleNames } from '~/shared/constants'
 
 import DOMPurify from 'dompurify'
@@ -582,6 +584,9 @@ export default {
                     searchable: false,
                     title: this.$t('Assignments.Expected'),
                     tooltip: this.$t('Assignments.Tooltip_Table_ExpectedValue'),
+                    render(data) {
+                        return data == null ? data : `<bdi dir="ltr">${data}</bdi>`
+                    },
                     if() {
                         return self.config.isHeadquarter
                     },
@@ -1013,9 +1018,7 @@ export default {
         },
         formatNumber(value) {
             if (value == null || value == undefined) return value
-            var language =
-                (navigator.languages && navigator.languages[0]) || navigator.language || navigator.userLanguage
-            return value.toLocaleString(language)
+            return value.toLocaleString(getNumberLocale())
         },
 
         validateQuantity(value) {

@@ -3,19 +3,14 @@
         :id="`tr_view_${questionId}`">
         <span class="sr-only"
             v-if="question.isChangedSinceReject">{{ $t('WebInterviewUI.AnswerChangedSinceLastRejection') }}</span>
-        <popover trigger="hover-focus"
+        <popover v-if="!question.isDisabled && (question.validity.messages.length > 0 || question.validity.warnings.length > 0)"
+            class="table-roster-marker-tooltip"
+            trigger="hover-focus"
+            :placement="popoverPlacement"
             append-to="body"
-            :enable="!question.isDisabled && (question.validity.messages.length > 0 || question.validity.warnings.length > 0)"
-            v-if="!question.isDisabled">
-            <a class="cell-content has-tooltip"
-                type="primary"
-                data-role="trigger">
-                <span v-if="(questionType == 'Integer' || questionType == 'Double') && question.useFormatting">
-                    {{ formattedAnswer }}
-                </span>
-                <span v-else>{{ question.answer }}</span>
-            </a>
-
+            :enable="true">
+            <span class="table-roster-marker-trigger"
+                tabindex="0"></span>
             <template v-slot:popover>
                 <div class="error-tooltip"
                     v-if="!question.validity.isValid || question.validity.errorMessage">
@@ -40,16 +35,29 @@
                 </div>
             </template>
         </popover>
+        <a class="cell-content has-tooltip"
+            v-if="!question.isDisabled"
+            type="primary"
+            data-role="trigger">
+            <bdi v-if="isNumeric"
+                dir="ltr">
+                {{ question.useFormatting ? formattedAnswer : question.answer }}
+            </bdi>
+            <span v-else>{{ question.answer }}</span>
+        </a>
         <wb-progress :visible="isFetchInProgress" />
     </div>
 </template>
 
 <script lang="js">
+import { getNumberLocale } from './question_helpers'
+
 export default {
     name: 'TableRoster_ViewAnswer',
 
     data() {
         return {
+            popoverPlacement: typeof document !== 'undefined' && document.documentElement.dir === 'rtl' ? 'bottom' : 'top',
             questionId: null,
             questionType: null,
             question: null,
@@ -65,6 +73,9 @@ export default {
         },
     },
     computed: {
+        isNumeric() {
+            return this.questionType === 'Integer' || this.questionType === 'Double'
+        },
         $watchedQuestion() {
             return this.$store.state.webinterview.entityDetails[this.questionId]
         },
@@ -104,7 +115,7 @@ export default {
             if (value == null || value == undefined || Number.isNaN(value))
                 return ''
 
-            return value.toLocaleString(undefined, { style: 'decimal', maximumFractionDigits: 15, minimumFractionDigits: 0 })
+            return value.toLocaleString(getNumberLocale(), { style: 'decimal', maximumFractionDigits: 15, minimumFractionDigits: 0 })
         },
     },
     created() {

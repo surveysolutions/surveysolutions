@@ -189,4 +189,13 @@
   <data name="CopyWebInterviewSettings" xml:space="preserve">
     <value>Zkopírovat nastavení Web Interview z předchozí verze (včetně e-mailových šablon a textů obrazovek)</value>
   </data>
+  <data name="ActionAtSubmissionIgnore" xml:space="preserve">
+    <value>Ignorovat</value>
+  </data>
+  <data name="ActionAtSubmissionWarn" xml:space="preserve">
+    <value>Upozornit</value>
+  </data>
+  <data name="ActionAtSubmissionBlock" xml:space="preserve">
+    <value>Blokovat</value>
+  </data>
 </root>

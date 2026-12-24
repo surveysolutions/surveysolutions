@@ -189,4 +189,13 @@
   <data name="CopyWebInterviewSettings" xml:space="preserve">
     <value>Copiați setările Web Interview din versiunea anterioară (inclusiv șabloanele de email și textele de pe ecran)</value>
   </data>
+  <data name="ActionAtSubmissionIgnore" xml:space="preserve">
+    <value>Ignoră</value>
+  </data>
+  <data name="ActionAtSubmissionWarn" xml:space="preserve">
+    <value>Avertizează</value>
+  </data>
+  <data name="ActionAtSubmissionBlock" xml:space="preserve">
+    <value>Blochează</value>
+  </data>
 </root>

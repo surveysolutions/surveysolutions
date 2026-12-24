@@ -189,4 +189,13 @@
   <data name="CopyWebInterviewSettings" xml:space="preserve">
     <value>Copy Web Interview settings from the previous version (including email templates and screen texts)</value>
   </data>
+  <data name="ActionAtSubmissionIgnore" xml:space="preserve">
+    <value>Ignore</value>
+  </data>
+  <data name="ActionAtSubmissionWarn" xml:space="preserve">
+    <value>Warn</value>
+  </data>
+  <data name="ActionAtSubmissionBlock" xml:space="preserve">
+    <value>Block</value>
+  </data>
 </root>

@@ -1,9 +1,13 @@
 @using System.Globalization
 @using Microsoft.Extensions.Options
 @inject IOptions<UiConfig> UiConfig
+@{
+    var uiLanguage = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+    var uiDirection = CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? "rtl" : "ltr";
+}
 
 <!DOCTYPE html>
-<html lang="@CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
+<html lang="@uiLanguage" dir="@uiDirection">
 
 <head>
     <title>@this.ViewBag.Title</title>
@@ -25,18 +29,19 @@
         }
     </script>
 
-  <script type="module" crossorigin src="/js/sharedLayout-DDY6wUbC.js"></script>
-  <link rel="modulepreload" crossorigin href="/js/jquery.min-BbSj9oI3.js">
-  <link rel="modulepreload" crossorigin href="/js/modulepreload-polyfill-Dezn_h7o.js">
-  <link rel="modulepreload" crossorigin href="/js/serverGuard-EEQKUgI_.js">
-  <link rel="modulepreload" crossorigin href="/js/bootstrap.esm-DNUSUt4c.js">
-  <link rel="modulepreload" crossorigin href="/js/dist-BDBs3DRY.js">
-  <link rel="modulepreload" crossorigin href="/js/jquery.validate-CXfYcJ3I.js">
-  <link rel="modulepreload" crossorigin href="/js/validation-6a9imyog.js">
-  <link rel="modulepreload" crossorigin href="/js/simplepage-DQtn9jOo.js">
+  <script type="module" crossorigin src="/js/sharedLayout-Di_tP0iW.js"></script>
+  <link rel="modulepreload" crossorigin href="/js/rolldown-runtime-Dd404Og2.js">
+  <link rel="modulepreload" crossorigin href="/js/modulepreload-polyfill-BonPLR5H.js">
+  <link rel="modulepreload" crossorigin href="/js/jquery.min-tj9O9BPp.js">
+  <link rel="modulepreload" crossorigin href="/js/serverGuard-CDnr4qKD.js">
+  <link rel="modulepreload" crossorigin href="/js/bootstrap.esm-Cs2Sook5.js">
+  <link rel="modulepreload" crossorigin href="/js/rejectionMessage-lQxPdpkg.js">
+  <link rel="modulepreload" crossorigin href="/js/jquery.validate-CcmCMKIg.js">
+  <link rel="modulepreload" crossorigin href="/js/validation-DdAYKsyL.js">
+  <link rel="modulepreload" crossorigin href="/js/simplepage-B3h0LZSP.js">
   <link rel="stylesheet" crossorigin href="/css/validation-CL_jtmSE.css">
   <link rel="stylesheet" crossorigin href="/css/sharedLayout-CcdOzLpq.css">
-  <link rel="stylesheet" crossorigin href="/css/designer-list-BuTorF1D.css">
+  <link rel="stylesheet" crossorigin href="/css/designer-list-ZfCpoKrR.css">
 </head>
 
 <body onload="FrameCheck();">
@@ -46,8 +51,8 @@
 
                 <div class="questionnaire-logo">
                     <a class="logo" href="https://mysurvey.solutions/" target="_blank" rel="noopener">
-                        <img src="~/i/logo.png" alt="Survey Solutions" class="pull-left">
-                        <span class="pull-left">Survey<br>Solutions</span>
+                        <img src="~/i/logo.png" alt="Survey Solutions" class="float-start">
+                        <span class="float-start">Survey<br>Solutions</span>
                     </a>
                     @Html.ActionLink(QuestionnaireController.Designer, "Index", "QuestionnaireList", null, new
                         {
@@ -91,7 +96,7 @@
                             <span class="caret"></span>
                             <span class="sr-only"></span>
                         </a>
-                        <ul class="dropdown-menu dropdown-menu-right">
+                        <ul class="dropdown-menu dropdown-menu-end">
                             <li>
                                 <a asp-area="Identity" asp-page="/Account/Manage/Index">
                                     @AccountResources.ManageAccount

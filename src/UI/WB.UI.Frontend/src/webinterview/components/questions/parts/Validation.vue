@@ -8,7 +8,7 @@
         </h6>
         <template v-for="message in $me.validity.messages"
             :key="message">
-            <p v-dateTimeFormatting
+            <p dir="auto" v-dateTimeFormatting
                 v-dompurify-html="message"></p>
         </template>
     </div>

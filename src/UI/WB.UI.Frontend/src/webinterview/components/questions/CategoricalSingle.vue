@@ -33,7 +33,7 @@
                                 v-model="answer"
                                 :disabled="!$me.acceptAnswer"
                                 @input="answerSingleOption(option.value)">
-                            <label :for="$me.id + '_' + option.value">
+                            <label dir="auto" :for="$me.id + '_' + option.value">
                                 <span class="tick"></span> {{option.title}}
                             </label>
 

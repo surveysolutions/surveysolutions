@@ -144,7 +144,7 @@
                                     {{ $t('Assignments.Expected') }}
                                 </td>
                                 <td class="pointer editable" @click="quantityChange">
-                                    {{ quantity }}
+                                    <bdi dir="ltr">{{ quantity }}</bdi>
                                 </td>
                             </tr>
                             <tr v-if="model.isHeadquarters">
@@ -354,7 +354,7 @@
                             </label>
                             <Field type="text" class="form-control" v-model.trim="editedQuantity" name="editedQuantity"
                                 :rules="validateQuantity" :data-vv-as="$t('Assignments.Expected')" maxlength="5"
-                                autocomplete="off" @keyup.enter="updateQuantity" id="newQuantity"
+                                autocomplete="off" @keyup.enter="updateQuantity" id="newQuantity" dir="ltr"
                                 :disabled="!canEditQuantity" :validateOnBlur="true" :validateOnChange="true"
                                 :validateOnInput="true" />
                             <span class="text-danger">
@@ -895,7 +895,9 @@ export default {
                                 let createdText = self.$t(
                                     'Assignments.Action_Created_Responsible',
                                     {
-                                        responsible: data.Responsible,
+                                        responsible: data.Responsible === 'Unknown'
+                                            ? self.$t('Common.Unknown')
+                                            : data.Responsible,
                                     }
                                 )
                                 if (data.Comment) {
@@ -933,7 +935,9 @@ export default {
                                 let result = self.$t(
                                     'Assignments.Action_Reassigned_To',
                                     {
-                                        newResponsible: data.NewResponsible,
+                                        newResponsible: data.NewResponsible === 'Unknown'
+                                            ? self.$t('Common.Unknown')
+                                            : data.NewResponsible,
                                     }
                                 )
                                 if (data.Comment) {

@@ -1,6 +1,11 @@
+@using System.Globalization
+@{
+    var uiLanguage = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+    var uiDirection = CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? "rtl" : "ltr";
+}
 <!DOCTYPE html>
-<html>
-<head lang="en">
+<html lang="@uiLanguage" dir="@uiDirection">
+<head>
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -21,16 +26,17 @@
 
 
 /**/</script>
-  <script type="module" crossorigin src="/js/modulepreload-polyfill-Dezn_h7o.js"></script>
-  <script type="module" crossorigin src="/js/jquery.min-BbSj9oI3.js"></script>
-  <script type="module" crossorigin src="/js/dist-BDBs3DRY.js"></script>
-  <script type="module" crossorigin src="/js/jquery.validate-CXfYcJ3I.js"></script>
-  <script type="module" crossorigin src="/js/validation-6a9imyog.js"></script>
-  <script type="module" crossorigin src="/js/logon-B0OF3c-p.js"></script>
-  <script type="module" crossorigin src="/js/bootstrap.esm-DNUSUt4c.js"></script>
-  <script type="module" crossorigin src="/js/simplepage-DQtn9jOo.js"></script>
+  <script type="module" crossorigin src="/js/modulepreload-polyfill-BonPLR5H.js"></script>
+  <script type="module" crossorigin src="/js/rolldown-runtime-Dd404Og2.js"></script>
+  <script type="module" crossorigin src="/js/rejectionMessage-lQxPdpkg.js"></script>
+  <script type="module" crossorigin src="/js/jquery.min-tj9O9BPp.js"></script>
+  <script type="module" crossorigin src="/js/jquery.validate-CcmCMKIg.js"></script>
+  <script type="module" crossorigin src="/js/validation-DdAYKsyL.js"></script>
+  <script type="module" crossorigin src="/js/logon-DnfX0GuY.js"></script>
+  <script type="module" crossorigin src="/js/bootstrap.esm-Cs2Sook5.js"></script>
+  <script type="module" crossorigin src="/js/simplepage-B3h0LZSP.js"></script>
   <link rel="stylesheet" crossorigin href="/css/validation-CL_jtmSE.css">
-  <link rel="stylesheet" crossorigin href="/css/logon-B1UfAnx1.css">
+  <link rel="stylesheet" crossorigin href="/css/logon-Ba1nd19s.css">
 </head>
 <body onload="FrameCheck();">
     <header>

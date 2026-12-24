@@ -3,7 +3,7 @@
         class="instructions-wrapper">
         <div class="information-block instruction"
             v-if="!$me.hideInstructions || shown">
-            <div v-dateTimeFormatting
+            <div dir="auto" v-dateTimeFormatting
                 v-linkToRoute
                 v-dompurify-html="$me.instructions"></div>
         </div>

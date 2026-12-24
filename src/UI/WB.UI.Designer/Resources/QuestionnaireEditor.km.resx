@@ -779,13 +779,13 @@
         <value>អ្នកអាចចាប់ផ្តើមដោយប្រើប៊ូតុង {{-addQuestionBtn}} និង {{-addSubsectionBtn}}</value>
     </data>
     <data name="EmptySectionLine3" xml:space="preserve">
-        <value>នៅផ្នែកខាងលើនៃប្លុកនេះ ឬគ្រប់គ្រងផ្នែកដោយប្រើបន្ទះខាងឆ្វេង {{-panel}}</value>
+        <value>នៅផ្នែកខាងលើនៃប្លុកនេះ ឬគ្រប់គ្រងផ្នែកដោយប្រើបន្ទះ {{-panel}}</value>
     </data>
     <data name="EmptySectionLine4" xml:space="preserve">
         <value>ឈ្មោះកម្រងសំណួរ អថេរ សហការ និងជម្រើសផ្សេងទៀត។</value>
     </data>
     <data name="EmptySectionLine5" xml:space="preserve">
-        <value>អាចរកបាននៅបន្ទះ {{-settingsBtn}} (ជ្រុងខាងស្តាំខាងលើ)</value>
+        <value>អាចរកបាននៅការកំណត់ {{-settingsBtn}}</value>
     </data>
     <data name="NothingFound" xml:space="preserve">
         <value>រកមិនឃើញអ្វីទេ។</value>

@@ -73,8 +73,8 @@
     "SideBarScenarioCounter_other": "{{count}} Scenarios:",
     "SideBarScenarioEmptyLine1": "Use this tab to view your scenarios.",
     "SideBarScenarioEmptyLine2": "A scenario is a snapshot of tester state, you can save it on tester by click on button \"Save Scenario\".",
-    "SideBarScenarioRecordNew": "Record New Scenario",
     "SideBarScenarioName": "scenario title",
+    "SideBarScenarioRecordNew": "Record New Scenario",
     "SideBarSectionsCounter": "{{count}} Section:",
     "SideBarSectionsCounter_other": "{{count}} Sections:",
     "SideBarTranslationDownloadXlsx": "Download xlsx",
@@ -168,6 +168,7 @@
     "FindReplaceInAllFound": "in {{count}} found entity?",
     "FindReplaceInAllFound_other": "in {{count}} found entities?",
     "FindReplaceMatchingLines": "Matching lines: {{count}}",
+    "FindReplaceCurrentMatch": "{{current}} / {{count}}",
     "FindReplaceNext": "Next",
     "FindReplacePrevious": "Previous",
     "FindReplaceReplaceAll": "Replace all ({{count}})",
@@ -239,9 +240,9 @@
     "AddVariable": "Add variable",
     "EmptySectionLine1": "This section is empty.",
     "EmptySectionLine2": "You can start by using {{-addQuestionBtn}} and {{-addSubsectionBtn}} buttons",
-    "EmptySectionLine3": "on top of this block or manage sections with {{-panel}} left panel",
+    "EmptySectionLine3": "on top of this block or manage sections with the {{-panel}} side panel",
     "EmptySectionLine4": "Questionnaire name, variable, collaboration and other options",
-    "EmptySectionLine5": "can be found at {{-settingsBtn}} panel (top right corner)",
+    "EmptySectionLine5": "can be found in {{-settingsBtn}} settings",
     "NothingFound": "Nothing found",
     "Paste": "Paste",
     "QuestionAddOption": "Add category",
@@ -255,6 +256,7 @@
     "GeometryOverlapDetection": "Overlap detection",
     "QuestionDecimalPlaces": "Number of decimal places",
     "QuestionInteger": "Integer",
+    "QuestionNonNegative": "Non-negative",
     "QuestionIsLinked": "Is linked",
     "QuestionMaxListCount": "Maximum number of list elements",
     "QuestionMaxNumberOfAnswers": "Max number of answers",
@@ -518,7 +520,9 @@
     "HelpCriticalityConditionMessage": "This message is shown when the critical condition evaluates to \"False\" or an exception occurs during expression evaluation. The message may utilize hyperlinks and text substitution.",
     "SwitchTo": "Switch To",
     "SwitchToTranslationConfirm": "Switch To will change the display language of the questionnaire. The translation must include text for all elements.",
-    "AIAssistant": "AI"
+    "AIAssistant": "AI",
+    "Edit": "Edit",
+    "Stick": "Stick"
   },
   "AccountResources": {
     "AllRights": "All Rights Reserved.",
@@ -582,7 +586,8 @@
     "PasswordEmailSent": "Please check your email to reset your password.",
     "EmailChangeShouldBeConfirmed": "Please follow instructions sent to provided email ({0}) to confirm email change.",
     "PendingEmailUpdate": "Pending update to {0}",
-    "LastLoginDate": "Last login date"
+    "LastLoginDate": "Last login",
+    "NotFoundPageTitle": "Not found"
   },
   "QuestionnaireController": {
     "Action": "Action",
@@ -654,7 +659,8 @@
     "NotSupportedBrowserUsedDescr": "You are using Internet Explorer browser that is not supported. Some features might not work properly.",
     "Classifications": "Classifications",
     "SaveAs": "Save as",
-    "CloneDeletedWarning": "You are creating a copy of deleted questionnaire. Some parts might be lost."
+    "CloneDeletedWarning": "You are creating a copy of deleted questionnaire. Some parts might be lost.",
+    "IncludeScenarios": "Include scenarios"
   },
   "Assistant": {
     "ClearHistory": "Clear history",

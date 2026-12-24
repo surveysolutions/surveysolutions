@@ -192,4 +192,13 @@
   <data name="Prepare" xml:space="preserve">
     <value>正在接收问卷数据</value>
   </data>
+  <data name="ActionAtSubmissionIgnore" xml:space="preserve">
+    <value>忽略</value>
+  </data>
+  <data name="ActionAtSubmissionWarn" xml:space="preserve">
+    <value>警告</value>
+  </data>
+  <data name="ActionAtSubmissionBlock" xml:space="preserve">
+    <value>阻止</value>
+  </data>
 </root>

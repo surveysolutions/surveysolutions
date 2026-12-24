@@ -25,6 +25,8 @@
 </template>
 
 <script>
+import { clampPopoverLeft } from './popoverPosition'
+
 export default {
     name: 'Bootstrap5Popover',
     inheritAttrs: false,
@@ -208,6 +210,15 @@ export default {
                     break
             }
 
+            this.arrowStyle = {}
+            if (this.placement === 'top' || this.placement === 'bottom') {
+                const clamped = clampPopoverLeft(left, popoverRect.width, document.documentElement.clientWidth)
+                if (clamped.left !== left) {
+                    left = clamped.left
+                    this.arrowStyle = { left: clamped.arrowLeft + 'px' }
+                }
+            }
+
             this.popoverStyle = {
                 position: 'fixed',
                 top: top + 'px',
@@ -237,7 +248,7 @@ export default {
     font-size: 0.875rem;
     font-weight: 400;
     line-height: 1.5;
-    text-align: left;
+    text-align: start;
     text-decoration: none;
     text-shadow: none;
     text-transform: none;

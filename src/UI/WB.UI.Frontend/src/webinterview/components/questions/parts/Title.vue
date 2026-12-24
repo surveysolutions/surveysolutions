@@ -5,7 +5,7 @@
             href="javascript:void(0);"
             @click="openDesigner($me.id)"
             v-dompurify-html="'[' + $me.name + ']'"></a>
-        <span v-dateTimeFormatting
+        <span dir="auto" v-dateTimeFormatting
             v-linkToRoute
             v-dompurify-html="$me.title"></span>
     </h5>

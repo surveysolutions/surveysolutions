@@ -110,7 +110,7 @@ export default {
             return `btn_trigger_${this.controlId}`
         },
         placeholderText() {
-            return this.placeholder || 'Select'
+            return this.placeholder || this.$t('Common.SelectOption')
         },
     },
 

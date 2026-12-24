@@ -1,4 +1,5 @@
 using System;
+using System.Net;
 using Main.Core.Entities.Composite;
 using NUnit.Framework;
 using WB.Core.BoundedContexts.Headquarters.Invitations;
@@ -41,6 +42,24 @@ namespace WB.Tests.Unit.BoundedContexts.Headquarters.Invitations
                     barcode answer
                     qrcode answer
                     thanks"));
+        }
+
+        [Test]
+        public void when_insert_interview_data_in_text_email_should_restore_original_text_after_decoding()
+        {
+            var questionnaireDocument = Create.Entity.QuestionnaireDocumentWithOneChapter(children: new IComposite[]
+            {
+                Create.Entity.TextQuestion(questionId: Id.g1, variable: "a")
+            });
+            var questionnaire = Create.Entity.PlainQuestionnaire(questionnaireDocument);
+            var interview = Create.AggregateRoot.StatefulInterview(interviewId: Id.g2, questionnaire: questionnaireDocument);
+            interview.AnswerTextQuestion(Guid.NewGuid(), Id.g1, RosterVector.Empty, DateTimeOffset.UtcNow, "&lt; & <b>");
+            var template = new WebInterviewEmailTemplate("", "\"مرحبا\" & %a%", "", "");
+            var emailContent = new EmailContent(template, "qtitle", "", "") { TextMode = EmailContentTextMode.Text };
+
+            emailContent.RenderInterviewData(interview, questionnaire);
+
+            Assert.That(WebUtility.HtmlDecode(emailContent.MainText), Is.EqualTo("\"مرحبا\" & &lt; & <b>"));
         }
 
         [Test]

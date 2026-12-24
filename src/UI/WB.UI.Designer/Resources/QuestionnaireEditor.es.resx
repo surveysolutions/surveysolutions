@@ -208,10 +208,10 @@
     <value>Puede comenzar utilizando los botones {{-addQuestionBtn}} y {{-addSubsectionBtn}}</value>
   </data>
   <data name="EmptySectionLine3" xml:space="preserve">
-    <value>en la parte superior de este bloque o administrar secciones con {{-panel}} panel izquierdo</value>
+    <value>en la parte superior de este bloque o administrar secciones con el panel {{-panel}}</value>
   </data>
   <data name="EmptySectionLine5" xml:space="preserve">
-    <value>se puede encontrar en el panel {{-settingsBtn}} (esquina superior derecha)</value>
+    <value>se puede encontrar en el panel de configuración {{-settingsBtn}}</value>
   </data>
   <data name="EnablingCondition" xml:space="preserve">
     <value>Condición habilitante</value>

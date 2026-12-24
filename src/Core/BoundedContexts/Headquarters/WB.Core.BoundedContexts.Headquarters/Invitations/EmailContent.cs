@@ -34,12 +34,14 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
             PasswordDescription = template.PasswordDescription?
                 .Replace(SurveyName, questionnaireTitle)
                 .Replace(QuestionnaireTitle, questionnaireTitle);
+            IsRightToLeft = EmailTextDirection.IsRightToLeft(template);
         }
 
         public string Subject { get; private set; }
         public string MainText { get; private set; }
         public string PasswordDescription { get; }
         public string LinkText { get; }
+        public bool IsRightToLeft { get; }
         
         public List<EmailAttachment> Attachments { get; } = new List<EmailAttachment>();
 
@@ -115,8 +117,9 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
                         }
                     }
                 }
-                
-                return text;
+
+                // the text email decodes MainText, so answers have to be encoded like the rest of it
+                return TextMode == EmailContentTextMode.Text ? HttpUtility.HtmlEncode(text) : text;
             });
         }
 

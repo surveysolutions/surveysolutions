@@ -34,7 +34,8 @@ namespace WB.UI.Headquarters.Services.Impl
                 Address = address,
                 SurveyName = surveyName,
                 SenderName = senderName,
-                Link = link
+                Link = link,
+                IsRightToLeft = emailContent.IsRightToLeft
             };
 
             return RenderEmailWithControllerContext(model);
@@ -58,7 +59,7 @@ namespace WB.UI.Headquarters.Services.Impl
         private async Task<PersonalizedWebInterviewEmail> RenderEmailWithControllerContext(EmailParams emailParams)
         {
             string html = await this.viewRenderService.RenderToStringAsync("/Views/WebEmails/EmailHtml.cshtml", emailParams, options.Value.BaseUrl, options.Value.BaseAppUrl);
-            string text = await this.viewRenderService.RenderToStringAsync("/Views/WebEmails/EmailText.cshtml", emailParams, options.Value.BaseUrl, options.Value.BaseAppUrl);
+            string text = await this.RenderTextEmail(emailParams);
             return new PersonalizedWebInterviewEmail(emailParams.Subject, html, text);
         }
     }

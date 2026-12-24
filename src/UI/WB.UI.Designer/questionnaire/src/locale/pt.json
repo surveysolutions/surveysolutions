@@ -1,7 +1,7 @@
 {
   "QuestionnaireEditor": {
     "AddNewSection": "Adicionar nova seção",
-    "Backup": "Backup",
+    "Backup": "Cópia de segurança",
     "SaveAs": "Salvar como",
     "CopyTo": "Copiar para",
     "Cancel": "Cancelar",
@@ -48,8 +48,8 @@
     "SideBarLookupTableSelectFile": "Selecionar arquivo",
     "SideBarLookupTableUpdateFile": "Atualizar arquivo",
     "SideBarMacroContent": "conteúdo",
-    "SideBarMacroCounter": "{{count}} Macro:",
-    "SideBarMacroCounter_other": "{{count}} Macros:",
+    "SideBarMacroCounter": "{{count}} macro:",
+    "SideBarMacroCounter_other": "{{count}} macros:",
     "SideBarMacroDescription": "descrição",
     "SideBarMacroEmptyLine1": "Use esta aba para definir substituições de macro.",
     "SideBarMacroEmptyLine2": "Um macro é uma expressão nomeada que pode ser usada em condições de habilitação e expressões de validação. Um macro consiste em nome e conteúdo.",
@@ -73,8 +73,8 @@
     "SideBarScenarioCounter_other": "{{count}} Cenários:",
     "SideBarScenarioEmptyLine1": "Use esta aba para visualizar seus cenários.",
     "SideBarScenarioEmptyLine2": "Um cenário é um instantâneo do estado do testador, você pode salvá-lo no testador clicando no botão \"Salvar Cenário\".",
-    "SideBarScenarioRecordNew": "Gravar novo cenário",
     "SideBarScenarioName": "título do cenário",
+    "SideBarScenarioRecordNew": "Gravar novo cenário",
     "SideBarSectionsCounter": "{{count}} Seção:",
     "SideBarSectionsCounter_other": "{{count}} Seções:",
     "SideBarTranslationDownloadXlsx": "Baixar xlsx",
@@ -167,6 +167,7 @@
     "FindReplaceInAllFound": "em {{count}} entidade encontrada?",
     "FindReplaceInAllFound_other": "em {{count}} entidades encontradas?",
     "FindReplaceMatchingLines": "Linhas correspondentes: {{count}}",
+    "FindReplaceCurrentMatch": "{{current}} / {{count}}",
     "FindReplaceNext": "Próximo",
     "FindReplacePrevious": "Anterior",
     "FindReplaceReplaceAll": "Substituir tudo ({{count}})",
@@ -238,9 +239,9 @@
     "AddVariable": "Adicionar variável",
     "EmptySectionLine1": "Esta seção está vazia.",
     "EmptySectionLine2": "Você pode começar usando os botões {{-addQuestionBtn}} e {{-addSubsectionBtn}}",
-    "EmptySectionLine3": "no topo deste bloco ou gerenciar seções com o painel {{-panel}} à esquerda",
+    "EmptySectionLine3": "no topo deste bloco ou gerenciar seções com o painel {{-panel}}",
     "EmptySectionLine4": "Nome do questionário, variável, colaboração e outras opções",
-    "EmptySectionLine5": "podem ser encontrados no painel {{-settingsBtn}} (canto superior direito)",
+    "EmptySectionLine5": "podem ser encontrados nas configurações {{-settingsBtn}}",
     "NothingFound": "Nada encontrado",
     "Paste": "Colar",
     "QuestionAddOption": "Adicionar categoria",
@@ -254,6 +255,7 @@
     "GeometryOverlapDetection": "Detecção de sobreposição",
     "QuestionDecimalPlaces": "Número de casas decimais",
     "QuestionInteger": "Inteiro",
+    "QuestionNonNegative": "Não negativo",
     "QuestionIsLinked": "Está vinculado",
     "QuestionMaxListCount": "Número máximo de elementos da lista",
     "QuestionMaxNumberOfAnswers": "Número máximo de respostas",
@@ -481,7 +483,7 @@
     "ChooseLanguageTitle": "Por favor, escolha a tradução",
     "Initializing": "Inicializando",
     "RetryExportPDF": "Tentar exportar como PDF novamente",
-    "Translation_Original": "Original",
+    "Translation_Original": "Idioma original",
     "Preview": "Pré-visualizar revisão #{{revision}}",
     "CustomRosterTitle": "Título personalizado",
     "HelpOptionValue": "Código numérico inteiro da categoria (não visível para o entrevistador)",
@@ -518,7 +520,9 @@
     "AttachmentSizeIsTooBig": "O tamanho do anexo é muito grande. Tamanho máximo: {{size}}",
     "SwitchTo": "Alterar para",
     "SwitchToTranslationConfirm": "Alterar para mudará o idioma de exibição do questionário. A tradução deve incluir texto para todos os elementos.",
-    "AIAssistant": "IA"
+    "AIAssistant": "IA",
+    "Edit": "Editar",
+    "Stick": "Anexar"
   },
   "AccountResources": {
     "AllRights": "Todos os direitos reservados.",
@@ -541,7 +545,7 @@
     "Legal": "Legal",
     "Login": "Entrar",
     "LoginMessage": "Por favor, entre ou",
-    "LoginName": "Login",
+    "LoginName": "Nome de usuário",
     "FullName": "Nome completo",
     "LoginOrEmail": "Login ou e-mail",
     "Logout": "Sair",
@@ -582,12 +586,13 @@
     "PasswordEmailSent": "Por favor, verifique seu e-mail para redefinir sua senha.",
     "EmailChangeShouldBeConfirmed": "Por favor, siga as instruções enviadas para o e-mail fornecido ({0}) para confirmar a alteração de e-mail.",
     "PendingEmailUpdate": "Atualização pendente para {0}",
-    "LastLoginDate": "Data do último login"
+    "LastLoginDate": "Data do último login",
+    "NotFoundPageTitle": "Não encontrado"
   },
   "QuestionnaireController": {
     "Action": "Ação",
     "BackToList": "Voltar para a Lista",
-    "Backup": "Backup",
+    "Backup": "Cópia de segurança",
     "Cancel": "Cancelar",
     "Assign": "Atribuir",
     "Assigning": "Atribuindo",
@@ -654,7 +659,8 @@
     "NotSupportedBrowserUsedDescr": "Você está usando o navegador Internet Explorer que não é suportado. Alguns recursos podem não funcionar corretamente.",
     "Classifications": "Classificações",
     "SaveAs": "Salvar como",
-    "CloneDeletedWarning": "Você está criando uma cópia de um questionário excluído. Algumas partes podem ser perdidas."
+    "CloneDeletedWarning": "Você está criando uma cópia de um questionário excluído. Algumas partes podem ser perdidas.",
+    "IncludeScenarios": "Incluir cenários"
   },
   "Assistant": {
     "ClearHistory": "Limpar histórico",

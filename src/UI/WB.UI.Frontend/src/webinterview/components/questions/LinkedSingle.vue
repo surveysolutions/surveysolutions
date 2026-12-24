@@ -30,7 +30,7 @@
                                 v-model="answer"
                                 :disabled="!$me.acceptAnswer"
                                 @input="sendLinkedAnswer(option.value)">
-                            <label :for="$me.id + '_' + option.value">
+                            <label dir="auto" :for="$me.id + '_' + option.value">
                                 <span class="tick"></span> {{option.title}}
                             </label>
                             <wb-remove-answer :id-suffix="`_opt_${option.value}`"/>

@@ -189,4 +189,13 @@
 <data name="CopyWebInterviewSettings" xml:space="preserve">
   <value>نسخ إعدادات مقابلة الويب من الإصدار السابق (بما في ذلك قوالب البريد الإلكتروني ونصوص الشاشة)</value>
 </data>
+<data name="ActionAtSubmissionIgnore" xml:space="preserve">
+  <value>تجاهل</value>
+</data>
+<data name="ActionAtSubmissionWarn" xml:space="preserve">
+  <value>تحذير</value>
+</data>
+<data name="ActionAtSubmissionBlock" xml:space="preserve">
+  <value>حظر</value>
+</data>
 </root>

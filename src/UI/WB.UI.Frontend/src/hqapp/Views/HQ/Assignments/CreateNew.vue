@@ -59,7 +59,7 @@
                                     <div class="field answered">
                                         <Field v-model="sizeQuestion.answer"
                                             :title="this.$t('Assignments.ExpectedExplanation')" :rules="sizeValidations"
-                                            name="size" maxlength="5" type="text" autocomplete="off" inputmode="numeric"
+                                            name="size" maxlength="5" type="text" autocomplete="off" inputmode="numeric" dir="ltr"
                                             class="field-to-fill" />
                                     </div>
                                 </div>
@@ -104,7 +104,7 @@
                                         <Field v-model="emailQuestion.answer"
                                             :title="this.$t('Assignments.EmailExplanation')"
                                             :placeholder="$t('Assignments.EnterEmail')" rules="email" name="email"
-                                            type="text" autocomplete="off" class="field-to-fill" />
+                                            type="text" autocomplete="off" class="field-to-fill" dir="ltr" />
                                     </div>
                                 </div>
                             </div>

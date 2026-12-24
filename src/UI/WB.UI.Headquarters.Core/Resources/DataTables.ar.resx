@@ -118,16 +118,16 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="Aria_SortAscending" xml:space="preserve">
-    <value>: تنشيط ترتيب العامود تصاعديا</value>
+    <value>: تفعيل لترتيب العمود تصاعديًا</value>
   </data>
   <data name="Aria_SortDescending" xml:space="preserve">
-    <value>: تنشيط ترتيب العامود تنازليا</value>
+    <value>: تفعيل لترتيب العمود تنازليًا</value>
   </data>
   <data name="EmptyTable" xml:space="preserve">
     <value>معلومات غير متوفرة في الجدول</value>
   </data>
   <data name="Info" xml:space="preserve">
-    <value>اظهار _ٍStart _الى_END_محموع_ادخالات</value>
+    <value>إظهار _START_ إلى _END_ من أصل _TOTAL_ مُدخل</value>
   </data>
   <data name="InfoEmpty" xml:space="preserve">
     <value>عرص 0 الى 0 من 0 ادخالات</value>
@@ -139,16 +139,16 @@
     <value>,</value>
   </data>
   <data name="LengthMenu" xml:space="preserve">
-    <value>اظهر_قائمة_مدخلات</value>
+    <value>إظهار _MENU_ مُدخلات</value>
   </data>
   <data name="LoadingRecords" xml:space="preserve">
     <value>جار التحميل...</value>
   </data>
   <data name="Paginate_First" xml:space="preserve">
-    <value>الأول</value>
+    <value>الأولى</value>
   </data>
   <data name="Paginate_Last" xml:space="preserve">
-    <value>الأخير</value>
+    <value>الأخيرة</value>
   </data>
   <data name="Paginate_Next" xml:space="preserve">
     <value>التالي</value>
