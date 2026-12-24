@@ -149,7 +149,7 @@ export default {
     // called by server side. navigate to finish page
     finishInterview() { },
 
-    navigeToRoute() { },
+    navigateTo() { },
 
     closeInterview({ dispatch }) {
         modal.dialog({
@@ -222,24 +222,22 @@ export default {
 
     fetchSectionEntities: debounce(async ({ dispatch, commit, rootState }) => {
 
-        const sectionId = rootState.route.params.sectionId
-        //      const interviewId = rootState.route.params.interviewId
+        const { name, params } = rootState.route
+        const id = params.sectionId
 
-        const id = sectionId
-        const isPrefilledSection = id === undefined
+        // legacy HQ review also shows Cover on its unnamed default route and on 'cover' without a section id
+        const isPrefilledSection = name === 'prefilled' || (id === undefined && (!name || name === 'cover'))
 
         if (isPrefilledSection) {
             const prefilledPageData = await api.get('getPrefilledEntities')
-            if (!prefilledPageData.hasAnyQuestions) {
-                const loc = {
-                    name: 'section',
-                    params: {
-                        //interviewId: interviewId,
-                        sectionId: prefilledPageData.firstSectionId,
-                    },
-                }
+            if (rootState.route.name !== name || rootState.route.params !== params) return
 
-                dispatch('navigeToRoute', loc)
+            if (name === 'prefilled' && !prefilledPageData.hasAnyQuestions && !prefilledPageData.hasFeedback) {
+                const loc = prefilledPageData.firstSectionId
+                    ? { name: 'section', params: { sectionId: prefilledPageData.firstSectionId } }
+                    : { name: 'complete' }
+
+                dispatch('navigateTo', loc)
             } else {
                 commit('SET_SECTION_DATA', prefilledPageData.entities)
                 commit('SET_ENTITIES_DETAILS', {
@@ -247,14 +245,14 @@ export default {
                     lastActivityTimestamp: new Date(),
                 })
             }
-        } else {
+        } else if (id !== undefined) {
             try {
                 commit('SET_LOADING_PROGRESS', true)
 
                 const isDevMode = rootState.webinterview.isDevMode || false
                 const section = await api.get('getFullSectionInfo', { sectionId: id, includeVariables: isDevMode })
 
-                const isCover = id === undefined || id == config.coverPageId
+                const isCover = id == config.coverPageId
                 if (isCover) {
                     forEach(section.entities, entity => {
                         entity.isCover = true
@@ -272,7 +270,7 @@ export default {
         }
     }, 200),
 
-    fetchSectionEnabledStatus: debounce(async ({ dispatch, state, rootState }) => {
+    fetchSectionEnabledStatus: debounce(async ({ dispatch, rootState }) => {
         const sectionId = rootState.route.params.sectionId
         const interviewId = rootState.route.params.interviewId
 
@@ -281,16 +279,16 @@ export default {
         if (!isPrefilledSection) {
             const isEnabled = await api.get('isEnabled', { id: sectionId })
             if (!isEnabled) {
-                const firstSectionId = state.firstSectionId
-                const firstSectionLocation = {
-                    name: 'section',
-                    params: {
-                        interviewId: interviewId,
-                        sectionId: firstSectionId,
-                    },
-                }
+                const details = await api.get('getInterviewDetails')
+                if (!details || rootState.route.params.interviewId !== interviewId
+                    || rootState.route.params.sectionId !== sectionId) return
 
-                dispatch('navigeToRoute', firstSectionLocation)
+                const firstSectionId = details.firstSectionId
+                const firstSectionLocation = firstSectionId
+                    ? { name: 'section', params: { interviewId, sectionId: firstSectionId } }
+                    : { name: 'complete', params: { interviewId } }
+
+                dispatch('navigateTo', firstSectionLocation)
             }
         }
     }, 200),

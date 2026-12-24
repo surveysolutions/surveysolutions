@@ -4,8 +4,13 @@ using System.Linq;
 using Main.Core.Documents;
 using Main.Core.Entities.Composite;
 using Main.Core.Entities.SubEntities;
+using Moq;
 using NUnit.Framework;
 using WB.Core.BoundedContexts.Designer.ImportExport;
+using WB.Core.BoundedContexts.Designer.Implementation.Services;
+using WB.Core.BoundedContexts.Designer.Services;
+using WB.Core.BoundedContexts.Designer.Translations;
+using Models = WB.Core.BoundedContexts.Designer.ImportExport.Models;
 using WB.Tests.Abc;
 
 namespace WB.Tests.Unit.Designer.Applications.ImportExportQuestionnaire
@@ -72,6 +77,56 @@ namespace WB.Tests.Unit.Designer.Applications.ImportExportQuestionnaire
             doc.HideIfDisabled = false;
             var result = RoundTrip(doc);
             Assert.That(result.HideIfDisabled, Is.False);
+        }
+
+        [Test]
+        public void Map_imported_cover_clears_randomization_without_affecting_other_sections_or_content_version()
+        {
+            var questionnaire = new Models.Questionnaire
+            {
+                Id = Id.g1,
+                CoverPage = new Models.CoverPage
+                {
+                    Id = Id.g2,
+                    Children =
+                    {
+                        new Models.Question.TextQuestion { Id = Id.g3, VariableName = "cover_question", RandomizeOrder = true },
+                        new Models.StaticText { Id = Id.g4, RandomizeOrder = true },
+                        new Models.Group
+                        {
+                            Id = Id.g7,
+                            RandomizeOrder = true,
+                            Children = { new Models.StaticText { Id = Id.g8, RandomizeOrder = true } }
+                        }
+                    }
+                },
+                Children =
+                {
+                    new Models.Group
+                    {
+                        Id = Id.g5,
+                        VariableName = "section",
+                        Children = { new Models.Question.TextQuestion { Id = Id.g6, VariableName = "question" } }
+                    }
+                }
+            };
+            var mapper = CreateMapper();
+            var result = mapper.Map(questionnaire);
+            var service = new DesignerEngineVersionService(Mock.Of<IAttachmentService>(),
+                Mock.Of<IDesignerTranslationService>(), Mock.Of<IReusableCategoriesService>());
+
+            Assert.That(result.Find<IQuestion>(Id.g3).RandomizeOrder, Is.False);
+            Assert.That(result.Find<IStaticText>(Id.g4).RandomizeOrder, Is.False);
+            Assert.That(result.Find<IGroup>(Id.g7).RandomizeOrder, Is.False);
+            Assert.That(result.Find<IStaticText>(Id.g8).RandomizeOrder, Is.False);
+            Assert.That(service.GetQuestionnaireContentVersion(result), Is.LessThan(38));
+
+            questionnaire.Children[0].RandomizeOrder = true;
+            ((Models.Question.TextQuestion)questionnaire.Children[0].Children[0]).RandomizeOrder = true;
+            result = mapper.Map(questionnaire);
+            Assert.That(result.Find<IGroup>(Id.g5).RandomizeOrder, Is.True);
+            Assert.That(result.Find<IQuestion>(Id.g6).RandomizeOrder, Is.True);
+            Assert.That(service.GetQuestionnaireContentVersion(result), Is.EqualTo(38));
         }
 
         // ══════════════════════════════════════════════════════════════════════════

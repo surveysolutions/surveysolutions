@@ -24,6 +24,8 @@ namespace WB.Services.Export.Questionnaire
         public string Id { get; set;} = String.Empty;
         public int Revision { get; set; }
 
+        public Guid CoverPageSectionId { get; set; } = Guid.Parse("C46EE895-0E6E-4063-8136-31E6BFA7C3F8");
+
         public bool IsIntegerQuestion(Guid publicKey)
         {
             var result = this.Find<NumericQuestion>(x => x.PublicKey == publicKey && x.QuestionType == QuestionType.Numeric && x.IsInteger).FirstOrDefault();
@@ -193,6 +195,15 @@ namespace WB.Services.Export.Questionnaire
         }
 
         public QuestionnaireId QuestionnaireId { get; set; } = null!;
+
+        private IReadOnlyList<Group>? randomizedParents;
+
+        public IReadOnlyList<Group> GetRandomizedParents()
+            => randomizedParents ??= ((IQuestionnaireEntity)this).TreeToEnumerable(x => x.Children)
+                .OfType<Group>()
+                .Where(group => RandomizedItemsOrder.HasRandomizedChildren(this, group)
+                    || (group.IsRoster && RandomizedItemsOrder.IsOrderRandomized(this, group)))
+                .ToArray();
 
         public IEnumerable<Group> GetAllStoredGroups()
         {
