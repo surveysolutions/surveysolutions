@@ -1,4 +1,5 @@
 ﻿using System.Linq;
+using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,6 +18,9 @@ namespace WB.UI.Headquarters.Metrics
     {
         public static void AddAppMetrics(this IServiceCollection services)
         {
+            // CoreMetrics counters are initialized by the CommonMetrics static constructor.
+            RuntimeHelpers.RunClassConstructor(typeof(CommonMetrics).TypeHandle);
+
             services.AddHostedService<PushGatewayMetricsPusher>();
             services.AddHostedService<NpgsqlMetricsCollectionService>();
 

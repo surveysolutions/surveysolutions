@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging;
 using WB.Core.BoundedContexts.Headquarters.Implementation.Synchronization;
 using WB.Core.GenericSubdomains.Portable;
 using WB.Core.Infrastructure.Metrics;
@@ -18,16 +19,19 @@ namespace WB.UI.Headquarters.Metrics
     {
         private readonly IWorkspacesCache workspaces;
         private readonly MemoryCache memoryCache;
+        private readonly ILogger<DashboardStatisticsService> logger;
         private ServerStatusResponse state;
         private DateTime lastQuery = DateTime.UtcNow;
         private readonly ManualResetEventSlim gate = new ManualResetEventSlim(false);
 
         readonly List<MetricsDiffHolder> counters = new List<MetricsDiffHolder>();
 
-        public DashboardStatisticsService(IMemoryCache memoryCache, IWorkspacesCache workspaces)
+        public DashboardStatisticsService(IMemoryCache memoryCache, IWorkspacesCache workspaces,
+            ILogger<DashboardStatisticsService> logger)
         {
             this.workspaces = workspaces;
             this.memoryCache = memoryCache as MemoryCache;
+            this.logger = logger;
         }
 
         protected override Task ExecuteAsync(CancellationToken stoppingToken)
@@ -36,17 +40,30 @@ namespace WB.UI.Headquarters.Metrics
             {
                 do
                 {
-                    // if there is no requests for State for 5 seconds, then pause metrics collection
-                    if ((DateTime.UtcNow - lastQuery) > TimeSpan.FromSeconds(10))
+                    try
                     {
-                        gate.Reset();
+                        // Pause metrics collection when there have been no requests for 10 seconds.
+                        if ((DateTime.UtcNow - lastQuery) > TimeSpan.FromSeconds(10))
+                        {
+                            gate.Reset();
+                        }
+
+                        gate.Wait(stoppingToken);
+
+                        if (stoppingToken.IsCancellationRequested) break;
+
+                        state = await CollectMetrics(stoppingToken);
                     }
-
-                    gate.Wait(stoppingToken);
-
-                    if (stoppingToken.IsCancellationRequested) break;
-
-                    state = await CollectMetrics();
+                    catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                    {
+                        break;
+                    }
+                    catch (Exception exception)
+                    {
+                        counters.Clear();
+                        logger.LogError(exception, "Unable to collect dashboard metrics");
+                        await Task.Delay(TimeSpan.FromSeconds(2), stoppingToken);
+                    }
                 } while (!stoppingToken.IsCancellationRequested);
             }, stoppingToken);
         }
@@ -58,7 +75,7 @@ namespace WB.UI.Headquarters.Metrics
             return state;
         }
 
-        async Task<ServerStatusResponse> CollectMetrics()
+        async Task<ServerStatusResponse> CollectMetrics(CancellationToken stoppingToken)
         {
             await MetricsRegistry.Update();
             var result = new List<MetricState>();
@@ -80,7 +97,7 @@ namespace WB.UI.Headquarters.Metrics
             var requests = RegisterCounter(() => HeadquartersHttpMetricsMiddleware.HttpRequestsTotal.Value);
 
             // collect all registered counters change over time
-            await CollectMetricsDiff(TimeSpan.FromSeconds(2));
+            await CollectMetricsDiff(TimeSpan.FromSeconds(2), stoppingToken);
 
             var cpuUsage = await cpuDiff;
             result.Add(new MetricState("CPU usage", $"{cpuUsage.ToStr("0.##%")} on " +
@@ -188,7 +205,7 @@ namespace WB.UI.Headquarters.Metrics
             return counter.Result.Task;
         }
 
-        public async Task CollectMetricsDiff(TimeSpan timeSpan)
+        public async Task CollectMetricsDiff(TimeSpan timeSpan, CancellationToken cancellationToken = default)
         {
             var sw = Stopwatch.StartNew();
 
@@ -197,7 +214,7 @@ namespace WB.UI.Headquarters.Metrics
                 data.InitialValue = data.MetricValueFactory();
             }
 
-            await Task.Delay(timeSpan);
+            await Task.Delay(timeSpan, cancellationToken);
 
             sw.Stop();
 
