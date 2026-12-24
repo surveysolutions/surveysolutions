@@ -9,5 +9,8 @@ namespace WB.Core.BoundedContexts.Tester.Services
     {
         void ImportQuestionnaire(QuestionnaireIdentity questionnaireIdentity, QuestionnaireDocument questionnaireDocument, string supportingAssembly,
             TranslationDto[] translations, ReusableCategoriesDto[] reusableCategories);
+
+        void RetainQuestionnaire(QuestionnaireIdentity questionnaireIdentity);
+        void ReleaseQuestionnaire(QuestionnaireIdentity questionnaireIdentity);
     }
 }
