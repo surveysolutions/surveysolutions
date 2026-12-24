@@ -8,6 +8,7 @@ import { compileStyleAsync, parse } from 'vue/compiler-sfc'
 import { createSSRApp } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import webInterviewRtl from '../../tools/postcss-webinterview-rtl.js'
+import { clampPopoverLeft } from '../../src/shared/components/popoverPosition.js'
 
 const frontend = new URL('../../', import.meta.url)
 const ltr = ':where(html:not([dir="rtl"]))'
@@ -249,17 +250,24 @@ test('validation messages follow their own text direction', () => {
     assert.match(validation, /<p dir="auto" v-dateTimeFormatting/)
 })
 
-test('saved numeric roster answers are isolated in LTR while text answers inherit direction', async () => {
+async function loadViewAnswer() {
     const filename = fileURLToPath(new URL('src/webinterview/components/questions/TableRoster.ViewAnswer.vue', frontend))
     const { descriptor, errors } = parse(readFileSync(filename, 'utf8'), { filename })
     assert.deepEqual(errors, [])
-    const { default: component } = await import(`data:text/javascript;base64,${Buffer.from(descriptor.script.content).toString('base64')}`)
+    const helpers = new URL('src/webinterview/components/questions/question_helpers.js', frontend).href
+    const script = descriptor.script.content.replace("'./question_helpers'", `'${helpers}'`)
+    const { default: component } = await import(`data:text/javascript;base64,${Buffer.from(script).toString('base64')}`)
+    return { component, template: descriptor.template.content }
+}
+
+test('saved numeric roster answers are isolated in LTR while text answers inherit direction', async () => {
+    const { component, template } = await loadViewAnswer()
     for (const type of ['Integer', 'Double', 'Text']) {
         for (const useFormatting of [false, true]) {
             const answer = type === 'Text' ? 'مرحبا ABC' : type === 'Integer' ? -1234 : -1234.5
             const app = createSSRApp({
                 ...component,
-                template: descriptor.template.content,
+                template,
                 props: ['params'],
             }, { params: { value: { identity: 'q1', type } } })
             app.config.globalProperties.$store = {
@@ -287,6 +295,31 @@ test('saved numeric roster answers are isolated in LTR while text answers inheri
                 assert.ok(html.includes(`<bdi dir="ltr">${expected}</bdi>`), html)
             }
         }
+    }
+})
+
+test('saved roster numbers keep the editor separators in RTL WebTester with a German browser', async () => {
+    const { component } = await loadViewAnswer()
+    const { getDecimalSeparator, getGroupSeparator } = await import('../../src/webinterview/components/questions/question_helpers.js')
+    const originalToLocaleString = Number.prototype.toLocaleString
+    Number.prototype.toLocaleString = function (locale, options) {
+        return originalToLocaleString.call(this, locale ?? 'de-DE', options)
+    }
+    globalThis.window = { CONFIG: { inWebTesterMode: true } }
+    globalThis.document = { documentElement: { dir: 'rtl' } }
+    const editorFormat = () => `1${getGroupSeparator({ useFormatting: true })}234${getDecimalSeparator()}5`
+
+    try {
+        assert.equal(component.methods.formatNumber(1234.5), '1,234.5')
+        assert.equal(editorFormat(), '1,234.5')
+
+        document.documentElement.dir = 'ltr'
+        assert.equal(component.methods.formatNumber(1234.5), '1.234,5')
+        assert.equal(editorFormat(), '1.234,5')
+    } finally {
+        Number.prototype.toLocaleString = originalToLocaleString
+        delete globalThis.window
+        delete globalThis.document
     }
 })
 
@@ -369,6 +402,19 @@ test('roster validation and instruction popovers open below their markers in RTL
             assert.match(source, /class="table-roster-marker-trigger"[\s\S]*?tabindex="0"/, file)
         }
     }
+})
+
+test('popovers stay inside the viewport with the arrow pointing at the trigger', () => {
+    // fits: centered on the trigger
+    assert.deepEqual(clampPopoverLeft(300, 276, 1000), { left: 300, arrowLeft: 138 })
+    // 16px marker at x = 20 near the left edge, center at 28
+    assert.deepEqual(clampPopoverLeft(-110, 276, 1000), { left: 4, arrowLeft: 24 })
+    // 16px marker at x = 960 near the right edge, center at 968
+    assert.deepEqual(clampPopoverLeft(830, 276, 1000), { left: 720, arrowLeft: 248 })
+    // the arrow does not leave the popover when the marker touches the edge
+    assert.deepEqual(clampPopoverLeft(-138, 276, 1000), { left: 4, arrowLeft: 10 })
+    // wider than the viewport: the start of the text stays visible
+    assert.equal(clampPopoverLeft(-50, 276, 200).left, 4)
 })
 
 test('HQ-specific styles mirror export and action panels without changing sprite pixels', async () => {
@@ -540,10 +586,19 @@ test('email preview direction follows the first letter of authored text like the
 
 test('plain text email marks prose as RTL but leaves the copyable password unchanged', () => {
     const template = readFileSync(new URL('../WB.UI.Headquarters.Core/Views/WebEmails/EmailText.cshtml', frontend), 'utf8')
-    assert.match(template, /^@Prose\(Model\.PasswordDescription\)\r?\n@Model\.Password\r?$/m)
-    assert.match(template, /^@Prose\(Model\.MainText\)\r?$/m)
+    assert.match(template, /^@:@Prose\(Model\.PasswordDescription\)\r?\n@:@Html\.Raw\(Model\.Password\)\r?$/m)
+    assert.match(template, /^@Prose\(WebUtility\.HtmlDecode\(Model\.MainText\)\)\r?$/m)
     const renderer = readFileSync(new URL('../WB.UI.Headquarters.Core/Services/Impl/WebInterviewEmailRenderer.cs', frontend), 'utf8')
     assert.doesNotMatch(renderer, /MarkRightToLeftLines/)
+})
+
+test('Designer compiler diagnostics are shown as text, one per line', () => {
+    const designer = new URL('../WB.UI.Designer/questionnaire/', frontend)
+    const dialog = readFileSync(new URL('src/views/App/components/VerificationDialog.vue', designer), 'utf8')
+    assert.doesNotMatch(dialog, /data-bs-html|<br/)
+    assert.match(dialog, /compilationErrorMessages\.slice\(0, 10\)\.join\('\\n'\)/)
+    const styles = readFileSync(new URL('content/designer-editor/wb-designer-verify-popover.css.less', designer), 'utf8')
+    assert.match(styles, /\.error-tooltip \{[^}]*\.tooltip-inner \{[^}]*white-space: pre-line;/)
 })
 
 test('status history title is a translated phrase with both links as placeholders in every culture', async () => {

@@ -11,7 +11,7 @@ export function shouldShowAnsweredOptionsOnlyForSingle(question) {
     return !isSupervisorOnsupervisorQuestion && !question.showAllOptions && question.$store.getters.isReviewMode && !question.noOptions && question.$me.answer
 }
 
-function getNumberLocale() {
+export function getNumberLocale() {
     return typeof window !== 'undefined' && window.CONFIG?.inWebTesterMode
         && typeof document !== 'undefined' && document.documentElement?.dir === 'rtl'
         ? 'en-US'

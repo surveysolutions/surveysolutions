@@ -105,6 +105,11 @@ html[dir="rtl"] {
     .webtester .flatpickr-calendar {
         direction: rtl;
 
+        .flatpickr-weekdays,
+        .flatpickr-days {
+            direction: ltr;
+        }
+
         .flatpickr-prev-month {
             left: auto;
             right: 0;

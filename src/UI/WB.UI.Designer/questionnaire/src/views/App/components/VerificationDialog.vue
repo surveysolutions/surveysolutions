@@ -30,9 +30,9 @@
                                             v-for="(reference, index) in referencesWithErrors.references"
                                             @click="navigateTo(reference)" :key="index">
                                             <a class="verification-item" href="javascript:void(0);"
-                                                data-bs-toggle="tooltip" data-bs-placement="right" data-bs-html="true"
+                                                data-bs-toggle="tooltip" data-bs-placement="right"
                                                 data-bs-custom-class="error-tooltip in" data-bs-container='body'
-                                                :title="referencesWithErrors.compilationErrorMessages != null ? referencesWithErrors.compilationErrorMessages.slice(0, 10).join('<br />') + (referencesWithErrors.compilationErrorMessages.length > 10 ? '<br />...' : '') : ''">
+                                                :title="referencesWithErrors.compilationErrorMessages != null ? referencesWithErrors.compilationErrorMessages.slice(0, 10).join('\n') + (referencesWithErrors.compilationErrorMessages.length > 10 ? '\n...' : '') : ''">
                                                 <span v-if="reference.type == 'Question'" class="icon"
                                                     :class="[reference.questionType, 'icon-' + typeOfMessageToBeShown]"></span>
                                                 <span v-if="reference.type == 'Questionnaire'"

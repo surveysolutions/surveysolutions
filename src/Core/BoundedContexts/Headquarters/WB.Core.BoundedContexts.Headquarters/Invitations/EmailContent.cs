@@ -117,8 +117,9 @@ namespace WB.Core.BoundedContexts.Headquarters.Invitations
                         }
                     }
                 }
-                
-                return text;
+
+                // the text email decodes MainText, so answers have to be encoded like the rest of it
+                return TextMode == EmailContentTextMode.Text ? HttpUtility.HtmlEncode(text) : text;
             });
         }
 

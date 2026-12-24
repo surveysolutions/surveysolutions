@@ -50,6 +50,8 @@
 </template>
 
 <script lang="js">
+import { getNumberLocale } from './question_helpers'
+
 export default {
     name: 'TableRoster_ViewAnswer',
 
@@ -113,7 +115,7 @@ export default {
             if (value == null || value == undefined || Number.isNaN(value))
                 return ''
 
-            return value.toLocaleString(undefined, { style: 'decimal', maximumFractionDigits: 15, minimumFractionDigits: 0 })
+            return value.toLocaleString(getNumberLocale(), { style: 'decimal', maximumFractionDigits: 15, minimumFractionDigits: 0 })
         },
     },
     created() {

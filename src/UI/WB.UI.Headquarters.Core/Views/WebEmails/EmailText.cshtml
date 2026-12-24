@@ -1,31 +1,33 @@
 ﻿@model WB.Core.BoundedContexts.Headquarters.Invitations.EmailParams
+@using System.Net
 @using Microsoft.AspNetCore.Html
 @using WB.Core.BoundedContexts.Headquarters.Invitations
 
 @{
     Layout = null;
-    // plain text has no markup, a right-to-left mark makes a line a right-to-left paragraph; copyable values (password) stay unmarked
-    var mark = new HtmlString(Model.IsRightToLeft ? "\u200F" : "");
-    IHtmlContent Prose(string text) => new HtmlString(Model.IsRightToLeft
-        ? EmailTextDirection.MarkRightToLeftLines(Html.Encode(text))
-        : Html.Encode(text));
+    // this is the text/plain part of the email, so values are written without html encoding
+    // plain text has no markup, a right-to-left mark makes a line a right-to-left paragraph; copyable values (password, link) stay unmarked
+    IHtmlContent Prose(string text) => Html.Raw(Model.IsRightToLeft
+        ? EmailTextDirection.MarkRightToLeftLines(text ?? string.Empty)
+        : text);
 }
 
 @Prose(Model.Subject)
 
-@Prose(Model.MainText)
+@Prose(WebUtility.HtmlDecode(Model.MainText))
 
 @if (!string.IsNullOrWhiteSpace(Model.Password))
 {
-@Prose(Model.PasswordDescription)
-@Model.Password
+@:@Prose(Model.PasswordDescription)
+@:@Html.Raw(Model.Password)
 }
 
 @if (!string.IsNullOrWhiteSpace(Model.Link))
 {
-@:@(mark)<a href="@Model.Link">@Model.LinkText</a>
+@:@Prose(Model.LinkText)
+@:@Html.Raw(Model.Link)
 }
 
 
-@(mark)@Model.SenderName. @Model.Address
-@(mark)Powered by <a href="https://mysurvey.solutions/">Survey Solutions</a>
+@Prose($"{Model.SenderName}. {Model.Address}")
+@Prose("Powered by Survey Solutions https://mysurvey.solutions/")
