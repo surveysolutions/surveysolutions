@@ -3,7 +3,7 @@
         <template v-slot:headers>
             <div>
                 <div class="topic-with-button">
-                    <h1 v-dompurify-html="$t('MainMenu.Workspaces')"></h1>
+                    <h1 v-dompurify-html="title"></h1>
                     <button type="button" v-if="$config.model.canManage" class="btn btn-success"
                         data-suso="create-new-workspace" @click="createNewWorkspace">
                         {{ $t('Workspaces.AddNew') }}
@@ -14,7 +14,8 @@
             </div>
         </template>
         <DataTables ref="table" data-suso="workspaces-list" :tableOptions="tableOptions" noSelect :noPaging="false"
-            :contextMenuItems="contextMenuItems" :supportContextMenu="$config.model.canManage">
+            :contextMenuItems="contextMenuItems" :supportContextMenu="$config.model.canManage"
+            @totalRows="(rows) => totalRows = rows">
         </DataTables>
 
         <ModalFrame ref="createWorkspaceModal" :title="$t('Workspaces.CreateWorkspace')">
@@ -129,6 +130,7 @@ import * as toastr from 'toastr'
 import DeleteWorkspaceModal from './DeleteWorkspaceModal'
 import moment from 'moment'
 import { DateFormats } from '~/shared/helpers'
+import { formatNumber } from '../../Users/formatNumber'
 import { Form, Field } from 'vee-validate'
 import { ref, nextTick } from 'vue'
 
@@ -145,6 +147,7 @@ export default {
             editedDisplayName: null,
             newWorkspaceName: null,
             inProgress: false,
+            totalRows: 0,
             createWorkspaceForm: ref(),
             editWorkspaceForm: ref(),
         }
@@ -356,6 +359,9 @@ export default {
     computed: {
         model() {
             return this.$config.model
+        },
+        title() {
+            return this.$t('MainMenu.Workspaces') + ' (' + formatNumber(this.totalRows) + ')'
         },
 
         tableOptions() {
