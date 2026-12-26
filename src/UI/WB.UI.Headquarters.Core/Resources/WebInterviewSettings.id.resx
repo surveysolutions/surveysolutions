@@ -10,6 +10,9 @@
   <data name="ExampleResumePage" xml:space="preserve"><value>Contoh halaman lanjutkan</value></data>
   <data name="ExampleFinishPage" xml:space="preserve"><value>Contoh halaman selesai</value></data>
   <data name="CustomizeEmailsText" xml:space="preserve"><value>Sesuaikan email</value></data>
+  <data name="CustomizeAndSendEmailsText" xml:space="preserve">  <value>Sesuaikan teks email dan kirim email</value></data>
+  <data name="SendNow" xml:space="preserve">  <value>KIRIM SEKARANG</value></data>
+  <data name="SendNowTooltip" xml:space="preserve">  <value>Pengingat jenis {{reminderType}} untuk semua penugasan dan wawancara akan dikirim sekarang juga tanpa waktu tunggu.</value></data>
   <data name="Invitation" xml:space="preserve"><value>Undangan</value></data>
   <data name="Reminder" xml:space="preserve"><value>Pengingat</value></data>
   <data name="Reject" xml:space="preserve"><value>Tolak</value></data>
@@ -206,4 +209,14 @@
     <data name="AddressDescription" xml:space="preserve">
       <value>Di sini alamat organisasi Anda akan muncul sebagaimana ditentukan dalam akun Anda di server pengiriman massal.</value>
   </data>
+  <data name="ReminderDeliveryFailed" xml:space="preserve"><value>Email pengingat tidak dapat dikirim.</value></data>
+  <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>Pengiriman beberapa email pengingat tidak dapat dikonfirmasi; email tersebut tidak dikirim ulang.</value></data>
+  <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>Kelompok email pengingat lain sedang dikirim.</value></data>
+  <data name="ReminderSchedulingFailed" xml:space="preserve"><value>Pengiriman email pengingat tidak dapat dijadwalkan.</value></data>
+  <data name="ReminderStatusUnavailable" xml:space="preserve"><value>Status pengiriman pengingat saat ini tidak tersedia. Klik KIRIM SEKARANG lagi untuk melanjutkan pemantauan permintaan ini.</value></data>
+  <data name="UnresolvedReminderDeliveriesTitle" xml:space="preserve"><value>Pengiriman pengingat belum terselesaikan ({{count}})</value></data>
+  <data name="UnresolvedReminderDeliveriesHelp" xml:space="preserve"><value>Pengiriman email pengingat ini tidak dapat dikonfirmasi. Tandai email sebagai terkirim untuk mencegah pengiriman ulang, atau lepaskan klaim hanya setelah memastikan email tidak terkirim. Klaim yang dilepaskan tidak akan dikirim ulang secara otomatis.</value></data>
+  <data name="MarkReminderDelivered" xml:space="preserve"><value>Tandai telah terkirim</value></data>
+  <data name="ReleaseReminderDeliveryClaim" xml:space="preserve"><value>Lepaskan klaim</value></data>
+  <data name="LoadMoreReminderDeliveries" xml:space="preserve"><value>Muat lainnya</value></data>
 </root>

@@ -111,7 +111,7 @@
 
                 <div class="col-md-12">
                     <h3>
-                        {{ $t('WebInterviewSettings.CustomizeEmailsText') }}
+                        {{ $t('WebInterviewSettings.CustomizeAndSendEmailsText') }}
                     </h3>
                     <div>
                         <ul class="nav nav-tabs" role="tablist">
@@ -276,6 +276,20 @@
                                                         class="btn btn-md btn-link">
                                                         {{ $t('WebInterviewSettings.Cancel') }}
                                                     </button>
+                                                    <button v-if="isReminderTemplate(emailTemplate)"
+                                                        type="button"
+                                                        :disabled="!started || meta.dirty || pendingReminderTypes[emailTemplate.value]"
+                                                        @click="sendRemindersNow(emailTemplate)"
+                                                        :title="$t('WebInterviewSettings.SendNowTooltip', { reminderType: emailTemplate.buttonTitle })"
+                                                        :aria-describedby="`sendNowWarning-${emailTemplate.value}`"
+                                                        class="btn btn-md btn-warning">
+                                                        {{ $t('WebInterviewSettings.SendNow') }}
+                                                    </button>
+                                                    <p v-if="isReminderTemplate(emailTemplate)" class="text-warning"
+                                                        :id="`sendNowWarning-${emailTemplate.value}`"
+                                                        role="note">
+                                                        {{ $t('WebInterviewSettings.SendNowTooltip', { reminderType: emailTemplate.buttonTitle }) }}
+                                                    </p>
                                                 </div>
                                             </div>
                                         </div>
@@ -473,6 +487,44 @@
                         </div>
                     </div>
                 </div>
+                <div v-if="$config.model.isAdmin && unresolvedReminderDeliveriesTotal > 0"
+                    class="col-md-12">
+                    <div class="alert alert-warning"
+                        role="status">
+                        <h4>
+                            {{ $t('WebInterviewSettings.UnresolvedReminderDeliveriesTitle',
+                                  { count: unresolvedReminderDeliveriesTotal }) }}
+                        </h4>
+                        <p>{{ $t('WebInterviewSettings.UnresolvedReminderDeliveriesHelp') }}</p>
+                        <ul>
+                            <li v-for="delivery in unresolvedReminderDeliveries"
+                                :key="delivery.invitationId">
+                                {{ $t('WebInterviewSettings.Invitation') }} {{ delivery.invitationId }} —
+                                {{ reminderDeliveryTypeName(delivery.type) }} —
+                                {{ reminderDeliveryDate(delivery.createdAtUtc) }}
+                                <button type="button"
+                                    class="btn btn-sm btn-success ms-2"
+                                    :disabled="reconcilingReminderDeliveryIds[delivery.invitationId]"
+                                    @click="reconcileReminderDelivery(delivery, true)">
+                                    {{ $t('WebInterviewSettings.MarkReminderDelivered') }}
+                                </button>
+                                <button type="button"
+                                    class="btn btn-sm btn-link"
+                                    :disabled="reconcilingReminderDeliveryIds[delivery.invitationId]"
+                                    @click="reconcileReminderDelivery(delivery, false)">
+                                    {{ $t('WebInterviewSettings.ReleaseReminderDeliveryClaim') }}
+                                </button>
+                            </li>
+                        </ul>
+                        <button v-if="unresolvedReminderDeliveries.length < unresolvedReminderDeliveriesTotal"
+                            type="button"
+                            class="btn btn-sm btn-link"
+                            :disabled="loadingUnresolvedReminderDeliveries"
+                            @click="loadUnresolvedReminderDeliveries()">
+                            {{ $t('WebInterviewSettings.LoadMoreReminderDeliveries') }}
+                        </button>
+                    </div>
+                </div>
                 <hr style="padding: 20px" />
                 <div class="col-md-12">
                     <h3>{{ $t('WebInterviewSettings.AdditionalSettings') }}</h3>
@@ -625,6 +677,7 @@
 import { marked } from 'marked'
 import { map, isNil } from 'lodash-es'
 import { Form, Field } from 'vee-validate'
+import * as toastr from 'toastr'
 import emitter from '~/shared/emitter'
 
 import Welcome from './Settings/Welcome'
@@ -659,11 +712,27 @@ export default {
             logoUrl: '',
             hasLogo: false,
             emailTemplateData: [],
+            pendingReminderTypes: {},
+            pendingReminderRequestIds: {},
+            reminderAbortController: new AbortController(),
+            unresolvedReminderDeliveries: [],
+            unresolvedReminderDeliveriesTotal: 0,
+            loadingUnresolvedReminderDeliveries: false,
+            reconcilingReminderDeliveryIds: {},
         }
     },
 
     onBeforeUpdate() {
         this.emailTemplateData = []
+    },
+
+    beforeUnmount() {
+        this.reminderAbortController.abort()
+    },
+
+    mounted() {
+        this.resumePendingReminderRequests()
+        if (this.$config.model.isAdmin) this.loadUnresolvedReminderDeliveries()
     },
 
     beforeMount() {
@@ -1002,6 +1071,266 @@ export default {
         },
         isMessageSupportedInterviewData(emailTemplate) {
             return emailTemplate.value == 'completeInterviewEmail'
+        },
+        reminderRequestStorageKey(type) {
+            const identity = this.$config.model.questionnaireIdentity
+            const workspace = this.$store.getters.workspace || ''
+            const questionnaire = identity
+                ? `${identity.id}:${identity.version ?? ''}`
+                : this.questionnaireId
+            return `sendRemindersNow:${workspace}:${questionnaire}:${type}`
+        },
+        readPendingReminderRequest(type) {
+            try {
+                return window.localStorage.getItem(this.reminderRequestStorageKey(type))
+            } catch {
+                return null
+            }
+        },
+        storePendingReminderRequest(type, requestId) {
+            try {
+                window.localStorage.setItem(this.reminderRequestStorageKey(type), requestId)
+            } catch {
+                // Continue tracking the request in memory if browser storage is unavailable.
+            }
+        },
+        clearPendingReminderRequest(type, requestId) {
+            try {
+                const key = this.reminderRequestStorageKey(type)
+                if (window.localStorage.getItem(key) === requestId) {
+                    window.localStorage.removeItem(key)
+                }
+            } catch {
+                // The terminal result was observed; stale local state is harmless on next load.
+            }
+        },
+        createReminderRequestId() {
+            const bytes = new Uint8Array(16)
+            window.crypto.getRandomValues(bytes)
+            bytes[6] = (bytes[6] & 0x0f) | 0x40
+            bytes[8] = (bytes[8] & 0x3f) | 0x80
+            const hex = Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('')
+            return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+        },
+        async resumePendingReminderRequests() {
+            for (const type of ['reminder_NoResponse', 'reminder_PartialResponse', 'rejectEmail']) {
+                const requestId = this.readPendingReminderRequest(type)
+                if (!requestId) continue
+                this.pendingReminderRequestIds[type] = requestId
+                await this.sendRemindersNow({ value: type }, true)
+            }
+        },
+        isReminderTemplate(emailTemplate) {
+            return (
+                emailTemplate.value === 'reminder_NoResponse' ||
+                emailTemplate.value === 'reminder_PartialResponse' ||
+                emailTemplate.value === 'rejectEmail'
+            )
+        },
+        reminderDeliveryTypeName(type) {
+            const types = {
+                1: 'reminder_NoResponse',
+                2: 'reminder_PartialResponse',
+                3: 'rejectEmail',
+                InvitationTemplate: 'invitationEmail',
+                Reminder_NoResponse: 'reminder_NoResponse',
+                Reminder_PartialResponse: 'reminder_PartialResponse',
+                RejectEmail: 'rejectEmail',
+            }
+            const typeName = types[type] || type
+            return this.emailTemplates.find(template => template.value === typeName)?.buttonTitle || typeName
+        },
+        reminderDeliveryDate(value) {
+            return new Date(value).toLocaleString()
+        },
+        async loadUnresolvedReminderDeliveries() {
+            if (this.loadingUnresolvedReminderDeliveries) return
+
+            this.loadingUnresolvedReminderDeliveries = true
+            try {
+                const offset = this.unresolvedReminderDeliveries.length
+                const response = await this.$hq.WebInterviewSettings.unresolvedReminderDeliveries(
+                    this.questionnaireId,
+                    offset,
+                    100
+                )
+                this.unresolvedReminderDeliveriesTotal = response.data.totalCount
+                this.unresolvedReminderDeliveries.push(...response.data.items)
+            } catch (error) {
+                this.$errorHandler(error, this)
+            } finally {
+                this.loadingUnresolvedReminderDeliveries = false
+            }
+        },
+        async reconcileReminderDelivery(delivery, delivered) {
+            this.reconcilingReminderDeliveryIds[delivery.invitationId] = true
+            try {
+                await this.$hq.WebInterviewSettings.reconcileUnresolvedReminderDelivery(
+                    this.questionnaireId,
+                    delivery.invitationId,
+                    delivery.attemptId,
+                    delivered
+                )
+                this.unresolvedReminderDeliveries =
+                    this.unresolvedReminderDeliveries.filter(item => item.invitationId !== delivery.invitationId)
+                this.unresolvedReminderDeliveriesTotal = Math.max(0, this.unresolvedReminderDeliveriesTotal - 1)
+                if (this.unresolvedReminderDeliveries.length < this.unresolvedReminderDeliveriesTotal) {
+                    await this.loadUnresolvedReminderDeliveries()
+                }
+            } catch (error) {
+                this.$errorHandler(error, this)
+            } finally {
+                this.reconcilingReminderDeliveryIds[delivery.invitationId] = false
+            }
+        },
+        reminderErrorMessage(status) {
+            const keys = {
+                DeliveryFailed: 'ReminderDeliveryFailed',
+                DeliveryUnconfirmed: 'ReminderDeliveryUnconfirmed',
+                DeliveryInProgress: 'ReminderDeliveryInProgress',
+                SchedulingFailed: 'ReminderSchedulingFailed',
+            }
+            const key = (Object.hasOwn(keys, status.errorCode) && keys[status.errorCode]) ||
+                (status.unconfirmedCount > 0 ? keys.DeliveryUnconfirmed : keys.DeliveryFailed)
+            return this.$t(`WebInterviewSettings.${key}`)
+        },
+        getRetryAfterDelay(error) {
+            const value = error.response?.headers?.['retry-after']
+            if (!value) return 0
+
+            const seconds = Number(value)
+            const delay = Number.isNaN(seconds) ? Date.parse(value) - Date.now() : seconds * 1000
+            return delay > 0 ? delay : 0
+        },
+        async sendRemindersNow(emailTemplate, resumeOnly = false) {
+            const signal = this.reminderAbortController.signal
+            if (signal.aborted || this.pendingReminderTypes[emailTemplate.value]) return
+
+            this.pendingReminderTypes[emailTemplate.value] = true
+            let requestId = this.readPendingReminderRequest(emailTemplate.value) ||
+                this.pendingReminderRequestIds[emailTemplate.value]
+            try {
+                if (!requestId) {
+                    requestId = this.createReminderRequestId()
+                }
+                this.pendingReminderRequestIds[emailTemplate.value] = requestId
+                this.storePendingReminderRequest(emailTemplate.value, requestId)
+                let status
+                let consecutiveStatusFailures = 0
+                let retryAfterDelay = 0
+                const recordStatusFailure = error => {
+                    const statusCode = error.response?.status
+                    if (error.response && statusCode < 500 && statusCode !== 408 && statusCode !== 429) {
+                        throw error
+                    }
+                    consecutiveStatusFailures++
+                    retryAfterDelay = this.getRetryAfterDelay(error)
+                }
+                if (resumeOnly) {
+                    try {
+                        status = (await this.$hq.WebInterviewSettings.sendRemindersNowStatus(
+                            this.questionnaireId,
+                            requestId,
+                            signal
+                        )).data
+                    } catch (error) {
+                        if (signal.aborted || error.response?.status === 404) return
+                        recordStatusFailure(error)
+                        status = {}
+                    }
+                } else {
+                    let response
+                    try {
+                        response = await this.$hq.WebInterviewSettings.sendRemindersNow(
+                            this.questionnaireId,
+                            emailTemplate.value,
+                            requestId,
+                            signal
+                        )
+                    } catch (error) {
+                        const statusCode = error.response?.status
+                        if (error.response && statusCode < 500 && statusCode !== 408 && statusCode !== 429) {
+                            if (this.pendingReminderRequestIds[emailTemplate.value] === requestId) {
+                                this.pendingReminderRequestIds[emailTemplate.value] = null
+                            }
+                            this.clearPendingReminderRequest(emailTemplate.value, requestId)
+                        }
+                        throw error
+                    }
+                    status = response.data
+                }
+                if (signal.aborted) return
+
+                const statusRequestId = status.requestId || requestId
+                const terminalStates = [2, 3, 4, 'Completed', 'Failed', 'PartiallyFailed']
+
+                while (!terminalStates.includes(status.state)) {
+                    await new Promise(resolve => {
+                        const finish = () => {
+                            clearTimeout(timer)
+                            signal.removeEventListener('abort', finish)
+                            resolve()
+                        }
+                        const delay = Math.max(
+                            Math.min(2000 * 2 ** consecutiveStatusFailures, 30000),
+                            retryAfterDelay)
+                        const timer = setTimeout(finish, delay)
+                        signal.addEventListener('abort', finish, { once: true })
+                    })
+                    if (signal.aborted) return
+
+                    try {
+                        status = (await this.$hq.WebInterviewSettings.sendRemindersNowStatus(
+                            this.questionnaireId,
+                            statusRequestId,
+                            signal
+                        )).data
+                    } catch (error) {
+                        if (signal.aborted) return
+                        recordStatusFailure(error)
+                        if (consecutiveStatusFailures >= 5) {
+                            // request ID is kept, so the next click resumes tracking
+                            toastr.warning(this.$t('WebInterviewSettings.ReminderStatusUnavailable'),
+                                undefined, { escapeHtml: true })
+                            return
+                        }
+                        continue
+                    }
+                    consecutiveStatusFailures = 0
+                    retryAfterDelay = 0
+                    if (signal.aborted) return
+                }
+
+                if (status.state === 2 || status.state === 'Completed') {
+                    if (status.sentCount === 0) {
+                        toastr.info(this.$t('WebInterviewSettings.NothingWasSent'))
+                    } else {
+                        toastr.success(this.$t('WebInterviewSettings.NoErrors'))
+                    }
+                } else if (status.state === 4 || status.state === 'PartiallyFailed') {
+                    if (status.failedCount > 0) {
+                        toastr.warning(this.$t('WebInterviewSettings.TotalWithErrors', {
+                            withErrorsCount: status.failedCount,
+                        }))
+                    }
+                    if (status.unconfirmedCount > 0 || status.failedCount === 0 ||
+                        (status.errorCode && status.errorCode !== 'DeliveryFailed')) {
+                        toastr.warning(this.reminderErrorMessage(status),
+                            undefined, { escapeHtml: true })
+                    }
+                } else {
+                    toastr.error(this.reminderErrorMessage(status),
+                        undefined, { escapeHtml: true })
+                }
+                if (this.pendingReminderRequestIds[emailTemplate.value] === requestId) {
+                    this.pendingReminderRequestIds[emailTemplate.value] = null
+                    this.clearPendingReminderRequest(emailTemplate.value, requestId)
+                }
+            } catch (error) {
+                if (!signal.aborted) this.$errorHandler(error, this)
+            } finally {
+                this.pendingReminderTypes[emailTemplate.value] = false
+            }
         },
     },
     computed: {

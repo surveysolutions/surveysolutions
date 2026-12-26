@@ -135,6 +135,15 @@
   <data name="CustomizeEmailsText" xml:space="preserve">
     <value>Customize emails text</value>
   </data>
+  <data name="CustomizeAndSendEmailsText" xml:space="preserve">
+    <value>Customize and send emails text</value>
+  </data>
+  <data name="SendNow" xml:space="preserve">
+    <value>SEND NOW</value>
+  </data>
+  <data name="SendNowTooltip" xml:space="preserve">
+    <value>{{reminderType}} reminders for all assignments and interviews will be sent right now with no waiting period.</value>
+  </data>
   <data name="Invitation" xml:space="preserve">
     <value>Invitation</value>
   </data>
@@ -309,4 +318,14 @@
   <data name="AddressDescription" xml:space="preserve">
       <value>Here the address of your organization will appear as specified in your account at the mass mailing server.</value>
   </data>
+  <data name="ReminderDeliveryFailed" xml:space="preserve"><value>The reminder emails could not be sent.</value></data>
+  <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>Delivery of some reminder emails could not be confirmed; they were not retried.</value></data>
+  <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>Another reminder email batch is currently being sent.</value></data>
+  <data name="ReminderSchedulingFailed" xml:space="preserve"><value>The reminder emails could not be scheduled.</value></data>
+  <data name="ReminderStatusUnavailable" xml:space="preserve"><value>The reminder sending status is currently unavailable. Click SEND NOW again to resume tracking this request.</value></data>
+  <data name="UnresolvedReminderDeliveriesTitle" xml:space="preserve"><value>Unresolved reminder deliveries ({{count}})</value></data>
+  <data name="UnresolvedReminderDeliveriesHelp" xml:space="preserve"><value>Delivery of these reminder emails could not be confirmed. Mark an email as delivered to prevent another send, or release its claim only after confirming that it was not delivered. Released claims are not resent automatically.</value></data>
+  <data name="MarkReminderDelivered" xml:space="preserve"><value>Mark as delivered</value></data>
+  <data name="ReleaseReminderDeliveryClaim" xml:space="preserve"><value>Release claim</value></data>
+  <data name="LoadMoreReminderDeliveries" xml:space="preserve"><value>Load more</value></data>
 </root>

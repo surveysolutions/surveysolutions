@@ -81,21 +81,26 @@ namespace WB.Core.BoundedContexts.Headquarters.EmailProviders
             }
 
             string body = await response.Body.ReadAsStringAsync().ConfigureAwait(false);
+            var errors = Array.Empty<string>();
             if (!string.IsNullOrWhiteSpace(body))
             {
-                var responseErrors = serializer.Deserialize<SendGridResponseErrors>(body);
-                if (responseErrors != null)
+                try
                 {
-                    var errors = responseErrors.Errors!
+                    var responseErrors = serializer.Deserialize<SendGridResponseErrors>(body);
+                    errors = responseErrors?.Errors?
+                        .Where(x => x != null && !string.IsNullOrWhiteSpace(x.Message))
                         .Select(x => string.IsNullOrWhiteSpace(x.Help)
-                            ? x.Message
+                            ? x.Message!
                             : $"{x.Message} For more information go to: {x.Help}")
-                        .ToArray();
-                    throw new EmailServiceException(to, response.StatusCode, null, errors);
+                        .ToArray() ?? Array.Empty<string>();
+                }
+                catch (Exception)
+                {
+                    // The HTTP status still identifies a definite rejection when the error body is malformed.
                 }
             }
 
-            throw new EmailServiceException(to, response.StatusCode);
+            throw new EmailServiceException(to, response.StatusCode, null, errors);
         }
 
         public bool IsConfigured()

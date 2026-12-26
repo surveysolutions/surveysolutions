@@ -10,6 +10,9 @@
   <data name="ExampleResumePage" xml:space="preserve"><value>ตัวอย่างหน้าดำเนินการต่อ</value></data>
   <data name="ExampleFinishPage" xml:space="preserve"><value>ตัวอย่างหน้าเสร็จสิ้น</value></data>
   <data name="CustomizeEmailsText" xml:space="preserve"><value>ปรับแต่งอีเมล</value></data>
+  <data name="CustomizeAndSendEmailsText" xml:space="preserve">  <value>ปรับแต่งข้อความอีเมลและส่งอีเมล</value></data>
+  <data name="SendNow" xml:space="preserve">  <value>ส่งทันที</value></data>
+  <data name="SendNowTooltip" xml:space="preserve">  <value>การแจ้งเตือนประเภท {{reminderType}} สำหรับงานที่มอบหมายและการสัมภาษณ์ทั้งหมดจะถูกส่งทันทีโดยไม่มีระยะเวลารอ</value></data>
   <data name="Invitation" xml:space="preserve"><value>คำเชิญ</value></data>
   <data name="Reminder" xml:space="preserve"><value>การแจ้งเตือน</value></data>
   <data name="Reject" xml:space="preserve"><value>ปฏิเสธ</value></data>
@@ -190,4 +193,14 @@
     <data name="AddressDescription" xml:space="preserve">
       <value>ที่นี่จะแสดงที่อยู่ขององค์กรของคุณตามที่ระบุไว้ในบัญชีของคุณบนเซิร์ฟเวอร์ส่งอีเมลจำนวนมาก</value>
   </data>
+  <data name="ReminderDeliveryFailed" xml:space="preserve"><value>ไม่สามารถส่งอีเมลแจ้งเตือนได้</value></data>
+  <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>ไม่สามารถยืนยันการส่งอีเมลแจ้งเตือนบางฉบับได้ และไม่ได้ส่งซ้ำ</value></data>
+  <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>กำลังส่งอีเมลแจ้งเตือนอีกชุดหนึ่ง</value></data>
+  <data name="ReminderSchedulingFailed" xml:space="preserve"><value>ไม่สามารถกำหนดเวลาส่งอีเมลแจ้งเตือนได้</value></data>
+  <data name="ReminderStatusUnavailable" xml:space="preserve"><value>ขณะนี้ไม่สามารถดูสถานะการส่งการแจ้งเตือนได้ คลิก "ส่งทันที" อีกครั้งเพื่อติดตามคำขอนี้ต่อ</value></data>
+  <data name="UnresolvedReminderDeliveriesTitle" xml:space="preserve"><value>การส่งการแจ้งเตือนที่ยังไม่ได้รับการยืนยัน ({{count}})</value></data>
+  <data name="UnresolvedReminderDeliveriesHelp" xml:space="preserve"><value>ไม่สามารถยืนยันการส่งอีเมลแจ้งเตือนเหล่านี้ได้ ทำเครื่องหมายว่าได้รับอีเมลแล้วเพื่อป้องกันการส่งซ้ำ หรือปลดการระงับเฉพาะเมื่อยืนยันแล้วว่าไม่ได้รับอีเมล การปลดการระงับจะไม่ทำให้ส่งซ้ำโดยอัตโนมัติ</value></data>
+  <data name="MarkReminderDelivered" xml:space="preserve"><value>ทำเครื่องหมายว่าส่งแล้ว</value></data>
+  <data name="ReleaseReminderDeliveryClaim" xml:space="preserve"><value>ปลดการระงับ</value></data>
+  <data name="LoadMoreReminderDeliveries" xml:space="preserve"><value>โหลดเพิ่มเติม</value></data>
 </root>

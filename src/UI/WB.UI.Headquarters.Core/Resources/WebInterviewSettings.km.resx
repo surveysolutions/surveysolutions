@@ -10,6 +10,9 @@
   <data name="ExampleResumePage" xml:space="preserve"><value>ទំព័របន្ត​ตัวอย่าง</value></data>
   <data name="ExampleFinishPage" xml:space="preserve"><value>ទំព័របញ្ចប់ตัวอย่าง</value></data>
   <data name="CustomizeEmailsText" xml:space="preserve"><value>កែប្រែអ៊ីម៉ែល</value></data>
+  <data name="CustomizeAndSendEmailsText" xml:space="preserve">  <value>ប្ដូរអត្ថបទអ៊ីមែលតាមបំណង និងផ្ញើអ៊ីមែល</value></data>
+  <data name="SendNow" xml:space="preserve">  <value>ផ្ញើឥឡូវនេះ</value></data>
+  <data name="SendNowTooltip" xml:space="preserve">  <value>ការរំលឹកប្រភេទ {{reminderType}} សម្រាប់កិច្ចការនិងការសម្ភាសន៍ទាំងអស់នឹងត្រូវបានផ្ញើភ្លាមៗ ដោយគ្មានរយៈពេលរង់ចាំ។</value></data>
   <data name="Invitation" xml:space="preserve"><value>ការអញ្ជើញ</value></data>
   <data name="Reminder" xml:space="preserve"><value>ការរំលឹក</value></data>
   <data name="Reject" xml:space="preserve"><value>ការបដិសេធ</value></data>
@@ -190,4 +193,14 @@
     <data name="AddressDescription" xml:space="preserve">
       <value>នៅទីនេះអាសយដ្ឋានរបស់អង្គភាពរបស់អ្នកនឹងបង្ហាញដូចដែលបានបញ្ជាក់នៅក្នុងគណនីរបស់អ្នកនៅលើម៉ាស៊ីនមេផ្ញើសំបុត្រច្រើន។</value>
   </data>
+  <data name="ReminderDeliveryFailed" xml:space="preserve"><value>មិនអាចផ្ញើអ៊ីមែលរំលឹកបានទេ។</value></data>
+  <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>មិនអាចបញ្ជាក់ការបញ្ជូនអ៊ីមែលរំលឹកមួយចំនួនបានទេ ហើយមិនបានផ្ញើម្តងទៀតទេ។</value></data>
+  <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>កំពុងផ្ញើអ៊ីមែលរំលឹកមួយក្រុមផ្សេងទៀត។</value></data>
+  <data name="ReminderSchedulingFailed" xml:space="preserve"><value>មិនអាចកំណត់ពេលផ្ញើអ៊ីមែលរំលឹកបានទេ។</value></data>
+  <data name="ReminderStatusUnavailable" xml:space="preserve"><value>ស្ថានភាពនៃការផ្ញើការរំលឹកមិនអាចប្រើបានទេនៅពេលនេះ។ ចុច «ផ្ញើឥឡូវនេះ» ម្ដងទៀត ដើម្បីបន្តតាមដានសំណើនេះ។</value></data>
+  <data name="UnresolvedReminderDeliveriesTitle" xml:space="preserve"><value>ការផ្ញើការរំលឹកដែលមិនទាន់ដោះស្រាយ ({{count}})</value></data>
+  <data name="UnresolvedReminderDeliveriesHelp" xml:space="preserve"><value>មិនអាចបញ្ជាក់ការបញ្ជូនអ៊ីមែលរំលឹកទាំងនេះបានទេ។ សម្គាល់អ៊ីមែលថាបានបញ្ជូន ដើម្បីការពារការផ្ញើម្តងទៀត ឬដោះលែងការកាន់កាប់តែបន្ទាប់ពីបានបញ្ជាក់ថាអ៊ីមែលមិនបានបញ្ជូន។ ការកាន់កាប់ដែលបានដោះលែងនឹងមិនត្រូវបានផ្ញើឡើងវិញដោយស្វ័យប្រវត្តិទេ។</value></data>
+  <data name="MarkReminderDelivered" xml:space="preserve"><value>សម្គាល់ថាបានបញ្ជូន</value></data>
+  <data name="ReleaseReminderDeliveryClaim" xml:space="preserve"><value>ដោះលែងការកាន់កាប់</value></data>
+  <data name="LoadMoreReminderDeliveries" xml:space="preserve"><value>ផ្ទុកបន្ថែម</value></data>
 </root>

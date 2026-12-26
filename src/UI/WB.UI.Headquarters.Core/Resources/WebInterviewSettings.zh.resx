@@ -76,6 +76,15 @@
     <data name="CustomizeEmailsText" xml:space="preserve">
         <value>自定义电子邮件文本</value>
     </data>
+    <data name="CustomizeAndSendEmailsText" xml:space="preserve">
+        <value>自定义邮件内容并发送邮件</value>
+    </data>
+    <data name="SendNow" xml:space="preserve">
+        <value>立即发送</value>
+    </data>
+    <data name="SendNowTooltip" xml:space="preserve">
+        <value>所有任务和访谈的“{{reminderType}}”类型提醒将立即发送，无需等待。</value>
+    </data>
     <data name="Invitation" xml:space="preserve">
         <value>邀请</value>
     </data>
@@ -247,4 +256,14 @@
     <data name="AddressDescription" xml:space="preserve">
       <value>此处将显示您在群发邮件服务器账户中指定的组织地址。</value>
   </data>
+  <data name="ReminderDeliveryFailed" xml:space="preserve"><value>无法发送提醒邮件。</value></data>
+  <data name="ReminderDeliveryUnconfirmed" xml:space="preserve"><value>无法确认部分提醒邮件是否送达；这些邮件未重新发送。</value></data>
+  <data name="ReminderDeliveryInProgress" xml:space="preserve"><value>另一批提醒邮件正在发送中。</value></data>
+  <data name="ReminderSchedulingFailed" xml:space="preserve"><value>无法安排发送提醒邮件。</value></data>
+  <data name="ReminderStatusUnavailable" xml:space="preserve"><value>目前无法获取提醒发送状态。请再次点击“立即发送”以继续跟踪此请求。</value></data>
+  <data name="UnresolvedReminderDeliveriesTitle" xml:space="preserve"><value>未确认的提醒邮件投递（{{count}}）</value></data>
+  <data name="UnresolvedReminderDeliveriesHelp" xml:space="preserve"><value>无法确认这些提醒邮件是否已送达。将邮件标记为已送达可避免再次发送；只有在确认邮件未送达后才释放其记录。释放的记录不会自动重发。</value></data>
+  <data name="MarkReminderDelivered" xml:space="preserve"><value>标记为已送达</value></data>
+  <data name="ReleaseReminderDeliveryClaim" xml:space="preserve"><value>释放记录</value></data>
+  <data name="LoadMoreReminderDeliveries" xml:space="preserve"><value>加载更多</value></data>
 </root>

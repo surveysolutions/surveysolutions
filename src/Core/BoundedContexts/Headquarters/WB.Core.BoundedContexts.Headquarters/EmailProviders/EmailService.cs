@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Net;
 using System.Threading.Tasks;
 using WB.Core.BoundedContexts.Headquarters.Invitations;
 using WB.Core.BoundedContexts.Headquarters.ValueObjects;
@@ -27,9 +28,22 @@ namespace WB.Core.BoundedContexts.Headquarters.EmailProviders
 
         public Task<string> SendEmailAsync(string to, string subject, string htmlBody, string textBody, List<EmailAttachment>? attachments)
         {
-            var emailService = GetProvider();
-            if (emailService == null || !emailService.IsConfigured())
-                throw new Exception("Email provider was not set up properly");
+            const string setupError = "Email provider was not set up properly";
+            IEmailService? emailService;
+            bool isConfigured;
+            try
+            {
+                emailService = GetProvider();
+                isConfigured = emailService?.IsConfigured() == true;
+            }
+            catch (Exception exception)
+            {
+                // Nothing has been sent yet, so the delivery outcome is not ambiguous.
+                throw new EmailServiceException(to, HttpStatusCode.ServiceUnavailable, false, exception, setupError);
+            }
+
+            if (emailService == null || !isConfigured)
+                throw new EmailServiceException(to, HttpStatusCode.ServiceUnavailable, false, null, setupError);
 
             return emailService.SendEmailAsync(to, subject, htmlBody, textBody, attachments);
         }
