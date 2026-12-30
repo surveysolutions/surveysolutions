@@ -89,8 +89,20 @@
                         "spatialReference":{"wkid":@Model.Wkid}
                     });
 
-                    if (startExtent.spatialReference.isWGS84)
+                    if (startExtent.spatialReference.isWGS84) {
                         startExtent = webMercatorUtils.geographicToWebMercator(startExtent);
+
+                        // The hybrid basemap ends at +/-85.0511 degrees, short of the poles.
+                        const worldLimit = Math.PI * 6378137
+                        if (startExtent.ymin >= worldLimit || startExtent.ymax <= -worldLimit) {
+                            dom.byId("loadingImg").style.display = 'none'
+                            dom.byId("emptyData").style.display = 'block'
+                            return
+                        }
+
+                        startExtent.ymin = Math.max(startExtent.ymin, -worldLimit)
+                        startExtent.ymax = Math.min(startExtent.ymax, worldLimit)
+                    }
 
                     var map = new Map({
                         basemap: "hybrid",
